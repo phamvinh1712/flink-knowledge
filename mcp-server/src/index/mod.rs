@@ -1,0 +1,436 @@
+pub mod lance_store;
+pub mod tantivy_store;
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use anyhow::{Context, Result, bail};
+use serde::{Deserialize, Serialize};
+use tokio::sync::RwLock;
+
+use crate::embedder::Embedder;
+use crate::index::lance_store::LanceStore;
+use crate::index::tantivy_store::TantivyStore;
+use crate::parser::{Chunk, ParsedDocument, chunk_document, load_documents};
+
+const RRF_K: f32 = 60.0;
+const SNIPPET_MAX_CHARS: usize = 500;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum SearchMode {
+    #[default]
+    Hybrid,
+    Keyword,
+    Semantic,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct SearchFilter {
+    pub category: Option<String>,
+    pub flink_version: Option<String>,
+    pub status: Option<String>,
+    pub limit: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct ChunkCandidate {
+    pub chunk_id: String,
+    pub doc_path: String,
+    pub title: String,
+    pub heading_path: String,
+    pub category: String,
+    pub flink_versions: Vec<String>,
+    pub status: String,
+    pub content: String,
+    #[allow(dead_code)]
+    pub raw_score: f32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SearchHit {
+    pub doc_path: String,
+    pub title: String,
+    pub heading_path: String,
+    pub category: String,
+    pub flink_versions: Vec<String>,
+    pub status: String,
+    pub score: f32,
+    pub matched_by: Vec<String>,
+    pub snippet: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct IndexStats {
+    pub documents: usize,
+    pub chunks: usize,
+    pub vectors_indexed: bool,
+    pub tantivy_dir: String,
+    pub lancedb_dir: Option<String>,
+}
+
+pub fn matches_filters(c: &ChunkCandidate, filter: &SearchFilter) -> bool {
+    if let Some(cat) = &filter.category
+        && !c.category.eq_ignore_ascii_case(cat.trim())
+    {
+        return false;
+    }
+    if let Some(status) = &filter.status
+        && !c.status.eq_ignore_ascii_case(status.trim())
+    {
+        return false;
+    }
+    if let Some(ver) = &filter.flink_version {
+        let needle = ver.trim().to_lowercase();
+        if !c
+            .flink_versions
+            .iter()
+            .any(|v| v.to_lowercase().contains(&needle))
+        {
+            return false;
+        }
+    }
+    true
+}
+
+fn truncate_snippet(content: &str, max_chars: usize) -> String {
+    let trimmed = content.trim();
+    if trimmed.chars().count() <= max_chars {
+        return trimmed.to_string();
+    }
+    let truncated: String = trimmed.chars().take(max_chars).collect();
+    format!("{truncated}...")
+}
+
+/// Fuse lexical and semantic candidates via Reciprocal Rank Fusion (RRF).
+pub fn fuse_rrf(
+    lexical: Vec<ChunkCandidate>,
+    semantic: Vec<ChunkCandidate>,
+    limit: usize,
+) -> Vec<SearchHit> {
+    struct Accum {
+        candidate: ChunkCandidate,
+        score: f32,
+        matched_by: Vec<String>,
+    }
+
+    let mut map: HashMap<String, Accum> = HashMap::new();
+
+    for (rank, cand) in lexical.into_iter().enumerate() {
+        let rrf = 1.0 / (RRF_K + (rank as f32) + 1.0);
+        let entry = map.entry(cand.chunk_id.clone()).or_insert_with(|| Accum {
+            candidate: cand,
+            score: 0.0,
+            matched_by: Vec::new(),
+        });
+        entry.score += rrf;
+        entry.matched_by.push("keyword".to_string());
+    }
+
+    for (rank, cand) in semantic.into_iter().enumerate() {
+        let rrf = 1.0 / (RRF_K + (rank as f32) + 1.0);
+        let entry = map.entry(cand.chunk_id.clone()).or_insert_with(|| Accum {
+            candidate: cand,
+            score: 0.0,
+            matched_by: Vec::new(),
+        });
+        entry.score += rrf;
+        if !entry.matched_by.iter().any(|m| m == "semantic") {
+            entry.matched_by.push("semantic".to_string());
+        }
+    }
+
+    let mut items: Vec<Accum> = map.into_values().collect();
+    items.sort_by(|a, b| {
+        b.score
+            .partial_cmp(&a.score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| a.candidate.doc_path.cmp(&b.candidate.doc_path))
+    });
+
+    items
+        .into_iter()
+        .take(limit)
+        .map(|acc| SearchHit {
+            doc_path: acc.candidate.doc_path,
+            title: acc.candidate.title,
+            heading_path: acc.candidate.heading_path,
+            category: acc.candidate.category,
+            flink_versions: acc.candidate.flink_versions,
+            status: acc.candidate.status,
+            score: acc.score,
+            matched_by: acc.matched_by,
+            snippet: truncate_snippet(&acc.candidate.content, SNIPPET_MAX_CHARS),
+        })
+        .collect()
+}
+
+pub struct KnowledgeIndex {
+    docs_dir: PathBuf,
+    tantivy: RwLock<TantivyStore>,
+    lance: Option<RwLock<LanceStore>>,
+    embedder: Option<Arc<dyn Embedder>>,
+}
+
+impl KnowledgeIndex {
+    pub async fn open(
+        docs_dir: PathBuf,
+        index_dir: PathBuf,
+        embedder: Option<Arc<dyn Embedder>>,
+    ) -> Result<Self> {
+        let tantivy_store = TantivyStore::open_or_create(index_dir.join("tantivy"))?;
+        let lance = if embedder.is_some() {
+            Some(RwLock::new(
+                LanceStore::open_or_create(index_dir.join("lancedb")).await?,
+            ))
+        } else {
+            None
+        };
+
+        Ok(Self {
+            docs_dir,
+            tantivy: RwLock::new(tantivy_store),
+            lance,
+            embedder,
+        })
+    }
+
+    pub fn docs_dir(&self) -> &Path {
+        &self.docs_dir
+    }
+
+    pub fn vectors_enabled(&self) -> bool {
+        self.embedder.is_some() && self.lance.is_some()
+    }
+
+    pub async fn ensure_indexed(&self) -> Result<Option<IndexStats>> {
+        let tantivy_ready = self.tantivy.read().await.is_ready();
+        let lance_ready = match &self.lance {
+            Some(l) => l.read().await.is_ready().await,
+            None => true,
+        };
+        if !tantivy_ready || !lance_ready {
+            let stats = self.reindex().await?;
+            return Ok(Some(stats));
+        }
+        Ok(None)
+    }
+
+    pub async fn reindex(&self) -> Result<IndexStats> {
+        let docs = load_documents(&self.docs_dir)?;
+        let chunks: Vec<Chunk> = docs.iter().flat_map(chunk_document).collect();
+
+        let tantivy_dir = {
+            let mut tantivy = self.tantivy.write().await;
+            tantivy.rebuild(&chunks)?;
+            tantivy.dir().display().to_string()
+        };
+
+        let mut vectors_indexed = false;
+        let mut lancedb_dir = None;
+
+        if let (Some(embedder), Some(lance_lock)) = (&self.embedder, &self.lance) {
+            let texts: Vec<String> = chunks
+                .iter()
+                .map(|c| {
+                    format!(
+                        "{} | {} | {}\n{}",
+                        c.title,
+                        c.heading_path,
+                        c.flink_versions.join(", "),
+                        c.content
+                    )
+                })
+                .collect();
+
+            let embedder_clone = Arc::clone(embedder);
+            let vectors = tokio::task::spawn_blocking(move || embedder_clone.embed_passages(&texts))
+                .await
+                .context("embedding task panicked")??;
+
+            let lance = lance_lock.write().await;
+            lance.rebuild(&chunks, &vectors, embedder.dim()).await?;
+            vectors_indexed = true;
+            lancedb_dir = Some(lance.dir().display().to_string());
+        }
+
+        Ok(IndexStats {
+            documents: docs.len(),
+            chunks: chunks.len(),
+            vectors_indexed,
+            tantivy_dir,
+            lancedb_dir,
+        })
+    }
+
+    pub async fn search(
+        &self,
+        query: &str,
+        mode: SearchMode,
+        filter: &SearchFilter,
+    ) -> Result<Vec<SearchHit>> {
+        let query = query.trim();
+        if query.is_empty() {
+            bail!("search query must not be empty");
+        }
+        let limit = if filter.limit == 0 { 5 } else { filter.limit.min(50) };
+        let fetch_limit = (limit * 4).max(20);
+
+        let effective_mode = match mode {
+            SearchMode::Semantic if !self.vectors_enabled() => SearchMode::Keyword,
+            SearchMode::Hybrid if !self.vectors_enabled() => SearchMode::Keyword,
+            other => other,
+        };
+
+        let lexical = if matches!(effective_mode, SearchMode::Hybrid | SearchMode::Keyword) {
+            self.tantivy
+                .read()
+                .await
+                .search(query, filter, fetch_limit)?
+        } else {
+            Vec::new()
+        };
+
+        let semantic = if matches!(effective_mode, SearchMode::Hybrid | SearchMode::Semantic) {
+            if let (Some(embedder), Some(lance_lock)) = (&self.embedder, &self.lance) {
+                let embedder_clone = Arc::clone(embedder);
+                let q = query.to_string();
+                let q_vec = tokio::task::spawn_blocking(move || embedder_clone.embed_query(&q))
+                    .await
+                    .context("query embedding task panicked")??;
+                lance_lock
+                    .read()
+                    .await
+                    .search(&q_vec, filter, fetch_limit)
+                    .await?
+            } else {
+                Vec::new()
+            }
+        } else {
+            Vec::new()
+        };
+
+        Ok(fuse_rrf(lexical, semantic, limit))
+    }
+
+    pub fn list_documents(&self, filter: &SearchFilter) -> Result<Vec<ParsedDocument>> {
+        let docs = load_documents(&self.docs_dir)?;
+        let filtered = docs
+            .into_iter()
+            .filter(|doc| {
+                let status = doc
+                    .meta
+                    .status
+                    .clone()
+                    .unwrap_or_else(|| "draft".to_string());
+                let cand = ChunkCandidate {
+                    chunk_id: String::new(),
+                    doc_path: doc.path.clone(),
+                    title: doc.title.clone(),
+                    heading_path: String::new(),
+                    category: doc.category.clone(),
+                    flink_versions: doc.meta.flink_versions.clone(),
+                    status,
+                    content: String::new(),
+                    raw_score: 0.0,
+                };
+                matches_filters(&cand, filter)
+            })
+            .collect();
+        Ok(filtered)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::embedder::HashTestEmbedder;
+    use tempfile::TempDir;
+
+    #[tokio::test]
+    async fn hybrid_index_and_search_end_to_end() -> Result<()> {
+        let tmp = TempDir::new()?;
+        let docs_dir = tmp.path().join("docs");
+        std::fs::create_dir_all(docs_dir.join("topics"))?;
+        std::fs::create_dir_all(docs_dir.join("sources"))?;
+
+        std::fs::write(
+            docs_dir.join("topics/forst.md"),
+            r#"---
+title: ForSt State Backend
+category: topic
+flink_versions: ["2.0"]
+status: verified
+tags: [forst, state, async]
+---
+
+# ForSt State Backend
+
+`state.backend.forst` decouples remote state storage from local NVMe disks using StateFuture.
+"#,
+        )?;
+
+        std::fs::write(
+            docs_dir.join("topics/watermarks.md"),
+            r#"---
+title: Watermark Alignment
+category: topic
+flink_versions: ["1.20"]
+status: draft
+tags: [watermarks, event-time]
+---
+
+# Watermark Alignment
+
+Bounded out-of-orderness watermarks pause fast sources when skew exceeds the drift limit.
+"#,
+        )?;
+
+        let embedder: Arc<dyn Embedder> = Arc::new(HashTestEmbedder::new(64));
+        let index = KnowledgeIndex::open(
+            docs_dir.clone(),
+            tmp.path().join(".index"),
+            Some(embedder),
+        )
+        .await?;
+
+        let stats = index.reindex().await?;
+        assert_eq!(stats.documents, 2);
+        assert!(stats.chunks >= 2);
+        assert!(stats.vectors_indexed);
+
+        // Hybrid query for ForSt
+        let hits = index
+            .search(
+                "ForSt remote state StateFuture",
+                SearchMode::Hybrid,
+                &SearchFilter {
+                    limit: 5,
+                    ..Default::default()
+                },
+            )
+            .await?;
+        assert!(!hits.is_empty());
+        assert_eq!(hits[0].doc_path, "topics/forst.md");
+        assert!(hits[0].matched_by.contains(&"keyword".to_string()));
+        assert!(hits[0].matched_by.contains(&"semantic".to_string()));
+
+        // Version filter isolates Flink 1.20
+        let v120 = index
+            .search(
+                "watermarks",
+                SearchMode::Keyword,
+                &SearchFilter {
+                    flink_version: Some("1.20".to_string()),
+                    limit: 5,
+                    ..Default::default()
+                },
+            )
+            .await?;
+        assert_eq!(v120.len(), 1);
+        assert_eq!(v120[0].doc_path, "topics/watermarks.md");
+
+        Ok(())
+    }
+}

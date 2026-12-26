@@ -1,0 +1,18 @@
+# Rust build artifacts
+/mcp-server/target/
+
+# Generated search indexes (always rebuildable from docs/)
+/.index/
+**/.index/
+
+# Generated mdBook HTML output
+/book/
+
+# Local model cache (fastembed ONNX downloads)
+/.fastembed_cache/
+
+# OS & editor files
+.DS_Store
+*.swp
+*.swo
+.env
