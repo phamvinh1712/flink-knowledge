@@ -9,6 +9,7 @@ sources:
   - sources/flip-423-disaggregated-state.md
   - sources/vldb-2025-flink-disaggregated-state.md
   - sources/flink-2.4-forst-source-audit.md
+  - sources/flip-473-async-sql-operators.md
 related:
   - topics/checkpointing-and-state-overview.md
   - OPEN_QUESTIONS.md
@@ -52,8 +53,9 @@ flowchart LR
 - **Remote compaction (`FLIP-430`):** **Not present in `release-2.4.0`** (zero remote-compaction classes in the `apache/flink` tree); LSM compaction still executes inside TaskManagers.
 - **Sync compatibility:** `state.backend.forst.sync.enforce-local` defaults to **`true`** (`ForStOptions.java:68-78`), routing synchronous State V1 operators to local disk via `ForStSyncKeyedStateBackend`.
 
-### 3. SQL Operator Adoption (FLIP-473)
-- Stateful Flink SQL operators (e.g., joins, aggregations) opt into async state execution via `table.exec.async-state.enabled` without rewriting SQL queries.
+### 3. SQL Operator Adoption (`FLIP-473`, Verified in `2.0.0–2.4.0`)
+- Only **6 SQL ExecNodes** support `table.exec.async-state.enabled` (Group Agg, Sliced Window TVF Agg, Regular Join, Window Join, Rowtime Dedup, AppendOnly/FastTop1 Rank), and **zero new async SQL operators were added between `2.0.0` and `2.4.0`**.
+- **Critical silent fallbacks:** MiniBatch (agg/join/dedup), `DataView`/`COUNT(DISTINCT)` aggs, Session windows, ProcTime dedup, keep-first insert-only rowtime dedup, and Retract/UpdateFast(N>1) Top-N all silently drop to sync State V1—landing on **local disk** under `sync.enforce-local = true`. Interval Join, Temporal Join, Over Agg, and CEP remain 100% sync. See [FLIP-473 Source Audit](../sources/flip-473-async-sql-operators.md).
 
 ---
 
