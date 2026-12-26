@@ -6,11 +6,13 @@
 # Topics
 
 - [Checkpointing & State Backends Overview](topics/checkpointing-and-state-overview.md)
+- [Disaggregated State & ForSt Architecture](topics/disaggregated-state-and-forst.md)
 - [Topic Note Template](topics/_template.md)
 
 # Sources (FLIPs, Papers, Code)
 
-- [FLIP-423: Disaggregated State Storage and Management](sources/flip-423-disaggregated-state.md)
+- [FLIP-423..430, 455, 473: Disaggregated State & ForSt Roadmap](sources/flip-423-disaggregated-state.md)
+- [PVLDB 2025: Disaggregated State Management in Flink 2.0](sources/vldb-2025-flink-disaggregated-state.md)
 
 # Experiments & Benchmarks
 
@@ -18,4 +20,4 @@
 
 # Research Log
 
-- [2026-12-26: Repository Initialization](log/2026-12-26.md)
+- [2026-12-26: Repository Initialization & ForSt FLIP Map](log/2026-12-26.md)

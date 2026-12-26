@@ -8,6 +8,7 @@ last_verified: 2026-12-26
 sources:
   - sources/flip-423-disaggregated-state.md
 related:
+  - topics/disaggregated-state-and-forst.md
   - OPEN_QUESTIONS.md
 tags: [checkpointing, state-backend, rocksdb, forst, chandy-lamport]
 ---
@@ -38,7 +39,7 @@ Apache Flink achieves fault-tolerant stateful stream processing via periodic dis
 | :--- | :--- | :--- | :--- |
 | `HashMapStateBackend` | JVM Heap | 1.20 / 2.0 | Fast object access, GC-sensitive, bounded by TaskManager memory |
 | `EmbeddedRocksDBStateBackend` | Local NVMe/SSD + off-heap | 1.20 / 2.0 | Out-of-core LSM-tree, supports incremental checkpoints, tightly coupled to local disk capacity |
-| `ForStStateBackend` | Disaggregated remote storage (DFS/S3) + local cache | 2.0+ | Decouples compute from local disk via async state APIs (FLIP-423/424/425) |
+| `ForStStateBackend` | Disaggregated remote storage (DFS/S3) + local cache | 2.0+ | Decouples compute from local disk via async state APIs (FLIP-423..430, FLIP-455; see [Disaggregated State & ForSt](disaggregated-state-and-forst.md)) |
 
 ## Key Config Keys to Track
 - `state.backend.type` (`hashmap`, `rocksdb`, `forst`)
