@@ -1,7 +1,7 @@
 ---
 title: Open Questions & Hypotheses
 category: tracker
-flink_versions: ["1.20", "2.0", "2.1", "2.2"]
+flink_versions: ["1.20", "2.0", "2.1", "2.2", "2.3", "2.4"]
 status: verified
 last_verified: 2026-12-26
 tags: [hypotheses, open-questions, tracker]
@@ -13,19 +13,18 @@ Track unresolved questions, testable hypotheses, and cross-version contradiction
 
 ## Active Research Questions
 
-- [ ] **[Flink 2.0+ / ForSt vs. RocksDB]** Under what state-size, cache-hit-ratio, and remote-storage latency thresholds does `ForStStateBackend` beat local-disk `EmbeddedRocksDBStateBackend` on P99 latency (not just checkpoint duration)?
-- [ ] **[Flink 2.0–2.2 / ForSt Savepoints]** In `apache/flink` source code, does ForSt native savepoint creation deep-copy remote SSTs into the target savepoint directory for self-containment, or use server-side copy/linking when on the same filesystem?
-- [ ] **[Flink 2.0–2.2 / ForSt Rescale]** In `ForStIncrementalRestoreOperation.java` (`restoreWithRescaling`), what are the exact conditions for using `clip` vs. `ingest` vs. key-by-key fallback, and how is `FLINK-42064` (S3 `HEAD` storm) fixed?
-- [ ] **[Flink 2.0 / 2.1 / 2.2 / FLIP-429 & FLIP-430]** What is the exact implementation status of FLIP-429 (`FileBasedCache` eviction/sizing) and FLIP-430 (remote compaction workers) across Flink 2.0, 2.1, and 2.2?
-- [ ] **[Flink 2.0+ / FLIP-473 / SQL]** Which exact stateful SQL operators (Regular Join, Group Aggregate, Window Aggregate, Deduplicate, Top-N) support `table.exec.async-state.enabled` in Flink 2.0 vs. 2.1/2.2?
-- [ ] **[Flink 1.20 / 2.0 / Checkpointing]** How do buffer debloating (`taskmanager.network.memory.buffer-debloat.enabled`) and unaligned checkpoints (`execution.checkpointing.unaligned.enabled`) interact under skewed joins?
-- [ ] **[Flink 2.0+ / FLIP-455]** How does checkpointing in-flight async state requests affect checkpoint alignment time and tail latency under high key concurrency?
+- [ ] **[Flink 2.4 / ForSt vs. RocksDB Benchmark]** Under what state-size, `FileBasedCache` hit-ratio, and remote-storage latency thresholds does `ForStStateBackend` beat local-disk `EmbeddedRocksDBStateBackend` on P99 latency (not just checkpoint duration)?
+- [ ] **[Flink 2.4 / FLIP-473 / SQL]** Which exact stateful SQL operators (Regular Join, Group Aggregate, Window Aggregate, Deduplicate, Top-N) support `table.exec.async-state.enabled` in `release-2.4.0`?
+- [ ] **[Flink 1.20 / 2.4 / Checkpointing]** How do buffer debloating (`taskmanager.network.memory.buffer-debloat.enabled`) and unaligned checkpoints (`execution.checkpointing.unaligned.enabled`) interact under skewed joins?
+- [ ] **[Flink 2.4 / FLIP-455]** How does checkpointing in-flight async state requests affect checkpoint alignment time and tail latency under high key concurrency?
+- [ ] **[Flink 2.4 / ForSt S3 Metadata]** How does `ForStIncrementalRestoreOperation` handle S3 `HEAD`/`LIST` storms at high parallelism (status of `FLINK-42064` in `2.4.0` vs. `master`)?
 
 ## Contradictions to Resolve
 
-- [ ] **ForSt "eliminates local disk" marketing vs. `FileBasedCache` + local compaction reality:** Paper highlights emphasize compute-storage separation, while Flink 2.0–2.2 still runs LSM compaction on TaskManagers (`FLIP-430` WIP), defaults sync operators to local disk (`state.backend.forst.sync.enforce-local`), and relies on local SSD caching (`FileBasedCache`) to avoid ~100× remote read latency cliffs. Quantify real local SSD IOPS/capacity requirements in `docs/experiments/`.
+- [ ] **ForSt "eliminates local disk" framing vs. `release-2.4.0` implementation:** Paper/blog highlights emphasize compute-storage separation, while `release-2.4.0` source proves LSM compaction still runs on TaskManagers (no `FLIP-430`), `sync.enforce-local` defaults to `true`, `FileBasedCache` defaults to filling local disk down to `256 MiB` reserve, and savepoints force full SST copies while holding `disableFileDeletions()`. Quantify real local SSD IOPS/capacity requirements in `docs/experiments/`.
 
 ## Resolved Questions
 
-- [x] **2026-12-26:** Identified the full Disaggregated State & ForSt FLIP suite (`FLIP-423..430`, `FLIP-455`, `FLIP-473`) and primary PVLDB 2025 paper — see [FLIP-423 Roadmap](sources/flip-423-disaggregated-state.md) and [Disaggregated State & ForSt](topics/disaggregated-state-and-forst.md).
-- [x] **2026-12-26:** Confirmed `ForStStateBackend` does not support canonical savepoints (native-only), blocking State Processor API and canonical cross-backend migration in Flink 2.0–2.2 — see [Disaggregated State & ForSt](topics/disaggregated-state-and-forst.md).
+- [x] **2026-12-26:** Identified the full Disaggregated State & ForSt FLIP suite (`FLIP-423..430`, `FLIP-455`, `FLIP-473`) and primary PVLDB 2025 paper — see [FLIP-423 Roadmap](sources/flip-423-disaggregated-state.md).
+- [x] **2026-12-26:** Verified against `apache/flink` `release-2.4.0` that `ForStStateBackend.supportsSavepointFormat` is strictly `NATIVE`-only, savepoints force `CopyDataTransferStrategy` + `disableFileDeletions()`, and default `NO_CLAIM` savepoint restore also forces full copy — see [Source Audit](sources/flink-2.4-forst-source-audit.md).
+- [x] **2026-12-26:** Verified `ForStIncrementalRestoreOperation.java` (`release-2.4.0`) rescale paths (`clip` vs. `ingest` vs. `copyToBaseDBUsingTempDBs()` key-by-key fallback when `allInRange() == false`), `FileBasedCache` write-through/cold-link LRU defaults (`reserve-size = 256 MiB`, `access-before-promote = 6`), and absence of `FLIP-430` remote compaction in `2.4.0` — see [Source Audit](sources/flink-2.4-forst-source-audit.md) and [Disaggregated State & ForSt](topics/disaggregated-state-and-forst.md).

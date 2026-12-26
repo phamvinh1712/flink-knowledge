@@ -11,6 +11,7 @@
 
 # Sources (FLIPs, Papers, Code)
 
+- [Source Audit: Flink 2.4.0 ForSt Internals](sources/flink-2.4-forst-source-audit.md)
 - [FLIP-423..430, 455, 473: Disaggregated State & ForSt Roadmap](sources/flip-423-disaggregated-state.md)
 - [PVLDB 2025: Disaggregated State Management in Flink 2.0](sources/vldb-2025-flink-disaggregated-state.md)
 
@@ -20,4 +21,4 @@
 
 # Research Log
 
-- [2026-12-26: Repository Initialization & ForSt FLIP Map](log/2026-12-26.md)
+- [2026-12-26: Repository Initialization & ForSt Source Audit](log/2026-12-26.md)

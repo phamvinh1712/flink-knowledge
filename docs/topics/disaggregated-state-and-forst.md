@@ -1,26 +1,27 @@
 ---
 title: Disaggregated State & ForSt Architecture
 category: topic
-flink_versions: ["2.0", "2.1", "2.2"]
-status: partial
+flink_versions: ["2.0", "2.1", "2.2", "2.3", "2.4"]
+status: verified
 confidence: high
 last_verified: 2026-12-26
 sources:
   - sources/flip-423-disaggregated-state.md
   - sources/vldb-2025-flink-disaggregated-state.md
+  - sources/flink-2.4-forst-source-audit.md
 related:
   - topics/checkpointing-and-state-overview.md
   - OPEN_QUESTIONS.md
-tags: [disaggregated-state, forst, async-state, aec, state-backend, savepoints, rescaling, compaction, flink-2.0]
+tags: [disaggregated-state, forst, async-state, aec, state-backend, savepoints, rescaling, compaction, flink-2.0, flink-2.4]
 ---
 
 # Disaggregated State & ForSt Architecture
 
 ## Summary
 
-Introduced in **Apache Flink 2.0** (umbrella **FLIP-423**), disaggregated state management decouples compute (TaskManagers) from primary state storage (remote DFS / object storage). It combines three pillars: an **Asynchronous Execution Model & State API** (FLIP-424/425/426/455), the **ForSt ("For Streaming")** disaggregated LSM state store (FLIP-427/428/429/430), and **async-state SQL operators** (FLIP-473).
+Introduced in **Apache Flink 2.0** (umbrella **FLIP-423**) and evolved through **Flink 2.4.0**, disaggregated state management decouples compute (TaskManagers) from primary state storage (remote DFS / object storage). It combines three pillars: an **Asynchronous Execution Model & State API** (FLIP-424/425/426/455), the **ForSt ("For Streaming")** disaggregated LSM state store (FLIP-427/428/429/430), and **async-state SQL operators** (FLIP-473).
 
-While ForSt dramatically cuts checkpoint upload duration and pre-startup recovery/rescaling downtime, it remains a **RocksDB-derived LSM engine** in Flink 2.0–2.2 and **does not eliminate local disk reliance, compaction storms, or LSM operational painpoints**—it shifts several of them from pre-start/capacity walls into runtime cache, network, and post-rescale compaction taxes.
+Direct inspection of `apache/flink` **`release-2.4.0`** confirms that while ForSt dramatically reduces incremental checkpoint uploads (via `ReusableDataTransferStrategy`) and failover download freezes, it remains a **RocksDB-derived LSM engine** (`org.forstdb.RocksDB`) that **still relies heavily on TaskManager local disk, TaskManager-local compaction, full-copy native savepoints, and RocksDB rescale fallbacks**.
 
 ## Architecture Overview
 
@@ -29,9 +30,9 @@ flowchart LR
     Rec["Incoming Records"] --> AEC["Async Execution Controller (FLIP-425 / 455)"]
     AEC -->|"StateFuture (FLIP-424)"| Batch["Remote State Grouping / Batching (FLIP-426)"]
     Batch --> ForSt["ForSt State Backend (FLIP-427)"]
-    ForSt <-->|"Hot Path"| Cache["Local SSD/NVMe Secondary Cache (FLIP-429)"]
-    ForSt <-->|"Primary State & Zero-Copy Checkpoints (FLIP-428)"| DFS["Remote DFS / Object Store"]
-    DFS <-->|"Offloaded LSM Compaction (WIP)"| Compact["Remote Compaction Workers (FLIP-430)"]
+    ForSt <-->|"Write-Through + Cold-Link LRU"| Cache["FileBasedCache on Local SSD (FLIP-429)"]
+    ForSt <-->|"Primary State & Conditional Reuse (FLIP-428)"| DFS["Remote DFS / Object Store"]
+    DFS -.->|"Not shipped in 2.4.0 (WIP)"| Compact["Remote Compaction Workers (FLIP-430)"]
 ```
 
 ## Key Subsystems
@@ -41,72 +42,87 @@ flowchart LR
 - **How it works:** Operators issue non-blocking `StateFuture` requests; the runtime batches concurrent requests across keys (FLIP-426) and continues processing other records while waiting for remote I/O.
 - **Checkpointing in-flight requests (FLIP-455):** Operators explicitly declare async state processing so checkpoint barriers cleanly handle in-flight asynchronous state requests.
 
-### 2. ForSt State Store (FLIP-427, 428, 429, 430)
-- **Unified FS layout (FLIP-427):** RocksDB-derived LSM engine with a unified filesystem abstraction (`ForStFlinkFileSystem`) so SST files live primarily on remote DFS (`state.backend.forst.primary-dir`).
-- **Fast checkpoint & rescale (FLIP-428):** Working state files and checkpoint files share physical files on remote storage (zero-copy), avoiding full checkpoint uploads and full local state downloads on failover/rescale.
-- **Tiered local cache (FLIP-429):** Local TaskManager disk (`state.backend.forst.local-dir` / `FileBasedCache`) acts as a secondary hot SST/segment cache beneath remote DFS.
-- **Remote compaction (FLIP-430 — WIP in 2.0–2.2):** Proposes offloading LSM compaction from TaskManagers to dedicated compaction workers; **not yet production-shipped across Flink 2.0–2.2**.
-- **Sync compatibility:** `ForStStateBackend` routes unmigrated State V1 / synchronous operators through `ForStSyncKeyedStateBackend`, which defaults (`state.backend.forst.sync.enforce-local`) to local disk.
+### 2. ForSt State Store & Transfer Strategies (Verified in `release-2.4.0`)
+- **Unified FS layout (FLIP-427):** `ForStFlinkFileSystem` stores primary SST files under `state.backend.forst.primary-dir` (default: `checkpoint-dir`).
+- **Conditional zero-copy checkpoints (FLIP-428):** `DataTransferStrategyBuilder.buildForSnapshot` (`DataTransferStrategyBuilder.java:62-119`) only activates `ReusableDataTransferStrategy` (calling `ForStFlinkFileSystem.giveUpOwnership`) when **all** of the following hold:
+  1. `sharingFilesStrategy != NO_SHARING` and `forceCopy == false`
+  2. `primary-dir` sits directly under checkpoint `shared/` on the exact same `FileSystem` URI
+  3. `checkpointStreamFactory.getClass() == FsCheckpointStorageLocation.class` (not even `FsMergingCheckpointStorageAccess` in `2.4.0`)
+- **Local disk cache (`FileBasedCache`, FLIP-429):** Enabled by default via `state.backend.forst.cache.reserve-size = 256 MiB` (`ForStOptions.java:118-137`), filling all remaining local disk space above 256 MiB unless capped with `state.backend.forst.cache.size-based-limit`.
+- **Remote compaction (`FLIP-430`):** **Not present in `release-2.4.0`** (zero remote-compaction classes in the `apache/flink` tree); LSM compaction still executes inside TaskManagers.
+- **Sync compatibility:** `state.backend.forst.sync.enforce-local` defaults to **`true`** (`ForStOptions.java:68-78`), routing synchronous State V1 operators to local disk via `ForStSyncKeyedStateBackend`.
 
 ### 3. SQL Operator Adoption (FLIP-473)
 - Stateful Flink SQL operators (e.g., joins, aggregations) opt into async state execution via `table.exec.async-state.enabled` without rewriting SQL queries.
 
 ---
 
-## Weak Points & Remaining Disk / RocksDB Bottlenecks
+## Weak Points & Remaining Disk / RocksDB Bottlenecks (Verified in `2.4.0`)
 
 ### Why ForSt Still Relies Heavily on Local Disk
-1. **Compaction still executes on TaskManagers (`FLIP-430` WIP in 2.0–2.2):** Until remote compaction ships, LSM compaction still runs inside TaskManagers—preserving **10×–30× write amplification, L0 write stalls, CPU spikes, and local/network I/O contention**.
-2. **Local SSD shifts from *capacity wall* to *performance cliff* (`FileBasedCache`):** Remote DFS/S3 is ~100× slower than local NVMe, and RAM alone cannot hold TB-scale working sets. High working-set churn still requires fast local SSDs (`state.backend.forst.local-dir`), careful cache sizing, and absorbs local disk I/O churn from cache fills and evictions.
-3. **Sync fallback keeps classic local-disk risk (`state.backend.forst.sync.enforce-local`):** Any unmigrated DataStream/custom `KeyedProcessFunction` or non-async SQL operator falls back to local-disk execution via `ForStSyncKeyedStateBackend`.
-4. **Full RocksDB C++/JNI tax remains:** JNI boundary overhead, key/value byte serialization on every access, off-heap managed-memory tuning (container OOM-kill risk), and LSM tombstone buildup under TTL/deletes remain unchanged.
-5. **LSM-on-Object-Store impedance mismatch (S3/OSS):** High-frequency SST flushes, deletes, and manifest updates clash with object-store latency, prefix rate limits, and per-request API billing—pushing production deployments back toward local disk staging or POSIX-like DFS layers.
+1. **Compaction still runs on TaskManagers (`FLIP-430` absent in `2.4.0`):** LSM compaction still runs inside TaskManagers—preserving **10×–30× write amplification, L0 write stalls, CPU spikes, and local/network I/O contention**.
+2. **Local SSD cache is ON by default and warms slowly (`FileBasedCache.java:41-55, 224-230`):**
+   - By default (`cache.reserve-size = 256 MiB`), ForSt aggressively uses the entire TaskManager local disk for cached SSTs.
+   - `FileBasedCache` is **write-through only for newly generated SSTs** (`CachedDataOutputStream` writes to remote + local disk simultaneously). Restored remote SSTs start in the cold LRU link (`accessCount = accessBeforePromote - 2 = 4`) and only queue async download (4 `ForSt-LruLoader` threads) after hitting `access-before-promote` (`6` by default)—leaving hot restored state exposed to ~100× slower remote reads during warm-up.
+3. **Sync fallback keeps classic local-disk risk (`sync.enforce-local = true`):** Any unmigrated DataStream/custom `KeyedProcessFunction` or non-async SQL operator runs on local disk via `ForStSyncKeyedStateBackend`.
+4. **Full RocksDB C++/JNI tax remains:** `org.forstdb.RocksDB` still incurs JNI overhead, key/value byte serialization on every access, off-heap managed-memory tuning (container OOM-kill risk), and LSM tombstone accumulation.
+5. **LSM-on-Object-Store impedance mismatch (S3/OSS):** High-frequency SST flushes, deletes, and manifest updates clash with object-store latency, prefix throttling, and per-request API billing.
 
 ### New Failure Modes Introduced by Disaggregation
-- **Cold-cache failover latency cliff:** Tasks flip to `RUNNING` fast after recovery, but `FileBasedCache` starts empty, driving sharp P99 spikes until hot SSTs warm up.
-- **Network saturation replaces local disk saturation:** Continuous state streaming + cache misses + compaction uploads require high-bandwidth NICs (25–100 GbE) or trigger backpressure.
-- **Remote DFS/S3 enters the live critical path:** Unlike local RocksDB (where S3 hiccups only delayed checkpoints), remote storage latency spikes or outages stall active stream processing directly.
-- **Rewrite & maturity tax:** Custom stateful operators must migrate to `StateFuture` (State V2), SQL coverage is partial, and ForSt remains experimental/evolving across Flink 2.0–2.2.
+- **Cold-cache failover latency cliff:** Tasks flip to `RUNNING` fast after failover, but restored SSTs sit in the cold LRU link until multiple remote accesses trigger async local caching.
+- **Network saturation replaces local disk saturation:** Continuous state streaming + cache misses + TaskManager compaction traffic require high-bandwidth NICs (25–100 GbE) or trigger backpressure.
+- **Remote DFS/S3 enters the live critical path:** Unlike local RocksDB (where S3 hiccups only delayed checkpoints), remote storage latency spikes or outages directly stall active record processing.
 
 ---
 
-## Savepoints in ForSt vs. RocksDB
+## Savepoints in ForSt vs. RocksDB (Verified in `2.4.0`)
 
-### Mechanics (Flink 2.0–2.2)
-- **Native savepoints only:** `ForStStateBackend` **does not support canonical savepoints**, full snapshots, changelog state backend, or file-merging checkpoints.
-- **Remote-first snapshotting & lazy restore:** Because SSTs already stream to remote storage, native snapshots skip RocksDB's local→DFS upload storm and `--fromSavepoint` avoids bulk local SSD download before startup.
+### Verified Source Mechanics
+1. **Native-only (`ForStStateBackend.java:638-640`):** `supportsSavepointFormat` strictly returns `formatType == SavepointFormatType.NATIVE`. Canonical savepoints, full checkpoints after the first (`ForStIncrementalSnapshotStrategy.java:144-151`), changelog state, and file-merging reuse are unsupported.
+2. **Savepoints ALWAYS full-copy every SST (`ForStIncrementalSnapshotStrategy.java:139-142`, `ForStNativeFullSnapshotStrategy.java:269-299`, `DataTransferStrategyBuilder.java:62-75`):** `NO_SHARING` resets `PreviousSnapshot` to empty and forces **`CopyDataTransferStrategy`** (`CheckpointedStateScope.EXCLUSIVE`, `forceCopy = true`).
+3. **File deletion lock held during full copy (`ForStNativeFullSnapshotStrategy.java:153-185`):** `syncPrepareResources()` flushes memtables (`db.getLiveFiles(true)`) and holds `db.disableFileDeletions()` until the entire async savepoint copy finishes.
+4. **Default `--fromSavepoint` restore ALSO forces full copy (`DataTransferStrategyBuilder.java:128-137`):** When restoring across a different job path with default `RecoveryClaimMode.NO_CLAIM`, ForSt selects `CopyDataTransferStrategy`, copying all savepoint SSTs into the new job's remote working directory (reuse requires `CLAIM` mode or same-job failover).
 
 ### Remaining / Worse Painpoints
-1. **Harder backend lock-in (worse than RocksDB):** Without canonical savepoints, there is no portable canonical migration path for `RocksDB ↔ ForSt` or `HashMap ↔ ForSt`.
-2. **State Processor API incompatibility:** Offline state inspection, patching, and bootstrapping rely on canonical layouts unsupported by `ForStStateBackend`.
-3. **Post-restore cold-cache cliff & rescale compaction:** Fast startup does not mean fast steady-state latency until `FileBasedCache` warms and compaction clears overlapping SST ranges.
-4. **Self-containment copy cost *(needs source verification)*:** Isolating remote SSTs into an independent user savepoint path/bucket can still trigger remote object copies/costs unless same-FS fast copy or linking is used.
+- **Harder backend lock-in than RocksDB:** No canonical savepoint means no portable migration path for `RocksDB ↔ ForSt` or `HashMap ↔ ForSt`.
+- **State Processor API incompatibility:** Offline state inspection/patching requires canonical format.
+- **TB-scale savepoint copy + blocked file deletion:** Holding `disableFileDeletions()` during full remote copy can bloat remote/local SST storage during long savepoints.
 
 ---
 
-## Rescaling (Scale-Up & Scale-Down) vs. RocksDB
+## Rescaling (Scale-Up & Scale-Down) vs. RocksDB (Verified in `2.4.0`)
 
-### Mechanics (`FLIP-428` / `ForStIncrementalRestoreOperation`)
-- **Metadata remapping first:** Subtasks inherit overlapping remote state handles for their new key-group ranges without pre-downloading TB of SSTs locally (avoiding RocksDB's download freeze and 2×–3× local disk headroom spike).
-- **Scale-Up (1 handle → N subtasks):** Multiple subtasks reference the same shared remote SSTs (via refcounting) and run `clip` / `deleteRange` / `DeleteFilesInRange` to logically drop out-of-range keys; physical removal waits for LSM compaction.
-- **Scale-Down (N handles → 1 subtask):** Subtasks pick a base handle and merge other remote handles via native SST `ingest` + range clipping over `ForStFlinkFileSystem`.
+### Verified Source Mechanics (`ForStIncrementalRestoreOperation.java`)
+- **Single-handle scale-out (`lines 296-335`):** Restores base DB from handle; since `keyGroupRange` narrowed, runs `clipDBWithKeyGroupRange(...)` (`deleteRange` / `DeleteFilesInRange`).
+- **Multi-handle scale-in / scale-out (`lines 350-375, 660-725, 892-930`):**
+  - With `useIngestDbRestoreMode = true`, opens a **temporary DB per handle** (`restoreTempDBInstance`), verifies `checkSstDataAgainstKeyGroupRange`, exports clean column families (`checkpoint.exportColumnFamily`), imports them, and runs `clipDBWithKeyGroupRange`.
+  - **Key-by-key fallback (`lines 695-720, 919-923, 560-600`):** Any handle where `rangeCheckResult.allInRange()` is **`false`** (i.e., an SST still holds keys outside its proclaimed range—common after a prior scale-out before compaction finishes) is skipped from `ingest` and copied **key-by-key via `ForStIteratorWrapper` + `ForStDBWriteBatchWrapper`**!
 
 ### Remaining / Shifted Painpoints
-1. **Post-rescale compaction storm still hits TaskManagers (`FLIP-430` WIP):** Scale-up leaves dead out-of-range keys behind range tombstones across every new subtask; scale-down `ingest` piles up overlapping L0/L1 files.
-2. **Read & space amplification until compaction finishes:** N scaled-up subtasks read past tombstones in shared bloated SSTs, and remote DFS cannot GC shared SSTs until all referencing subtasks compact them out.
-3. **Remote metadata (`HEAD`/`GET`) storm on startup:** Large rescales open thousands of remote manifests/SST footers concurrently, risking S3/DFS throttling (e.g., `FLINK-42064`).
-4. **Cold cache collides with compaction peak:** Empty `FileBasedCache` right after rescale hits 0% local cache hit rate at the exact moment tombstone scanning and compaction peak.
-5. **Summary shift:** ForSt converts classic RocksDB's **pre-startup downtime** (download + rebuild) into **post-startup runtime tax** (remote reads + TaskManager compaction + cache warm-up).
+1. **Back-to-back rescales trigger key-by-key iterator copy over remote storage:** A scale-out followed by a scale-in before compaction clears overlapping SSTs fails `allInRange()` and degrades straight into RocksDB's slow key-by-key copy path.
+2. **Post-rescale compaction storm still runs on TaskManagers (`FLIP-430` absent in `2.4.0`):** Scale-up leaves dead keys behind range tombstones across all N subtasks; scale-down `ingest` stacks L0/L1 files.
+3. **Read & space amplification until compaction completes:** Subtasks scan past range tombstones in shared bloated SSTs, and remote DFS keeps shared files alive via refcounting until every subtask compacts them out.
+4. **Remote metadata (`HEAD`/`GET`) storm on startup:** Large rescales open thousands of remote manifests/SST footers concurrently (e.g., `FLINK-42064`).
+5. **Cold cache collides with rescale compaction peak:** Empty/cold `FileBasedCache` hits 0% local cache hit rate while tombstone scanning and compaction peak.
 
 ---
 
-## Key Configs & Code Pointers (Verify in Target Release)
-- `state.backend.type: forst`
-- `state.backend.forst.primary-dir`
-- `state.backend.forst.local-dir`
-- `state.backend.forst.sync.enforce-local`
-- `table.exec.async-state.enabled`
-- Core classes to verify in `apache/flink`: `ForStStateBackend`, `ForStKeyedStateBackend`, `ForStSyncKeyedStateBackend`, `ForStIncrementalRestoreOperation`, `ForStFlinkFileSystem`, `FileBasedCache`
+## Verified Config Keys & Java Classes (`release-2.4.0`)
+- Configs (`org.apache.flink.state.forst.ForStOptions`):
+  - `state.backend.type: forst`
+  - `state.backend.forst.primary-dir` (default: `checkpoint-dir`)
+  - `state.backend.forst.local-dir` (default: `<WORKING_DIR>/tmp`)
+  - `state.backend.forst.sync.enforce-local` (default: `true`)
+  - `state.backend.forst.cache.dir` / `cache.size-based-limit` (default: `0`) / `cache.reserve-size` (default: `256 MiB`)
+  - `state.backend.forst.cache.lru.access-before-promote` (default: `6`) / `promote-limit` (default: `3`)
+  - `state.backend.forst.checkpoint.transfer-thread-num` (default: `4`)
+  - `table.exec.async-state.enabled`
+- Key classes (`org.apache.flink.state.forst.*`):
+  - `ForStStateBackend`, `ForStKeyedStateBackend`, `sync.ForStSyncKeyedStateBackend`
+  - `snapshot.ForStNativeFullSnapshotStrategy`, `snapshot.ForStIncrementalSnapshotStrategy`
+  - `datatransfer.DataTransferStrategyBuilder`, `datatransfer.ReusableDataTransferStrategy`, `datatransfer.CopyDataTransferStrategy`
+  - `restore.ForStIncrementalRestoreOperation`
+  - `fs.ForStFlinkFileSystem`, `fs.cache.FileBasedCache`
 
 ## Open Questions
-- See [Open Questions](../OPEN_QUESTIONS.md) for source-level verification items (`ForStIncrementalRestoreOperation` `clip`/`ingest` thresholds, native savepoint self-containment copy mechanics, `FLIP-429`/`430` release milestones, and `FLIP-473` SQL operator coverage).
+- See [Open Questions](../OPEN_QUESTIONS.md) for remaining empirical benchmark questions and `FLIP-473` SQL operator coverage in `2.4.0`.
