@@ -13,7 +13,7 @@ One-line map of all curated Apache Flink research notes. Read this file first be
 
 ## Topics
 - `topics/checkpointing-and-state-overview.md` — `[draft]` `[1.20, 2.0]` Overview of Chandy-Lamport barriers, aligned vs. unaligned checkpoints, and RocksDB vs. ForSt state backends.
-- `topics/disaggregated-state-and-forst.md` — `[partial]` `[2.0, 2.1, 2.2]` Architecture of Flink 2.0+ disaggregated state, Async Execution Model (AEC), ForSt state backend, local cache, remote compaction, and async SQL operators.
+- `topics/disaggregated-state-and-forst.md` — `[partial]` `[2.0, 2.1, 2.2]` ForSt & AEC architecture, local-disk/compaction weak points, native-only savepoint limitations, and scale-up/scale-down rescaling trade-offs vs. RocksDB.
 
 ## Sources
 - `sources/flip-423-disaggregated-state.md` — `[partial]` `[2.0, 2.1, 2.2]` Complete map of Disaggregated State & ForSt FLIPs (`FLIP-423..430`, `FLIP-455`, `FLIP-473`).
