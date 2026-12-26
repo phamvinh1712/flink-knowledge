@@ -1,0 +1,28 @@
+services:
+  flink-knowledge-mcp:
+    build:
+      context: .
+      dockerfile: mcp-server/Dockerfile
+      # Pass CARGO_FEATURES=vectors only if you explicitly want LanceDB + fastembed
+      args:
+        CARGO_FEATURES: ""
+    image: flink-knowledge-mcp:latest
+    container_name: flink-knowledge-mcp
+    restart: unless-stopped
+    ports:
+      - "${FLINK_MCP_PORT:-8080}:8080"
+    environment:
+      FLINK_DOCS_DIR: /data/docs
+      FLINK_INDEX_DIR: /data/index
+      # Optional: set FLINK_MCP_AUTH_TOKEN in your shell or .env to require Bearer auth
+      FLINK_MCP_AUTH_TOKEN: "${FLINK_MCP_AUTH_TOKEN:-}"
+      RUST_LOG: "${RUST_LOG:-info}"
+    volumes:
+      # Mount docs read-only by default; change :ro to :rw if adding --allow-write
+      - ./docs:/data/docs:ro
+      - flink_mcp_index:/data/index
+    mem_limit: 256m
+    cpus: "1.0"
+
+volumes:
+  flink_mcp_index:

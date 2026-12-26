@@ -1,20 +1,28 @@
+#[cfg(feature = "vectors")]
 use std::path::PathBuf;
+#[cfg(feature = "vectors")]
 use std::sync::Mutex;
 
-use anyhow::{Context, Result, bail};
+use anyhow::Result;
+#[cfg(feature = "vectors")]
+use anyhow::{Context, bail};
+#[cfg(feature = "vectors")]
 use fastembed::{EmbeddingModel, TextEmbedding, TextInitOptions};
 
+#[allow(dead_code)]
 pub trait Embedder: Send + Sync {
     fn dim(&self) -> usize;
     fn embed_passages(&self, texts: &[String]) -> Result<Vec<Vec<f32>>>;
     fn embed_query(&self, query: &str) -> Result<Vec<f32>>;
 }
 
+#[cfg(feature = "vectors")]
 pub struct FastEmbedder {
     model: Mutex<TextEmbedding>,
     dim: usize,
 }
 
+#[cfg(feature = "vectors")]
 impl FastEmbedder {
     pub fn new(cache_dir: Option<PathBuf>) -> Result<Self> {
         let mut opts = TextInitOptions::new(EmbeddingModel::BGESmallENV15)
@@ -33,6 +41,7 @@ impl FastEmbedder {
     }
 }
 
+#[cfg(feature = "vectors")]
 impl Embedder for FastEmbedder {
     fn dim(&self) -> usize {
         self.dim
@@ -46,13 +55,13 @@ impl Embedder for FastEmbedder {
             .model
             .lock()
             .map_err(|_| anyhow::anyhow!("embedder mutex poisoned"))?;
+        // Small batch size (16) prevents RAM/CPU spikes on laptops and small containers.
         guard
-            .embed(texts.to_vec(), None)
+            .embed(texts.to_vec(), Some(16))
             .context("fastembed passage embedding failed")
     }
 
     fn embed_query(&self, query: &str) -> Result<Vec<f32>> {
-        // BGE v1.5 recommends a short query prefix for retrieval.
         let prefixed = format!(
             "Represent this sentence for searching relevant passages: {}",
             query
@@ -62,7 +71,7 @@ impl Embedder for FastEmbedder {
             .lock()
             .map_err(|_| anyhow::anyhow!("embedder mutex poisoned"))?;
         let mut out = guard
-            .embed(vec![prefixed], None)
+            .embed(vec![prefixed], Some(1))
             .context("fastembed query embedding failed")?;
         let Some(vec) = out.pop() else {
             bail!("fastembed returned empty embedding vector");
@@ -71,12 +80,12 @@ impl Embedder for FastEmbedder {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "vectors"))]
 pub struct HashTestEmbedder {
     dim: usize,
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "vectors"))]
 impl HashTestEmbedder {
     pub fn new(dim: usize) -> Self {
         Self { dim }
@@ -108,7 +117,7 @@ impl HashTestEmbedder {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "vectors"))]
 impl Embedder for HashTestEmbedder {
     fn dim(&self) -> usize {
         self.dim

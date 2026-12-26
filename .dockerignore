@@ -1,0 +1,8 @@
+.git/
+book/
+.index/
+.fastembed_cache/
+mcp-server/target/
+.DS_Store
+*.swp
+.env

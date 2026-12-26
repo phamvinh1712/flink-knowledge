@@ -20,7 +20,9 @@ use rmcp::transport::streamable_http_server::session::local::LocalSessionManager
 use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
 use tracing_subscriber::EnvFilter;
 
-use crate::embedder::{Embedder, FastEmbedder};
+use crate::embedder::Embedder;
+#[cfg(feature = "vectors")]
+use crate::embedder::FastEmbedder;
 use crate::index::{KnowledgeIndex, SearchFilter, SearchMode};
 use crate::mcp::FlinkKnowledgeServer;
 
@@ -176,11 +178,20 @@ async fn main() -> Result<()> {
         tracing::info!("Vectors disabled (--no-vectors); running Tantivy BM25 only");
         None
     } else {
-        let cache = cache_dir.clone();
-        let emb = tokio::task::spawn_blocking(move || FastEmbedder::new(Some(cache)))
-            .await
-            .context("embedder init task panicked")??;
-        Some(Arc::new(emb))
+        #[cfg(feature = "vectors")]
+        {
+            let cache = cache_dir.clone();
+            let emb = tokio::task::spawn_blocking(move || FastEmbedder::new(Some(cache)))
+                .await
+                .context("embedder init task panicked")??;
+            Some(Arc::new(emb))
+        }
+        #[cfg(not(feature = "vectors"))]
+        {
+            let _ = cache_dir;
+            tracing::info!("Built without 'vectors' feature; running Tantivy BM25");
+            None
+        }
     };
 
     let index = Arc::new(KnowledgeIndex::open(docs_dir, index_dir, embedder).await?);
@@ -231,7 +242,10 @@ async fn main() -> Result<()> {
                     StreamableHttpServerConfig::default(),
                 );
 
-                let auth_state = auth_token.map(Arc::new);
+                let auth_state = auth_token
+                    .map(|t| t.trim().to_string())
+                    .filter(|t| !t.is_empty())
+                    .map(Arc::new);
                 let protected_mcp = Router::new()
                     .nest_service("/mcp", mcp_service)
                     .layer(middleware::from_fn_with_state(auth_state, bearer_auth));

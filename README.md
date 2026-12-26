@@ -1,36 +1,58 @@
 # Apache Flink Research Knowledge Base
 
-Shared, open-source, Rust-based long-term memory for Apache Flink research (targeting **Flink 1.20** and **2.0+**):
+Shared, open-source, Rust-based long-term memory for Apache Flink research (targeting **Flink 1.20** and **2.0–2.4+**):
 
-- **Human source of truth:** Git-versioned Markdown in `docs/` + **`mdBook`** static site (auto-deployed via `.github/workflows/pages.yml`).
-- **LLM memory & search:** Single-binary Rust MCP server (`mcp-server/`) using **`rmcp`**, **`Tantivy`** (BM25 lexical search), **`LanceDB`** (embedded vectors), and **`fastembed-rs`** (offline local ONNX embeddings) fused via Reciprocal Rank Fusion (RRF).
+- **Human source of truth:** Git-versioned Markdown in `docs/` + **`mdBook`** static site (https://phamvinh1712.github.io/flink-knowledge/).
+- **LLM memory & search:** Single-binary Rust MCP server (`mcp-server/`) using **`rmcp`** + **`Tantivy`** BM25 by default (~10 MB RAM, fast builds), with optional **`LanceDB` + `fastembed`** hybrid vectors behind `--features vectors`.
 
-## Quickstart
+## Run in Docker (Recommended for Sharing)
 
-### 1. Build the Rust MCP Server
 ```bash
+# Build and start Streamable HTTP MCP server on http://127.0.0.1:8080/mcp (capped at 256 MB RAM)
+docker compose up -d --build
+
+# Health check
+curl http://127.0.0.1:8080/health
+```
+
+Optional Bearer auth for remote teams:
+```bash
+FLINK_MCP_AUTH_TOKEN="your-shared-secret" docker compose up -d
+```
+
+Connect an MCP client over Streamable HTTP:
+```json
+{
+  "mcpServers": {
+    "flink-knowledge": {
+      "url": "http://127.0.0.1:8080/mcp"
+    }
+  }
+}
+```
+
+## Run Locally (Native Rust Binary)
+
+```bash
+# Fast Tantivy-only build (default)
 cargo build --release --manifest-path mcp-server/Cargo.toml
-```
 
-### 2. Index & Test Search from CLI
-```bash
-# Hybrid index (Tantivy + LanceDB + local fastembed ONNX; downloads ~33 MB model once)
+# Optional: build with LanceDB + fastembed hybrid vectors
+cargo build --release --manifest-path mcp-server/Cargo.toml --features vectors
+
+# Index & search from CLI
 ./mcp-server/target/release/flink-knowledge-mcp index
-
-# Instant offline Tantivy-only mode (no model download)
-./mcp-server/target/release/flink-knowledge-mcp --no-vectors index
-
-# Query from CLI
-./mcp-server/target/release/flink-knowledge-mcp search "ForSt disaggregated state" --flink-version 2.0
+./mcp-server/target/release/flink-knowledge-mcp search "ForSt savepoint" --status verified --limit 3
 ```
 
-### 3. Connect an MCP Client (Local `stdio`)
+Local `stdio` MCP config (`~/.gemini/config/mcp_config.json`):
 ```json
 {
   "mcpServers": {
     "flink-knowledge": {
       "command": "/ABSOLUTE/PATH/TO/flink-knowledge/mcp-server/target/release/flink-knowledge-mcp",
       "args": [
+        "--no-vectors",
         "--docs-dir", "/ABSOLUTE/PATH/TO/flink-knowledge/docs",
         "serve", "--stdio"
       ]
@@ -38,26 +60,17 @@ cargo build --release --manifest-path mcp-server/Cargo.toml
   }
 }
 ```
-*(Add `"--no-vectors"` before `"serve"` for keyword-only mode, or `"--allow-write"` after `"serve"` to enable `write_note` and `append_log`.)*
 
-### 4. Share Over HTTP for a Team (Streamable HTTP)
-```bash
-FLINK_MCP_AUTH_TOKEN="your-shared-secret" \
-  ./mcp-server/target/release/flink-knowledge-mcp serve --http 0.0.0.0:8080
-```
-- MCP endpoint: `http://<host>:8080/mcp` (pass `Authorization: Bearer <token>`)
-- Health check: `http://<host>:8080/health`
-
-### 5. Render Human Docs with `mdBook`
+## Render Human Docs Locally (`mdBook`)
 ```bash
 cargo install mdbook   # or: brew install mdbook
 mdbook serve --open
 ```
 
 ## MCP Tools Exposed
-- `search_knowledge` — Hybrid (Tantivy + LanceDB RRF), keyword, or semantic search with `category`, `flink_version`, and `status` filters.
+- `search_knowledge` — BM25 (or hybrid RRF when built with `--features vectors`) search with `category`, `flink_version`, and `status` filters.
 - `get_document` — Read full Markdown content by relative path.
 - `list_documents` — List notes with YAML metadata.
 - `get_open_questions` — Read `docs/OPEN_QUESTIONS.md`.
-- `reindex` — Rebuild indexes from `docs/`.
+- `reindex` — Rebuild search index from `docs/`.
 - `write_note` / `append_log` — Opt-in write tools (require `--allow-write`).

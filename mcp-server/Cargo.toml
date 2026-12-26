@@ -2,17 +2,21 @@
 name = "flink-knowledge-mcp"
 version = "0.1.0"
 edition = "2024"
-description = "Open-source Rust MCP server (rmcp + Tantivy + LanceDB + fastembed) for shared Git Markdown knowledge bases"
+description = "Open-source Rust MCP server (rmcp + Tantivy, optional LanceDB + fastembed) for shared Git Markdown knowledge bases"
 license = "Apache-2.0"
+
+[features]
+default = []
+vectors = ["dep:lancedb", "dep:fastembed", "dep:futures"]
 
 [dependencies]
 anyhow = "1"
 axum = "0.8"
 chrono = "0.4"
 clap = { version = "4", features = ["derive", "env"] }
-fastembed = { version = "8.1", default-features = false, features = ["onnx", "ort-download-binaries-native-tls", "hf-hub-native-tls", "onig"] }
-futures = "0.3"
-lancedb = "0.42"
+fastembed = { version = "8.1", optional = true, default-features = false, features = ["onnx", "ort-download-binaries-native-tls", "hf-hub-native-tls", "onig"] }
+futures = { version = "0.3", optional = true }
+lancedb = { version = "0.42", optional = true }
 rmcp = { version = "3.17", features = ["server", "macros", "transport-io", "transport-streamable-http-server"] }
 schemars = "1.0"
 serde = { version = "1", features = ["derive"] }

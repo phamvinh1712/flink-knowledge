@@ -1,3 +1,4 @@
+#[cfg(feature = "vectors")]
 pub mod lance_store;
 pub mod tantivy_store;
 
@@ -5,11 +6,14 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use anyhow::{Context, Result, bail};
+#[cfg(feature = "vectors")]
+use anyhow::Context;
+use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 use tokio::sync::RwLock;
 
 use crate::embedder::Embedder;
+#[cfg(feature = "vectors")]
 use crate::index::lance_store::LanceStore;
 use crate::index::tantivy_store::TantivyStore;
 use crate::parser::{Chunk, ParsedDocument, chunk_document, load_documents};
@@ -169,7 +173,9 @@ pub fn fuse_rrf(
 pub struct KnowledgeIndex {
     docs_dir: PathBuf,
     tantivy: RwLock<TantivyStore>,
+    #[cfg(feature = "vectors")]
     lance: Option<RwLock<LanceStore>>,
+    #[cfg(feature = "vectors")]
     embedder: Option<Arc<dyn Embedder>>,
 }
 
@@ -180,20 +186,32 @@ impl KnowledgeIndex {
         embedder: Option<Arc<dyn Embedder>>,
     ) -> Result<Self> {
         let tantivy_store = TantivyStore::open_or_create(index_dir.join("tantivy"))?;
-        let lance = if embedder.is_some() {
-            Some(RwLock::new(
-                LanceStore::open_or_create(index_dir.join("lancedb")).await?,
-            ))
-        } else {
-            None
-        };
 
-        Ok(Self {
-            docs_dir,
-            tantivy: RwLock::new(tantivy_store),
-            lance,
-            embedder,
-        })
+        #[cfg(feature = "vectors")]
+        {
+            let lance = if embedder.is_some() {
+                Some(RwLock::new(
+                    LanceStore::open_or_create(index_dir.join("lancedb")).await?,
+                ))
+            } else {
+                None
+            };
+            Ok(Self {
+                docs_dir,
+                tantivy: RwLock::new(tantivy_store),
+                lance,
+                embedder,
+            })
+        }
+
+        #[cfg(not(feature = "vectors"))]
+        {
+            let _ = embedder;
+            Ok(Self {
+                docs_dir,
+                tantivy: RwLock::new(tantivy_store),
+            })
+        }
     }
 
     pub fn docs_dir(&self) -> &Path {
@@ -201,15 +219,26 @@ impl KnowledgeIndex {
     }
 
     pub fn vectors_enabled(&self) -> bool {
-        self.embedder.is_some() && self.lance.is_some()
+        #[cfg(feature = "vectors")]
+        {
+            self.embedder.is_some() && self.lance.is_some()
+        }
+        #[cfg(not(feature = "vectors"))]
+        {
+            false
+        }
     }
 
     pub async fn ensure_indexed(&self) -> Result<Option<IndexStats>> {
         let tantivy_ready = self.tantivy.read().await.is_ready();
+        #[cfg(feature = "vectors")]
         let lance_ready = match &self.lance {
             Some(l) => l.read().await.is_ready().await,
             None => true,
         };
+        #[cfg(not(feature = "vectors"))]
+        let lance_ready = true;
+
         if !tantivy_ready || !lance_ready {
             let stats = self.reindex().await?;
             return Ok(Some(stats));
@@ -227,9 +256,12 @@ impl KnowledgeIndex {
             tantivy.dir().display().to_string()
         };
 
+        #[allow(unused_mut)]
         let mut vectors_indexed = false;
+        #[allow(unused_mut)]
         let mut lancedb_dir = None;
 
+        #[cfg(feature = "vectors")]
         if let (Some(embedder), Some(lance_lock)) = (&self.embedder, &self.lance) {
             let texts: Vec<String> = chunks
                 .iter()
@@ -292,6 +324,7 @@ impl KnowledgeIndex {
             Vec::new()
         };
 
+        #[cfg(feature = "vectors")]
         let semantic = if matches!(effective_mode, SearchMode::Hybrid | SearchMode::Semantic) {
             if let (Some(embedder), Some(lance_lock)) = (&self.embedder, &self.lance) {
                 let embedder_clone = Arc::clone(embedder);
@@ -310,6 +343,9 @@ impl KnowledgeIndex {
         } else {
             Vec::new()
         };
+
+        #[cfg(not(feature = "vectors"))]
+        let semantic = Vec::new();
 
         Ok(fuse_rrf(lexical, semantic, limit))
     }
@@ -345,22 +381,20 @@ impl KnowledgeIndex {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::embedder::HashTestEmbedder;
     use tempfile::TempDir;
 
     #[tokio::test]
-    async fn hybrid_index_and_search_end_to_end() -> Result<()> {
+    async fn tantivy_index_and_search_end_to_end() -> Result<()> {
         let tmp = TempDir::new()?;
         let docs_dir = tmp.path().join("docs");
         std::fs::create_dir_all(docs_dir.join("topics"))?;
-        std::fs::create_dir_all(docs_dir.join("sources"))?;
 
         std::fs::write(
             docs_dir.join("topics/forst.md"),
             r#"---
 title: ForSt State Backend
 category: topic
-flink_versions: ["2.0"]
+flink_versions: ["2.4"]
 status: verified
 tags: [forst, state, async]
 ---
@@ -387,23 +421,15 @@ Bounded out-of-orderness watermarks pause fast sources when skew exceeds the dri
 "#,
         )?;
 
-        let embedder: Arc<dyn Embedder> = Arc::new(HashTestEmbedder::new(64));
-        let index = KnowledgeIndex::open(
-            docs_dir.clone(),
-            tmp.path().join(".index"),
-            Some(embedder),
-        )
-        .await?;
-
+        let index = KnowledgeIndex::open(docs_dir, tmp.path().join(".index"), None).await?;
         let stats = index.reindex().await?;
         assert_eq!(stats.documents, 2);
         assert!(stats.chunks >= 2);
-        assert!(stats.vectors_indexed);
+        assert!(!stats.vectors_indexed);
 
-        // Hybrid query for ForSt
         let hits = index
             .search(
-                "ForSt remote state StateFuture",
+                "ForSt StateFuture",
                 SearchMode::Hybrid,
                 &SearchFilter {
                     limit: 5,
@@ -413,10 +439,7 @@ Bounded out-of-orderness watermarks pause fast sources when skew exceeds the dri
             .await?;
         assert!(!hits.is_empty());
         assert_eq!(hits[0].doc_path, "topics/forst.md");
-        assert!(hits[0].matched_by.contains(&"keyword".to_string()));
-        assert!(hits[0].matched_by.contains(&"semantic".to_string()));
 
-        // Version filter isolates Flink 1.20
         let v120 = index
             .search(
                 "watermarks",
@@ -430,7 +453,53 @@ Bounded out-of-orderness watermarks pause fast sources when skew exceeds the dri
             .await?;
         assert_eq!(v120.len(), 1);
         assert_eq!(v120[0].doc_path, "topics/watermarks.md");
+        Ok(())
+    }
 
+    #[cfg(feature = "vectors")]
+    #[tokio::test]
+    async fn hybrid_index_and_search_end_to_end() -> Result<()> {
+        use crate::embedder::HashTestEmbedder;
+
+        let tmp = TempDir::new()?;
+        let docs_dir = tmp.path().join("docs");
+        std::fs::create_dir_all(docs_dir.join("topics"))?;
+
+        std::fs::write(
+            docs_dir.join("topics/forst.md"),
+            r#"---
+title: ForSt State Backend
+category: topic
+flink_versions: ["2.0"]
+status: verified
+tags: [forst, state, async]
+---
+
+# ForSt State Backend
+
+`state.backend.forst` decouples remote state storage from local NVMe disks using StateFuture.
+"#,
+        )?;
+
+        let embedder: Arc<dyn Embedder> = Arc::new(HashTestEmbedder::new(64));
+        let index =
+            KnowledgeIndex::open(docs_dir, tmp.path().join(".index"), Some(embedder)).await?;
+        let stats = index.reindex().await?;
+        assert!(stats.vectors_indexed);
+
+        let hits = index
+            .search(
+                "ForSt remote state StateFuture",
+                SearchMode::Hybrid,
+                &SearchFilter {
+                    limit: 5,
+                    ..Default::default()
+                },
+            )
+            .await?;
+        assert_eq!(hits[0].doc_path, "topics/forst.md");
+        assert!(hits[0].matched_by.contains(&"keyword".to_string()));
+        assert!(hits[0].matched_by.contains(&"semantic".to_string()));
         Ok(())
     }
 }
