@@ -1,0 +1,67 @@
+---
+title: "ForStDB Architectural Critique (Flink 2.0–2.4.0)"
+category: topic
+flink_versions: ["2.0", "2.1", "2.2", "2.3", "2.4"]
+status: verified
+confidence: high
+last_verified: 2026-12-26
+sources:
+  - sources/flink-2.4-forst-source-audit.md
+  - sources/flink-2.4-aec-and-forstfs-audit.md
+  - sources/flink-2.4-checkpoint-and-transfer-audit.md
+  - sources/flip-473-async-sql-operators.md
+  - sources/vldb-2025-flink-disaggregated-state.md
+related:
+  - topics/disaggregated-state-and-forst.md
+  - topics/checkpointing-and-state-overview.md
+  - OPEN_QUESTIONS.md
+tags: [forst, critique, rocksdb, disaggregated-state, compaction, savepoints, rescaling, s3, flink-2.4]
+---
+
+# ForStDB Architectural Critique (`apache/flink` `release-2.4.0`)
+
+> **Executive thesis:** ForStDB (`ForStStateBackend`) retrofits a POSIX-native C++ RocksDB fork onto remote object storage via a Java filesystem shim and async callback runtime. Direct inspection of `apache/flink` **`release-2.4.0`** proves that ForSt **does not eliminate local disk reliance or RocksDB's core operational painpoints**—instead, it pays **both** local-LSM taxes and remote-storage taxes simultaneously.
+
+## 1. Where ForStDB Actually Wins (Fair Baseline)
+- **Conditional zero-copy incremental checkpoints:** When `primary-dir` sits directly under checkpoint `shared/` on the same `FileSystem` URI using `FsCheckpointStorageLocation`, `ReusableDataTransferStrategy` hands SST ownership to the JobManager (`giveUpOwnership`) without re-uploading SSTs.
+- **No TB-scale local disk capacity hard wall (for async operators):** Primary SSTs live on remote DFS/S3 rather than being strictly capped by local SSD capacity.
+- **Fast same-job failover startup:** TaskManagers avoid bulk-downloading TB of SSTs before switching to `RUNNING`.
+
+## 2. Why ForSt Still Relies Heavily on Local Disk & RocksDB
+1. **Compaction STILL runs inside TaskManagers (`FLIP-430` absent in `2.4.0`):** Zero remote-compaction classes exist in `apache/flink` `release-2.4.0`. Every TaskManager still suffers **10×–30× LSM write amplification, L0 write stalls, CPU spikes, and I/O contention**.
+2. **Synchronous double-write on every SST flush & compaction (`CachedDataOutputStream.java:70-125`):** Every byte written to a new SST is written **synchronously to BOTH local SSD (`cacheOutputStream`) AND remote S3/DFS (`originOutputStream`)** on `write`, `flush`, `sync`, and `close`. Local disk write I/O is never removed.
+3. **Local disk cache fills the TaskManager disk by default (`ForStOptions.java:118-137`, `FileBasedCache.java:224-230`):** `state.backend.forst.cache.reserve-size` defaults to `256 MiB`, consuming all remaining local disk space. Meanwhile, restored remote SSTs sit in a cold LRU link until `access-before-promote` (`6` by default; restored files start at `4`) triggers async local download on a hardcoded 4-thread pool.
+4. **Silent SQL & DataStream fallbacks drop straight onto local disk (`ForStOptions.java:68-78`, `FLIP-473` audit):**
+   - `state.backend.forst.sync.enforce-local` defaults to **`true`**.
+   - Only **6 SQL ExecNodes** support `table.exec.async-state.enabled` (unchanged from `2.0.0` through `2.4.0`), and **MiniBatch** (agg/join/dedup), **`DataView`/`COUNT(DISTINCT)`**, **Session windows**, **ProcTime dedup**, **keep-first rowtime dedup**, and **Retract/UpdateFast(N>1) Top-N** silently fall back to sync State V1 (`ForStSyncKeyedStateBackend` on local disk). Interval Join, Temporal Join, Over Agg, and CEP remain 100% sync.
+
+## 3. Structural Runtime & Object-Store Flaws (`release-2.4.0`)
+1. **Global `synchronized` monitor held across blocking remote S3 RPCs (`ForStFlinkFileSystem.java:188-410`):** `create`, `open`, `exists`, `getFileStatus`, `listStatus`, `delete`, `rename`, and `link` are all `public synchronized` on one instance while issuing blocking `delegateFS` calls—serializing concurrent threads behind slow S3 requests.
+2. **Serial N+1 remote `HEAD` storm + JM stale-file race (`ForStFlinkFileSystem.java:353-399`, `FileMappingManager.java:202-303`):** `listStatus()` linearly scans `mappingTable` (`O(N)`) and calls `delegateFS.getFileStatus()` per file inside the global lock, catching `FileNotFoundException` (`FLINK-37686`) for JM-deleted objects. Meanwhile, `deleteFileOrDirectory()` never deletes remote directories (`FLINK-37442` `TODO`).
+3. **Every watermark & checkpoint barrier hard-drains AEC to `0` (`AbstractAsyncStateStreamOperator.java:83`, `EpochManager.java:128-136`, `AbstractAsyncKeyOrderedStreamOperator.java:256-260`):**
+   - `SERIAL_BETWEEN_EPOCH` is hardcoded; every watermark (default 200ms) calls `drainInflightRecords(0)`.
+   - `prepareSnapshotPreBarrier()` also calls `drainInflightRecords(0)` synchronously on the task thread rather than snapshotting in-flight futures.
+4. **Hot-key serialization collapse & +100ms timeout jitter (`AsyncExecutionController.java:56, 75-81, 260-306`):** `KeyAccountingUnit` restricts every key to 1 active in-flight record, collapsing skewed-key concurrency to 1 and backpressuring the whole subtask; `DEFAULT_BUFFER_TIMEOUT_CHECK_INTERVAL` is hardcoded to `100ms`.
+5. **Ongoing native C++ & remote stream leak surface (`master` Oct–Dec 2026):** Late-2026 fixes still patch native leaks (`FLINK-40327` `ReadOptions`, `FLINK-40952` temp restore `DBOptions`) and leaked remote S3 streams (`FLINK-40644`, `FLINK-40645`).
+
+## 4. Savepoint & Rescale Regressions vs. RocksDB
+1. **Savepoints are native-only, ALWAYS full-copy, and lock file deletions (`ForStStateBackend.java:638-640`, `ForStNativeFullSnapshotStrategy.java:153-299`, `DataTransferStrategyBuilder.java:62-75`):**
+   - No canonical savepoint → breaks `RocksDB ↔ ForSt` / `HashMap ↔ ForSt` migration and breaks **State Processor API**.
+   - `NO_SHARING` forces `CopyDataTransferStrategy` while holding `db.disableFileDeletions()` for the entire transfer.
+   - Default `NO_CLAIM` savepoint restore (`DataTransferStrategyBuilder.java:128-137`, `CopyDataTransferStrategy.java:250-284`) streams every byte in 64 KB chunks through the TaskManager JVM (`S3 → TM → S3 + local cache`) with zero fast-duplication.
+2. **Back-to-back rescales degrade to key-by-key RocksDB iterator copy over S3 (`ForStIncrementalRestoreOperation.java:680-725, 892-930`):** When a handle's SSTs still contain out-of-range keys from a prior uncompacted scale-out (`allInRange() == false`), ForSt skips `clip/ingest` and falls back to `copyToBaseDBUsingTempDBs()`, iterating key-by-key via `ForStIteratorWrapper` + `WriteBatch`.
+
+## 5. Primary Source Citation Index (`release-2.4.0`)
+
+| Claim | Exact Primary Evidence |
+| :--- | :--- |
+| Native-only savepoints | `ForStStateBackend.java:638-640` |
+| Savepoint full copy + `disableFileDeletions()` | `ForStIncrementalSnapshotStrategy.java:139-142`, `ForStNativeFullSnapshotStrategy.java:153-299`, `DataTransferStrategyBuilder.java:62-75` |
+| `NO_CLAIM` restore 64 KB TM byte-copy | `DataTransferStrategyBuilder.java:128-137`, `CopyDataTransferStrategy.java:250-284` |
+| Key-by-key rescale fallback (`allInRange() == false`) | `ForStIncrementalRestoreOperation.java:560-600, 680-725, 892-930` |
+| Synchronous local+remote double-write | `CachedDataOutputStream.java:70-125` |
+| Global `synchronized` FS lock & N+1 `HEAD` storm | `ForStFlinkFileSystem.java:188-410`, `FileMappingManager.java:202-303` |
+| Watermark & checkpoint barrier drain to `0` | `AbstractAsyncStateStreamOperator.java:83`, `EpochManager.java:128-136`, `AbstractAsyncKeyOrderedStreamOperator.java:256-260` |
+| Hot-key serialization & +100ms timeout check | `AsyncExecutionController.java:56, 75-81, 260-306` |
+| Stalled 6-operator SQL coverage & silent fallbacks | `StreamExecGroupAggregate/WindowAggregate/Join/Deduplicate/Rank.java`, `AggregateUtil.scala:1190-1203`, `WindowUtil.scala:378-391` |
+| `FLIP-430` absent & late-2026 leaks | `apache/flink` `release-2.4.0` tree; `master` commits `0edbffc5`, `8fc9538b`, `44bdd917`, `89265005` |

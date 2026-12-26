@@ -7,12 +7,14 @@
 
 - [Checkpointing & State Backends Overview](topics/checkpointing-and-state-overview.md)
 - [Disaggregated State & ForSt Architecture](topics/disaggregated-state-and-forst.md)
+- [ForStDB Architectural Critique (2.0–2.4.0)](topics/forstdb-architectural-critique.md)
 - [Topic Note Template](topics/_template.md)
 
 # Sources (FLIPs, Papers, Code)
 
 - [Source Audit: Flink 2.4.0 ForSt Internals](sources/flink-2.4-forst-source-audit.md)
 - [Source Audit: Flink 2.4.0 AEC & ForStFlinkFileSystem](sources/flink-2.4-aec-and-forstfs-audit.md)
+- [Source Audit: Flink 2.4.0 FLIP-455, Transfer & FileMapping](sources/flink-2.4-checkpoint-and-transfer-audit.md)
 - [FLIP-473 Audit: Async-State SQL Operators (2.0–2.4)](sources/flip-473-async-sql-operators.md)
 - [FLIP-423..430, 455, 473: Disaggregated State & ForSt Roadmap](sources/flip-423-disaggregated-state.md)
 - [PVLDB 2025: Disaggregated State Management in Flink 2.0](sources/vldb-2025-flink-disaggregated-state.md)
@@ -23,4 +25,4 @@
 
 # Research Log
 
-- [2026-12-26: Repository Initialization & ForSt Source Audit](log/2026-12-26.md)
+- [2026-12-26: Repository Initialization & ForSt Source Audits](log/2026-12-26.md)

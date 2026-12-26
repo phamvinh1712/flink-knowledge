@@ -1,15 +1,18 @@
 ---
 title: "FLIP-423..430, 455, 473: Disaggregated State & ForSt FLIP Roadmap"
 category: source
-flink_versions: ["2.0", "2.1", "2.2"]
-status: partial
+flink_versions: ["2.0", "2.1", "2.2", "2.3", "2.4"]
+status: verified
 confidence: high
 last_verified: 2026-12-26
 sources:
   - https://cwiki.apache.org/confluence/display/FLINK/FLIP-423%3A+Disaggregated+State+Storage+and+Management
   - sources/vldb-2025-flink-disaggregated-state.md
+  - sources/flink-2.4-forst-source-audit.md
+  - sources/flip-473-async-sql-operators.md
 related:
   - topics/disaggregated-state-and-forst.md
+  - topics/forstdb-architectural-critique.md
   - topics/checkpointing-and-state-overview.md
   - OPEN_QUESTIONS.md
 tags: [flip-423, flip-424, flip-425, flip-426, flip-427, flip-428, flip-429, flip-430, flip-455, flip-473, disaggregated-state, forst, async-state, flink-2.0]
@@ -17,7 +20,7 @@ tags: [flip-423, flip-424, flip-425, flip-426, flip-427, flip-428, flip-429, fli
 
 # FLIP-423: Disaggregated State Storage and Management (Complete FLIP Map)
 
-> **Status (`partial`):** FLIP numbers, titles, and architectural roles are verified against Apache Flink FLIP documentation and the PVLDB 2025 paper. Individual FLIP implementation status per Flink release (`2.0` vs. `2.1` vs. `2.2`) and exact Java class paths remain to be verified against the Flink source tree.
+> **Status (`verified` against `release-2.4.0`):** FLIP numbers, titles, and `release-2.4.0` implementation status are verified directly against `apache/flink` sources ([ForSt Audit](flink-2.4-forst-source-audit.md), [AEC/ForStFS Audit](flink-2.4-aec-and-forstfs-audit.md), [Checkpoint/Transfer Audit](flink-2.4-checkpoint-and-transfer-audit.md), [FLIP-473 Audit](flip-473-async-sql-operators.md)). Key `2.4.0` status: `FLIP-430` (remote compaction) is still absent; `FLIP-473` remains at 6 SQL ExecNodes; `FLIP-455` drains in-flight records synchronously on barriers.
 
 ## Motivation
 

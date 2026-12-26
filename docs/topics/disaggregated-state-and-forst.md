@@ -11,7 +11,9 @@ sources:
   - sources/flink-2.4-forst-source-audit.md
   - sources/flip-473-async-sql-operators.md
   - sources/flink-2.4-aec-and-forstfs-audit.md
+  - sources/flink-2.4-checkpoint-and-transfer-audit.md
 related:
+  - topics/forstdb-architectural-critique.md
   - topics/checkpointing-and-state-overview.md
   - OPEN_QUESTIONS.md
 tags: [disaggregated-state, forst, async-state, aec, state-backend, savepoints, rescaling, compaction, flink-2.0, flink-2.4]
