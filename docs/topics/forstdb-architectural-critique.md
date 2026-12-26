@@ -9,6 +9,7 @@ sources:
   - sources/flink-2.4-forst-source-audit.md
   - sources/flink-2.4-aec-and-forstfs-audit.md
   - sources/flink-2.4-checkpoint-and-transfer-audit.md
+  - sources/flink-2.4-correctness-and-dataloss-audit.md
   - sources/flip-473-async-sql-operators.md
   - sources/vldb-2025-flink-disaggregated-state.md
 related:
@@ -51,7 +52,13 @@ tags: [forst, critique, rocksdb, disaggregated-state, compaction, savepoints, re
    - Default `NO_CLAIM` savepoint restore (`DataTransferStrategyBuilder.java:128-137`, `CopyDataTransferStrategy.java:250-284`) streams every byte in 64 KB chunks through the TaskManager JVM (`S3 → TM → S3 + local cache`) with zero fast-duplication.
 2. **Back-to-back rescales degrade to key-by-key RocksDB iterator copy over S3 (`ForStIncrementalRestoreOperation.java:680-725, 892-930`):** When a handle's SSTs still contain out-of-range keys from a prior uncompacted scale-out (`allInRange() == false`), ForSt skips `clip/ingest` and falls back to `copyToBaseDBUsingTempDBs()`, iterating key-by-key via `ForStIteratorWrapper` + `WriteBatch`.
 
-## 5. Primary Source Citation Index (`release-2.4.0`)
+## 5. Data Correctness & Data-Loss Risk Surface (`release-2.4.0` + 2024–2026 Bugs)
+1. **Publish-before-close cache corruption race (`CachedDataOutputStream.java:113-127`):** Calls `putIntoCache(size)` (publishing `EntryStatus.LOADED` to concurrent readers) *before* `cacheOutputStream.close()` flushes local disk buffers.
+2. **Irreversible `giveUpOwnership()` split-brain (`ReusableDataTransferStrategy.java:56-70`, `ForStIncrementalSnapshotStrategy.java:181-185`, `MappingEntry.java:147-150`):** Ownership flips to `NOT_OWNED` with no abort rollback—leaking remote SSTs on checkpoint failure and allowing JM to delete live SSTs out from under ForSt (`FLINK-37686`).
+3. **Silent record overwrite & key-lock corruption under `pipeline.object-reuse` (`AsyncKeyOrderedProcessing.java:63-68`, `OperatorChain.java:721, 966`, `KeyAccountingUnit.java:46-58`):** Deferred `RECORD_ORDER` callbacks capture uncopied mutable records/keys when chained via `ChainingOutput`.
+4. **High historical correctness bug density:** Confirmed fixes include remote directory deletion (`FLINK-38433`), broken `MapState` serialization (`FLINK-40157`, `FLINK-37419`), duplicate snapshot keys (`FLINK-41810`), premature watermark emission before timers (`FLINK-36875`), and wrong-key context in `asyncProcessWithKey` (`FLINK-36963`). See [Correctness & Data-Loss Audit](../sources/flink-2.4-correctness-and-dataloss-audit.md).
+
+## 6. Primary Source Citation Index (`release-2.4.0`)
 
 | Claim | Exact Primary Evidence |
 | :--- | :--- |
