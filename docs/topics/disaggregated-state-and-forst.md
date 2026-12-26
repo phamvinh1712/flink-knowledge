@@ -10,6 +10,7 @@ sources:
   - sources/vldb-2025-flink-disaggregated-state.md
   - sources/flink-2.4-forst-source-audit.md
   - sources/flip-473-async-sql-operators.md
+  - sources/flink-2.4-aec-and-forstfs-audit.md
 related:
   - topics/checkpointing-and-state-overview.md
   - OPEN_QUESTIONS.md
@@ -63,17 +64,20 @@ flowchart LR
 
 ### Why ForSt Still Relies Heavily on Local Disk
 1. **Compaction still runs on TaskManagers (`FLIP-430` absent in `2.4.0`):** LSM compaction still runs inside TaskManagers—preserving **10×–30× write amplification, L0 write stalls, CPU spikes, and local/network I/O contention**.
-2. **Local SSD cache is ON by default and warms slowly (`FileBasedCache.java:41-55, 224-230`):**
+2. **Synchronous double-write on every SST flush & compaction (`CachedDataOutputStream.java:70-125`):** Every byte of a newly flushed or compacted SST is written **synchronously to BOTH local SSD (`cacheOutputStream`) AND remote S3/DFS (`originOutputStream`)** (`write`/`flush`/`sync`/`close`), meaning local disk write I/O is NOT removed—writes pay both local disk and remote storage latency.
+3. **Local SSD cache is ON by default and warms slowly (`FileBasedCache.java:41-55, 224-230`):**
    - By default (`cache.reserve-size = 256 MiB`), ForSt aggressively uses the entire TaskManager local disk for cached SSTs.
-   - `FileBasedCache` is **write-through only for newly generated SSTs** (`CachedDataOutputStream` writes to remote + local disk simultaneously). Restored remote SSTs start in the cold LRU link (`accessCount = accessBeforePromote - 2 = 4`) and only queue async download (4 `ForSt-LruLoader` threads) after hitting `access-before-promote` (`6` by default)—leaving hot restored state exposed to ~100× slower remote reads during warm-up.
-3. **Sync fallback keeps classic local-disk risk (`sync.enforce-local = true`):** Any unmigrated DataStream/custom `KeyedProcessFunction` or non-async SQL operator runs on local disk via `ForStSyncKeyedStateBackend`.
-4. **Full RocksDB C++/JNI tax remains:** `org.forstdb.RocksDB` still incurs JNI overhead, key/value byte serialization on every access, off-heap managed-memory tuning (container OOM-kill risk), and LSM tombstone accumulation.
-5. **LSM-on-Object-Store impedance mismatch (S3/OSS):** High-frequency SST flushes, deletes, and manifest updates clash with object-store latency, prefix throttling, and per-request API billing.
+   - Restored remote SSTs start in the cold LRU link (`accessCount = accessBeforePromote - 2 = 4`) and only queue async download (4 `ForSt-LruLoader` threads) after hitting `access-before-promote` (`6` by default)—leaving hot restored state exposed to ~100× slower remote reads during warm-up.
+4. **Sync fallback keeps classic local-disk risk (`sync.enforce-local = true`):** Any unmigrated DataStream/custom `KeyedProcessFunction` or silently fallen-back SQL operator runs on local disk via `ForStSyncKeyedStateBackend`.
+5. **Full RocksDB C++/JNI tax & LSM-on-S3 lock/metadata friction (`ForStFlinkFileSystem.java:188-399`):**
+   - `ForStFlinkFileSystem` marks `create`/`open`/`exists`/`getFileStatus`/`listStatus`/`delete`/`rename` as **`public synchronized`** while calling blocking `delegateFS` remote RPCs—serializing concurrent threads behind slow S3 calls.
+   - `listStatus()` performs a **serial N+1 remote `HEAD` loop** inside the `synchronized` block and lazily catches `FileNotFoundException` for JM-deleted stale entries (`FLINK-37686`).
 
-### New Failure Modes Introduced by Disaggregation
-- **Cold-cache failover latency cliff:** Tasks flip to `RUNNING` fast after failover, but restored SSTs sit in the cold LRU link until multiple remote accesses trigger async local caching.
-- **Network saturation replaces local disk saturation:** Continuous state streaming + cache misses + TaskManager compaction traffic require high-bandwidth NICs (25–100 GbE) or trigger backpressure.
-- **Remote DFS/S3 enters the live critical path:** Unlike local RocksDB (where S3 hiccups only delayed checkpoints), remote storage latency spikes or outages directly stall active record processing.
+### AEC Runtime & Disaggregation Failure Modes (`release-2.4.0`)
+- **Watermark hard-drain stalls (`AbstractAsyncStateStreamOperator.java:83`, `EpochManager.java:128-136`):** `SERIAL_BETWEEN_EPOCH` is hardcoded; every watermark (default 200ms) calls `drainInflightRecords(0)`, stalling the pipeline on the slowest remote read.
+- **Hot-key serialization collapse (`AsyncExecutionController.java:260-269, 291-306`):** `KeyAccountingUnit` limits each key to 1 active in-flight record; skewed keys serialize 1-by-1 in `blockingBuffer` and backpressure the whole subtask.
+- **+100ms unconfigurable buffer-timeout jitter & `wait(1)` drain loops (`AsyncExecutionController.java:56, 75-81, 468-477`):** Periodic timeout check interval is hardcoded to `100ms`, and `ForStGeneralMultiGetOperation` disables readahead (`setReadaheadSize(0)`) while running `MapCheck` requests 1-by-1.
+- **Network saturation & remote DFS on the live critical path:** Continuous state streaming + cache misses + TaskManager compaction traffic require high-bandwidth NICs (25–100 GbE), and any S3/DFS latency spike stalls live record processing directly. See [AEC & ForStFS Source Audit](../sources/flink-2.4-aec-and-forstfs-audit.md).
 
 ---
 
