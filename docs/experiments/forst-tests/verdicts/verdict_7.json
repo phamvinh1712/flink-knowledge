@@ -1,0 +1,236 @@
+{
+  "items": [
+    {
+      "test_id": "ForStFlinkFileSystemTest#testWriteStreamSharable",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": [
+        "concurrency",
+        "filesystem",
+        "write_stream",
+        "thread_safety"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "A write stream created on one thread in ForStFlinkFileSystem can be safely used by another thread.",
+      "failure_prevented": "Thread-confinement violations, race conditions, or crashes when ForSt async I/O threads share file write streams.",
+      "related_jira": "-",
+      "evidence_quote": "// A write stream is create by other thread and can used by another thread.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "CachedDataInputStreamTest#testCloseClosesOriginalStream",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": [
+        "resource_leak",
+        "stream_close",
+        "file_cache",
+        "idempotency"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Closing a CachedDataInputStream closes the underlying original remote stream exactly once, even when close() is called multiple times.",
+      "failure_prevented": "Leaking remote filesystem handles and HTTP connection pool leases (such as S3A connections) when cached streams are closed.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(original.closed).as(\"original stream must be closed\").isTrue();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "CachedDataInputStreamTest#testCloseClosesCachedAndOriginalStream",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": [
+        "resource_leak",
+        "stream_close",
+        "file_cache"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Closing a CachedDataInputStream closes both the cached local stream and the original remote stream.",
+      "failure_prevented": "File descriptor or remote connection leaks when a CachedDataInputStream holds both a cached stream and an original stream.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(cached.closed).isTrue();\n            assertThat(original.closed).isTrue();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "CachedDataInputStreamTest#testOriginalStreamIsClosedEvenIfCachedStreamFailsToClose",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": [
+        "resource_leak",
+        "stream_close",
+        "exception_handling",
+        "file_cache"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "When closing the cached stream throws an IOException, CachedDataInputStream still closes the original stream and attaches its failure as a suppressed exception.",
+      "failure_prevented": "Remote stream and connection leaks caused by an exception thrown while closing the local cached stream.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(original.closeCalls).as(\"original stream must still be closed\").isEqualTo(1);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "DoubleListLruTest#testAddFirst",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": [
+        "lru_cache",
+        "file_cache",
+        "unit_test"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Adding an entry to the first tier of DoubleListLru updates cache size, lookup, middle pointer, and the addedToFirst callback.",
+      "failure_prevented": "Broken cache tier accounting or lost entries on initial insertion in the two-tier LRU cache.",
+      "related_jira": "-",
+      "evidence_quote": "cache.addFirst(\"one\", 1);\n        assertEquals(1, cache.size());\n        assertEquals(1, cache.get(\"one\", false));",
+      "confidence": "high"
+    },
+    {
+      "test_id": "DoubleListLruTest#testAddSecond",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": [
+        "lru_cache",
+        "file_cache",
+        "unit_test"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Adding an entry to the second tier of DoubleListLru updates cache size, sets the middle pointer, and triggers the addedToSecond callback.",
+      "failure_prevented": "Misaligned tier boundary pointer or missed callbacks when inserting into the second tier of the LRU cache.",
+      "related_jira": "-",
+      "evidence_quote": "cache.addSecond(\"two\", 2);\n        assertEquals(2, cache.size());\n        assertEquals(2, cache.getMiddle());",
+      "confidence": "high"
+    },
+    {
+      "test_id": "DoubleListLruTest#testMoveMiddle",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": [
+        "lru_cache",
+        "file_cache",
+        "unit_test"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Moving the middle pointer back and front in DoubleListLru updates the tier boundary and invokes movedToFirst and movedToSecond callbacks.",
+      "failure_prevented": "Corruption of the hot/cold boundary or missed size/eviction callbacks when rebalancing DoubleListLru tiers.",
+      "related_jira": "-",
+      "evidence_quote": "cache.moveMiddleBack();\n        assertNull(cache.getMiddle());\n        assertEquals(2, cache.getInvocation(\"movedToFirst\"));",
+      "confidence": "high"
+    },
+    {
+      "test_id": "DoubleListLruTest#testRemove",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": [
+        "lru_cache",
+        "file_cache",
+        "unit_test"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Removing an entry from DoubleListLru decrements cache size, clears it from lookup, and invokes removedFromFirst.",
+      "failure_prevented": "Stale cache entries or size accounting leaks after removing entries from the LRU cache.",
+      "related_jira": "-",
+      "evidence_quote": "cache.remove(\"two\");\n        assertEquals(1, cache.size());\n        assertNull(cache.get(\"two\", false));",
+      "confidence": "high"
+    },
+    {
+      "test_id": "DoubleListLruTest#testGet",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": [
+        "lru_cache",
+        "file_cache",
+        "promotion",
+        "unit_test"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Accessing second-tier entries in DoubleListLru with promotion enabled promotes them to the first tier and invokes promotion callbacks, while non-promoting or first-tier accesses do not.",
+      "failure_prevented": "Incorrect LRU promotion causing hot cache entries to be prematurely evicted or unnecessary tier churn.",
+      "related_jira": "-",
+      "evidence_quote": "cache.get(\"four\", true);\n        assertEquals(4, cache.getInvocation(\"nodeAccessedAtSecond\"));\n        assertEquals(4, cache.getInvocation(\"promotedToFirst\"));",
+      "confidence": "high"
+    },
+    {
+      "test_id": "FileCacheEntryTest#testClosedStreamIsUnregisteredFromEntry",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": [
+        "memory_leak",
+        "heap",
+        "file_cache",
+        "stream_close"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Closing a CachedDataInputStream immediately unregisters it from FileCacheEntry#openedStreams, and repeated closes are idempotent without affecting other open streams.",
+      "failure_prevented": "Heap memory leaks from closed stream wrappers accumulating in FileCacheEntry#openedStreams until the cached file is evicted or deleted.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(entry.openedStreams)\n                    .as(\"closed stream must not stay registered\")\n                    .containsExactly(second);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "FileCacheEntryTest#testClosedStreamIsUnregisteredWhenCachedCloseThrows",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": [
+        "memory_leak",
+        "exception_handling",
+        "file_cache",
+        "stream_close"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "A CachedDataInputStream wrapper is unregistered from FileCacheEntry#openedStreams before closing the cached stream, so a close failure does not leave it registered.",
+      "failure_prevented": "Unusable closed-stream wrappers leaking in FileCacheEntry#openedStreams when closing the underlying cached stream throws an IOException.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(entry.openedStreams)\n                    .as(\"a failing cached-stream close must still unregister the wrapper\")\n                    .doesNotContain(wrapper);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStIncrementalSnapshotStrategyTest#testCheckpointIsIncremental",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": [
+        "incremental_checkpoint",
+        "savepoint",
+        "snapshot_strategy"
+      ],
+      "portability": "recommended",
+      "invariant_tested": "The next checkpoint after a completed savepoint remains incremental rather than degrading into a full checkpoint.",
+      "failure_prevented": "Unnecessary full-state re-uploads and checkpoint size/duration spikes following a savepoint.",
+      "related_jira": "-",
+      "evidence_quote": "// Verify the next checkpoint is still incremental after a savepoint completed.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStIncrementalSnapshotStrategyTest#testIncrementalCheckpointWithFirstBeingFull",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": [
+        "incremental_checkpoint",
+        "full_checkpoint",
+        "snapshot_strategy"
+      ],
+      "portability": "recommended",
+      "invariant_tested": "Subsequent checkpoints remain incremental even when the first snapshot is full.",
+      "failure_prevented": "Snapshot strategy remaining stuck in full-checkpoint mode after an initial full snapshot.",
+      "related_jira": "-",
+      "evidence_quote": "void testIncrementalCheckpointWithFirstBeingFull() throws Exception {\n        testCheckpointIsIncremental(true);\n    }",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStIncrementalSnapshotStrategyTest#testCheckpointIsIncrementalWithLateNotification",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": [
+        "incremental_checkpoint",
+        "late_notification",
+        "shared_state",
+        "durability"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Under late or out-of-order checkpoint completion notifications, a checkpoint whose base state was re-uploaded by an intervening unconfirmed checkpoint falls back to uploading full state instead of referencing unconfirmed shared state.",
+      "failure_prevented": "Missing shared-state files or checkpoint corruption on restore caused by out-of-order notifyCheckpointComplete calls.",
+      "related_jira": "-",
+      "evidence_quote": "// 3rd checkpoint is based on 1st checkpoint, BUT the 2nd checkpoint re-uploaded the 1st\n            // one, so it should be based on nothing, thus this is effectively a full checkpoint.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStIncrementalSnapshotStrategyTest#testCheckpointIsFull",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": [
+        "full_checkpoint",
+        "snapshot_strategy",
+        "savepoint"
+      ],
+      "portability": "recommended",
+      "invariant_tested": "When configured with a full snapshot strategy, checkpoints upload complete state (stateSize equals checkpointedSize) even across savepoint notifications.",
+      "failure_prevented": "Incomplete full checkpoints missing state files when incremental checkpointing is disabled.",
+      "related_jira": "-",
+      "evidence_quote": "// If 3rd checkpoint's full size = checkpointed size, it means 3rd checkpoint is full.",
+      "confidence": "high"
+    }
+  ]
+}

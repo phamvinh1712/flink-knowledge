@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "test_id": "ForStMemoryControllerUtilsTest#testValidateArenaBlockSize",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["memory_management", "arena_block_size", "validation"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStMemoryControllerUtils.validateArenaBlockSize rejects sizes smaller than the arena block size and accepts sizes larger than it.",
+      "failure_prevented": "Misconfigured or invalid write-buffer arena block size relative to the ForSt memory budget.",
+      "related_jira": "-",
+      "evidence_quote": "ForStMemoryControllerUtils.validateArenaBlockSize(\n                                arenaBlockSize, (long) (arenaBlockSize * 0.5))",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStMultiClassLoaderTest#testTwoSeparateClassLoaders",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["classloader_isolation", "native_library_loading", "lifecycle"],
+      "portability": "recommended",
+      "invariant_tested": "ForStStateBackend can be loaded and instantiated independently across two isolated child-first user code classloaders.",
+      "failure_prevented": "ClassLoader conflicts or native library loading failures when multiple jobs load the state backend in separate classloaders.",
+      "related_jira": "-",
+      "evidence_quote": "final ClassLoader loader1 =\n                FlinkUserCodeClassLoaders.childFirst(",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStNativeMetricMonitorTest#testMetricMonitorLifecycle",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["metrics", "lifecycle", "native_handle_safety"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStNativeMetricMonitor registers column family metrics and stops querying RocksDB after the monitor or DB is closed.",
+      "failure_prevented": "JVM segfault or native use-after-free when metrics are polled after ForSt/RocksDB closure.",
+      "related_jira": "-",
+      "evidence_quote": "// This allows us to verify that metrics do not try to access\n        // RocksDB after the monitor was closed.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStNativeMetricMonitorTest#testReturnsUnsigned",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["metrics", "unsigned_long", "correctness"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStNativePropertyMetricView interprets 64-bit native property values as unsigned longs.",
+      "failure_prevented": "Negative or overflowed native metric values reported for large unsigned counters.",
+      "related_jira": "-",
+      "evidence_quote": "\"Failed to interpret ForSt result as an unsigned long\"",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStNativeMetricMonitorTest#testClosedGaugesDontRead",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["metrics", "close_safety", "lifecycle"],
+      "portability": "engine_specific",
+      "invariant_tested": "Closed ForSt native property and statistics metric gauges return zero on update without querying the underlying DB.",
+      "failure_prevented": "Use-after-free crash or stale native reads when closed metric gauges are updated.",
+      "related_jira": "-",
+      "evidence_quote": "\"Closed gauge still queried ForSt\"",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStNativeMetricOptionsTest#testNativeMetricsConfigurable",
+      "primary_cluster": "performance_and_config",
+      "labels": ["configuration", "metrics", "options"],
+      "portability": "engine_specific",
+      "invariant_tested": "Every ForStProperty enum value can be enabled via its Configuration key in ForStNativeMetricOptions.",
+      "failure_prevented": "Silent configuration mismatch where a documented ForSt native metric key fails to enable the corresponding property.",
+      "related_jira": "-",
+      "evidence_quote": "ForStNativeMetricOptions options = ForStNativeMetricOptions.fromConfig(config);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStOperationsUtilsTest#testPathExceptionOnWindows",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["windows_path_limit", "open_db", "error_handling"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStOperationUtils.openDB surfaces a clear IOException when a directory path exceeds the Windows path length limit.",
+      "failure_prevented": "Opaque native DB open failures on Windows caused by exceeding directory path length limits.",
+      "related_jira": "-",
+      "evidence_quote": "\"longer than the directory path length limit for Windows\"",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStPropertyTest#testForStPropertiesValid",
+      "primary_cluster": "performance_and_config",
+      "labels": ["metrics", "native_properties", "validation"],
+      "portability": "engine_specific",
+      "invariant_tested": "All declared ForStProperty enum entries map to valid numerical properties recognized by the underlying ForSt DB.",
+      "failure_prevented": "Runtime exceptions when querying an invalid or renamed native ForSt property string.",
+      "related_jira": "-",
+      "evidence_quote": "forStProperty.getNumericalPropertyValue(db, handle);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStResourceContainerTest#testFreeDBOptionsAfterClose",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["resource_management", "native_memory", "close"],
+      "portability": "engine_specific",
+      "invariant_tested": "Closing ForStResourceContainer releases the native handle of its DBOptions.",
+      "failure_prevented": "Off-heap native memory leak of DBOptions handles after backend shutdown.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(dbOptions.isOwningHandle()).isFalse();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStResourceContainerTest#testFreeMultipleDBOptionsAfterClose",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["resource_management", "native_memory", "close"],
+      "portability": "engine_specific",
+      "invariant_tested": "Closing ForStResourceContainer releases native handles for all DBOptions instances it created.",
+      "failure_prevented": "Native memory leak when multiple DBOptions instances are allocated during backend operation.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(dbOption.isOwningHandle()).isFalse();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStResourceContainerTest#testSharedResourcesAfterClose",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["resource_management", "shared_memory", "close"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStResourceContainer releases shared Cache and WriteBufferManager native handles on close when initialized with OpaqueMemoryResource.",
+      "failure_prevented": "Native memory leak of shared block cache and write buffer manager across task or slot teardown.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(forStSharedResources.getWriteBufferManager().isOwningHandle()).isFalse();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStResourceContainerTest#testGetDbOptionsWithSharedResources",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["resource_management", "shared_memory", "write_buffer_manager"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStResourceContainer.getDbOptions() reuses the single shared WriteBufferManager instance from OpaqueMemoryResource.",
+      "failure_prevented": "Duplicate WriteBufferManager allocations bypassing TaskManager shared memory limits.",
+      "related_jira": "-",
+      "evidence_quote": "WriteBufferManager writeBufferManager = getWriteBufferManager(dbOptions);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStResourceContainerTest#testGetColumnFamilyOptionsWithSharedResources",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["resource_management", "shared_memory", "block_cache"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStResourceContainer.getColumnOptions() reuses the single shared block Cache instance from OpaqueMemoryResource.",
+      "failure_prevented": "Duplicated block cache allocations across column families instead of respecting shared memory bounds.",
+      "related_jira": "-",
+      "evidence_quote": "Cache cache = getBlockCache(columnOptions);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStResourceContainerTest#testFreeColumnOptionsAfterClose",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["resource_management", "native_memory", "close"],
+      "portability": "engine_specific",
+      "invariant_tested": "Closing ForStResourceContainer releases the native handle of its ColumnFamilyOptions.",
+      "failure_prevented": "Native memory leak of ColumnFamilyOptions handles on backend close.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(columnFamilyOptions.isOwningHandle()).isFalse();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStResourceContainerTest#testFreeMultipleColumnOptionsAfterClose",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["resource_management", "native_memory", "close"],
+      "portability": "engine_specific",
+      "invariant_tested": "Closing ForStResourceContainer releases native handles for all ColumnFamilyOptions instances it created.",
+      "failure_prevented": "Native memory leak when multiple column families allocate ColumnFamilyOptions.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(columnFamilyOption.isOwningHandle()).isFalse();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStResourceContainerTest#testFreeSharedResourcesAfterClose",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["resource_management", "shared_memory", "close"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStResourceContainer.close() invokes the OpaqueMemoryResource disposer and frees the underlying LRUCache and WriteBufferManager.",
+      "failure_prevented": "Leaked native LRUCache and WriteBufferManager handles when shared resources are disposed through ForStResourceContainer.",
+      "related_jira": "-",
+      "evidence_quote": "ForStSharedResources sharedResources = new ForStSharedResources(cache, wbm, 1024L, false);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStResourceContainerTest#testFreeWriteReadOptionsAfterClose",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["resource_management", "native_memory", "close"],
+      "portability": "engine_specific",
+      "invariant_tested": "Closing ForStResourceContainer releases native handles of its WriteOptions and ReadOptions.",
+      "failure_prevented": "Native memory leak of ReadOptions and WriteOptions handles upon closing ForStResourceContainer.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(writeOptions.isOwningHandle()).isFalse();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStResourceContainerTest#testGetColumnFamilyOptionsWithPartitionedIndex",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["memory_management", "partitioned_index", "options_factory"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStResourceContainer applies partitioned index/filter configuration alongside a user-supplied ForStOptionsFactory on ColumnFamilyOptions.",
+      "failure_prevented": "User options factory overwriting or breaking partitioned index and filter block cache settings.",
+      "related_jira": "-",
+      "evidence_quote": "ForStSharedResources sharedResources = new ForStSharedResources(cache, wbm, 1024L, true);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStResourceContainerTest#testDirectoryResources",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["directory_management", "filesystem", "cleanup"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStResourceContainer prepares local and remote base directories, configures FlinkEnv, and cleans up directory resources on clearDirectories().",
+      "failure_prevented": "Missing working directories or orphaned local/remote ForSt state directories after task execution.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(optionsContainer.getDbOptions().getEnv()).isInstanceOf(FlinkEnv.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStResourceContainerTest#testFileSystemInit",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["filesystem_init", "flink_env", "lifecycle"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDB initializes, writes a key, takes a snapshot, and closes cleanly over FlinkEnv backed by ForStFlinkFileSystem.",
+      "failure_prevented": "Failures in JNI Env or FileSystem wiring preventing ForSt from opening or writing to Flink FileSystem paths.",
+      "related_jira": "-",
+      "evidence_quote": "ForStFlinkFileSystem fileSystem =\n                ForStFlinkFileSystem.get(remoteBasePath.toUri(), localBasePath, null);",
+      "confidence": "high"
+    }
+  ]
+}

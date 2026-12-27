@@ -1,0 +1,317 @@
+{
+  "items": [
+    {
+      "test_id": "ForStStateBackendConfigTest#testConfigureIllegalMemoryControlParameters",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": [
+        "memory_config",
+        "config_validation",
+        "write_buffer",
+        "cache_pool"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStMemoryConfiguration rejects negative or out-of-range memory sizes/ratios and enforces that writeBufferRatio + highPriorityPoolRatio <= 1.0.",
+      "failure_prevented": "Invalid or over-committed native memory budget ratios (write buffer + high-priority cache pool exceeding 100%) causing OOM or misconfigured ForSt memory allocation.",
+      "related_jira": "-",
+      "evidence_quote": "// sum of writeBufferRatio and highPriPoolRatio larger than 1.0\n        assertThatThrownBy(memSettings::validate).isInstanceOf(IllegalArgumentException.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testPrimaryDirectory",
+      "primary_cluster": "performance_and_config",
+      "labels": [
+        "config",
+        "remote_storage",
+        "primary_directory"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Configuring ForStOptions.PRIMARY_DIRECTORY directs the ForStKeyedStateBackend remote base path under that configured directory.",
+      "failure_prevented": "ForSt remote state files falling back to a default or incorrect base directory instead of honoring PRIMARY_DIRECTORY.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(keyedBackend.getRemoteBasePath().toString())\n                    .startsWith(configuration.get(ForStOptions.PRIMARY_DIRECTORY));",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testSupportSavepoint",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": [
+        "savepoint",
+        "native_savepoint",
+        "canonical_savepoint",
+        "state_backend_contract"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "ForStStateBackend reports support for SavepointFormatType.NATIVE and reports false for SavepointFormatType.CANONICAL.",
+      "failure_prevented": "Attempting unsupported canonical savepoints or failing to advertise native savepoint support to Flink's checkpoint coordinator.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(forStStateBackend.supportsSavepointFormat(SavepointFormatType.CANONICAL))\n                .isFalse();\n        assertThat(forStStateBackend.supportsSavepointFormat(SavepointFormatType.NATIVE)).isTrue();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testConfigurePeriodicCompactionTime",
+      "primary_cluster": "performance_and_config",
+      "labels": [
+        "config",
+        "compaction",
+        "ttl_compaction_filter",
+        "resource_container"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Configuring COMPACT_FILTER_PERIODIC_COMPACTION_TIME propagates the parsed Duration into ForStResourceContainer.",
+      "failure_prevented": "TTL compaction filter periodic compaction interval configuration being ignored or misparsed when constructing DB options.",
+      "related_jira": "-",
+      "evidence_quote": "configuration.setString(\n                ForStConfigurableOptions.COMPACT_FILTER_PERIODIC_COMPACTION_TIME.key(), \"1d\");\n        forStStateBackend = forStStateBackend.configure(configuration, getClass().getClassLoader());\n        try (ForStResourceContainer resourceContainer =\n                forStStateBackend.createOptionsAndResourceContainer(null)) {\n            assertThat(resourceContainer.getPeriodicCompactionTime()).isEqualTo(Duration.ofDays(1));\n        }",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testConfigureQueryTimeAfterNumEntries",
+      "primary_cluster": "performance_and_config",
+      "labels": [
+        "config",
+        "compaction",
+        "ttl_compaction_filter",
+        "resource_container"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Configuring COMPACT_FILTER_QUERY_TIME_AFTER_NUM_ENTRIES propagates the entry threshold into ForStResourceContainer.",
+      "failure_prevented": "TTL compaction filter query-time-after-num-entries setting being dropped, causing excessive clock queries or delayed TTL cleanup during compaction.",
+      "related_jira": "-",
+      "evidence_quote": "configuration.setString(\n                ForStConfigurableOptions.COMPACT_FILTER_QUERY_TIME_AFTER_NUM_ENTRIES.key(), \"100\");\n        forStStateBackend = forStStateBackend.configure(configuration, getClass().getClassLoader());\n        try (ForStResourceContainer resourceContainer =\n                forStStateBackend.createOptionsAndResourceContainer(null)) {\n            assertThat(resourceContainer.getQueryTimeAfterNumEntries().longValue()).isEqualTo(100L);\n        }",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testConfigureCheckpointTransferThreadNumber",
+      "primary_cluster": "performance_and_config",
+      "labels": [
+        "config",
+        "checkpoint_transfer",
+        "thread_pool",
+        "resource_container"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Configuring ForStOptions.CHECKPOINT_TRANSFER_THREAD_NUM sets the data transfer thread count in ForStResourceContainer.",
+      "failure_prevented": "Checkpoint file transfer parallelism ignoring user configuration and falling back to default thread count.",
+      "related_jira": "-",
+      "evidence_quote": "configuration.setString(ForStOptions.CHECKPOINT_TRANSFER_THREAD_NUM.key(), \"10\");\n        forStStateBackend = forStStateBackend.configure(configuration, getClass().getClassLoader());\n\n        try (ForStResourceContainer resourceContainer =\n                forStStateBackend.createOptionsAndResourceContainer(null)) {\n            assertThat(resourceContainer.getDataTransferThreadNum()).isEqualTo(10);\n        }",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendFactoryTest#testEmbeddedFactoryName",
+      "primary_cluster": "performance_and_config",
+      "labels": [
+        "factory",
+        "state_backend_loader",
+        "class_name_contract"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStStateBackendFactory retains its exact fully qualified class name expected by StateBackendLoader.",
+      "failure_prevented": "Accidental class rename or package move breaking short-name state backend discovery in StateBackendLoader.",
+      "related_jira": "-",
+      "evidence_quote": "// !!! if this fails, the code in StateBackendLoader must be adjusted\n        assertThat(ForStStateBackendFactory.class.getName()).isEqualTo(factoryName);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendFactoryTest#testLoadForStStateBackend",
+      "primary_cluster": "performance_and_config",
+      "labels": [
+        "factory",
+        "config_loading",
+        "local_directories",
+        "incremental_checkpoint"
+      ],
+      "portability": "recommended",
+      "invariant_tested": "StateBackendLoader loads ForStStateBackend via both short name (\"forst\") and factory class name, preserving configured local storage directories.",
+      "failure_prevented": "StateBackend factory SPI registration or config parsing failing to instantiate and configure the backend from cluster configuration.",
+      "related_jira": "-",
+      "evidence_quote": "StateBackend backend1 = StateBackendLoader.loadStateBackendFromConfig(config1, cl, null);\n        StateBackend backend2 = StateBackendLoader.loadStateBackendFromConfig(config2, cl, null);\n\n        assertThat(backend1).isInstanceOf(ForStStateBackend.class);\n        assertThat(backend2).isInstanceOf(ForStStateBackend.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendFactoryTest#testLoadForStStateBackendMixed",
+      "primary_cluster": "performance_and_config",
+      "labels": [
+        "factory",
+        "config_precedence",
+        "state_backend_loader"
+      ],
+      "portability": "recommended",
+      "invariant_tested": "Application-configured ForStStateBackend instance and its local storage paths take precedence over conflicting cluster configuration.",
+      "failure_prevented": "Cluster-level state backend or directory settings silently overriding job-specific application-defined StateBackend configuration.",
+      "related_jira": "-",
+      "evidence_quote": "final StateBackend loadedBackend =\n                StateBackendLoader.fromApplicationOrConfigOrDefault(\n                        backend, new Configuration(), config, cl, null);\n        assertThat(loadedBackend).isInstanceOf(ForStStateBackend.class);\n\n        final ForStStateBackend loadedRocks = (ForStStateBackend) loadedBackend;\n\n        checkPaths(loadedRocks.getLocalDbStoragePaths(), localDir1, localDir2);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendTest#testConfiguration",
+      "primary_cluster": "performance_and_config",
+      "labels": [
+        "config",
+        "incremental_checkpoint"
+      ],
+      "portability": "recommended",
+      "invariant_tested": "ForStStateBackend defaults incremental checkpoints to disabled and enables them when CheckpointingOptions.INCREMENTAL_CHECKPOINTS is true.",
+      "failure_prevented": "Incremental checkpoint configuration flag being ignored during backend configuration.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(backend.isIncrementalCheckpointsEnabled()).isFalse();\n        Configuration config = new Configuration();\n        config.set(CheckpointingOptions.INCREMENTAL_CHECKPOINTS, true);\n        backend = backend.configure(config, Thread.currentThread().getContextClassLoader());\n        assertThat(backend.isIncrementalCheckpointsEnabled()).isTrue();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendTest#testCreateKeyedStateBackend",
+      "primary_cluster": "performance_and_config",
+      "labels": [
+        "config",
+        "sync_mode",
+        "remote_storage",
+        "keyed_state_backend_creation"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Synchronous ForSt keyed state backend uses null remote base path by default and honors ForStOptions.SYNC_ENFORCE_LOCAL when false.",
+      "failure_prevented": "Sync-mode ForSt backend unexpectedly writing to remote storage by default or ignoring SYNC_ENFORCE_LOCAL=false.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(keyedStateBackend1.getOptionsContainer().getPathContainer().getRemoteBasePath())\n                .isNull();\n        Configuration config = new Configuration();\n        config.set(ForStOptions.SYNC_ENFORCE_LOCAL, false);",
+      "confidence": "medium"
+    },
+    {
+      "test_id": "ForStStateBackendV2Test#testRemoteDirShareCheckpointDirWithJobId",
+      "primary_cluster": "performance_and_config",
+      "labels": [
+        "remote_storage",
+        "checkpoint_directory",
+        "async_state_backend",
+        "path_resolution"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Disaggregated ForSt state backend properly resolves shared remote working directory and checkpoint directory when JobID is present.",
+      "failure_prevented": "Remote state path collisions or malformed directory layout under the checkpoint directory when JobID is provided.",
+      "related_jira": "-",
+      "evidence_quote": "void testRemoteDirShareCheckpointDirWithJobId() throws Exception {\n        testRemoteDirShareCheckpointDir(true);\n    }",
+      "confidence": "medium"
+    },
+    {
+      "test_id": "ForStStateBackendV2Test#testRemoteDirShareCheckpointDirWOJob",
+      "primary_cluster": "performance_and_config",
+      "labels": [
+        "remote_storage",
+        "checkpoint_directory",
+        "async_state_backend",
+        "path_resolution"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Disaggregated ForSt state backend properly resolves remote working directory and checkpoint directory when JobID is absent.",
+      "failure_prevented": "NullPointerException or broken remote path resolution when JobID is not present during backend setup.",
+      "related_jira": "-",
+      "evidence_quote": "void testRemoteDirShareCheckpointDirWOJob() throws Exception {\n        testRemoteDirShareCheckpointDir(false);\n    }",
+      "confidence": "medium"
+    },
+    {
+      "test_id": "ForStStateExecutorTest#testExecuteValueStateRequest",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "async_state",
+        "value_state",
+        "batch_execution",
+        "state_executor"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Async state executor executes batched VALUE_UPDATE and get requests across multiple ValueStates and preserves per-key values.",
+      "failure_prevented": "Cross-state key collision, lost writes, or stale reads when batching async ValueState requests.",
+      "related_jira": "-",
+      "evidence_quote": "for (int i = 0; i < keyNum; i++) {\n            ForStValueState<Integer, VoidNamespace, String> state = (i % 2 == 0 ? state1 : state2);\n            asyncRequestContainer.offer(\n                    buildStateRequest(state, StateRequestType.VALUE_UPDATE, i, \"test-\" + i, i * 2));\n        }\n\n        forStStateExecutor.executeBatchRequests(asyncRequestContainer).get();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateExecutorTest#testExecuteMapStateRequest",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "async_state",
+        "map_state",
+        "batch_execution",
+        "state_executor"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Async state executor executes batched MAP_PUT, MAP_PUT_ALL, and map iteration/get requests accurately per primary key.",
+      "failure_prevented": "Lost map entries, cross-key leakage, or incorrect user-key counts under batched async MapState execution.",
+      "related_jira": "-",
+      "evidence_quote": "for (int i = 50; i < 100; i++) {\n            HashMap<String, String> map = new HashMap<>(100);\n            for (int j = 0; j < 50; j++) {\n                map.put(\"ukk-\" + j, \"uvv-\" + j);\n            }\n            asyncRequestContainer.offer(\n                    buildMapRequest(state, StateRequestType.MAP_PUT_ALL, i, map, i * 2));\n        }\n        forStStateExecutor.executeBatchRequests(asyncRequestContainer).get();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateExecutorTest#testExecuteAggregatingStateRequest",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "async_state",
+        "aggregating_state",
+        "batch_execution",
+        "state_executor"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Async state executor accurately executes batched AGGREGATING_ADD and AGGREGATING_GET requests across keys.",
+      "failure_prevented": "Incorrect accumulator initialization, lost incremental aggregates, or wrong read-after-write results in batched AggregatingState execution.",
+      "related_jira": "-",
+      "evidence_quote": "for (int i = 0; i < keyNum; i++) {\n            asyncRequestContainer.offer(\n                    buildStateRequest(\n                            state, StateRequestType.AGGREGATING_ADD, \"\" + i, i, \"record\" + i));\n        }\n\n        forStStateExecutor.executeBatchRequests(asyncRequestContainer).get();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateMigrationTest#testFortMapStateKeySchemaChanged",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": [
+        "state_migration",
+        "schema_evolution",
+        "map_state",
+        "snapshot_restore"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Restoring a snapshot with a changed MapState key serializer schema triggers proper schema compatibility handling.",
+      "failure_prevented": "Silent data corruption or unreadable bytes when restoring MapState after changing the user-key serializer type.",
+      "related_jira": "-",
+      "evidence_quote": "MapStateDescriptor<Integer, String> descriptorV1 =\n                new MapStateDescriptor<>(\n                        \"testState\", IntSerializer.INSTANCE, StringSerializer.INSTANCE);\n\n        MapStateDescriptor<String, String> descriptorV2 =\n                new MapStateDescriptor<>(\n                        \"testState\", StringSerializer.INSTANCE, StringSerializer.INSTANCE);",
+      "confidence": "medium"
+    },
+    {
+      "test_id": "ForStStateMigrationTest#testKryoRestoreResilienceWithDifferentRegistrationOrder",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": [
+        "state_migration",
+        "kryo_serializer",
+        "snapshot_restore",
+        "serializer_reconfiguration"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "On restore from a snapshot, KryoSerializer reconfigures itself to preserve original Kryo type registration IDs even if types are registered in a different order.",
+      "failure_prevented": "Deserialization failures or corrupted POJO state after job restart when Kryo type registration order changes.",
+      "related_jira": "-",
+      "evidence_quote": "// these will be later used to check that on restore, the new Kryo serializer has\n        // reconfigured itself to\n        // have identical mappings",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateMigrationTest#testStateNamespaceSerializerChanged",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": [
+        "state_migration",
+        "namespace_serializer",
+        "snapshot_restore"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Restoring keyed state checks namespace serializer compatibility when the namespace serializer changes after snapshot.",
+      "failure_prevented": "Silent state key/namespace misdecoding when restoring checkpointed state with a changed namespace serializer.",
+      "related_jira": "-",
+      "evidence_quote": "// set the old namespace serializer to IntSerializer.INSTANCE\n        MapState<Integer, String> mapState =\n                keyedBackend.createState(1, IntSerializer.INSTANCE, descriptor);",
+      "confidence": "medium"
+    },
+    {
+      "test_id": "ForStSyncTtlStateTest#testCompactFilter",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "ttl",
+        "compaction_filter",
+        "sync_state_backend"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Synchronous ForSt TTL compaction filter expires and removes stale entries during DB compaction.",
+      "failure_prevented": "Expired TTL state entries leaking indefinitely or live entries being prematurely dropped during ForSt compaction.",
+      "related_jira": "-",
+      "evidence_quote": "public void testCompactFilter() throws Exception {\n        testCompactFilter(false, false);\n    }",
+      "confidence": "medium"
+    }
+  ]
+}

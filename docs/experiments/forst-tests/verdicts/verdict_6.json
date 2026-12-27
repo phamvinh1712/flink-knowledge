@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "test_id": "FileMappingManagerTest#testFileLink",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["file_mapping", "hard_link", "virtual_fs"],
+      "portability": "engine_specific",
+      "invariant_tested": "Linking a destination path to a registered source path in FileMappingManager resolves both mapping entries to the same underlying physical source path.",
+      "failure_prevented": "Broken virtual-to-physical path resolution or duplicate physical copies when linking DB files.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(fileMappingManager.mappingEntry(dst).getSourcePath())\n                .isEqualTo(fileMappingManager.mappingEntry(src).getSourcePath());",
+      "confidence": "high"
+    },
+    {
+      "test_id": "FileMappingManagerTest#testNestLink",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["file_mapping", "nested_link", "reference_counting"],
+      "portability": "engine_specific",
+      "invariant_tested": "Chained links (b->a, c->b, d->c) resolve directly to the original physical source path and share a monotonically incremented reference count.",
+      "failure_prevented": "Broken transitive link chains or under-counted references causing premature physical file deletion.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(fileMappingManager.mappingEntry(dstC).getReferenceCount()).isEqualTo(4);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "FileMappingManagerTest#testFileDelete",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["file_mapping", "reference_counting", "file_deletion", "checkpoint_reuse"],
+      "portability": "engine_specific",
+      "invariant_tested": "Deleting a linked source path keeps the physical file intact while another reference exists; deleting the final reference removes the physical file only when checkpoint reuse (reuseCp) is disabled.",
+      "failure_prevented": "Premature physical deletion of shared or checkpoint-reused state files, or leaked unreferenced physical files when reuseCp is false.",
+      "related_jira": "-",
+      "evidence_quote": "if (reuseCp) {\n            assertThat(localFS.exists(srcFileRealPath)).isTrue();\n        } else {\n            assertThat(localFS.exists(srcFileRealPath)).isFalse();\n        }",
+      "confidence": "high"
+    },
+    {
+      "test_id": "FileMappingManagerTest#testDirectoryDelete",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["file_mapping", "directory_deletion", "reference_counting"],
+      "portability": "engine_specific",
+      "invariant_tested": "Recursive deletion of a directory containing a file that is still linked elsewhere preserves the underlying file and directory while references remain.",
+      "failure_prevented": "Recursive directory delete physically destroying files still referenced by checkpoints or linked DB paths.",
+      "related_jira": "FLINK-37442",
+      "evidence_quote": "// TODO FLINK-37442: properly clear directory\n        assertThat(localFS.exists(new Path(src))).isTrue();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "FileMappingManagerTest#testDirectoryRename",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["file_mapping", "directory_rename", "file_deletion"],
+      "portability": "engine_specific",
+      "invariant_tested": "Renaming a directory containing linked files updates mapping entries so deleting the original source file and directory still preserves the renamed directory's mapping.",
+      "failure_prevented": "Stale or orphaned file mappings after atomic directory renames (e.g., tmp-to-final DB directories).",
+      "related_jira": "-",
+      "evidence_quote": "// rename linkDir.tmp to linkedDir\n        assertThat(fileMappingManager.renameFile(linkedDirTmp, linkedDir)).isEqualTo(true);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "FileMappingManagerTest#testRegisterFileBeforeRename",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["file_mapping", "directory_rename", "file_registration"],
+      "portability": "engine_specific",
+      "invariant_tested": "Files newly registered inside a temporary directory alongside linked files remain properly tracked after the directory is renamed and original sources are deleted.",
+      "failure_prevented": "Lost mapping entries for newly created SST files when their parent temporary directory is renamed.",
+      "related_jira": "-",
+      "evidence_quote": "// create file in linkedDirTmp\n        String create = linkedDirTmp + \"/create.sst\";\n        MappingEntry createdMappingEntry = registerFile(fileMappingManager, new Path(create));",
+      "confidence": "medium"
+    },
+    {
+      "test_id": "ForStFileSystemTrackingCreatedDirDecoratorTest#testMkdirAndCheck",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["filesystem", "mkdir_tracking", "directory_lifecycle"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStFileSystemTrackingCreatedDirDecorator accurately tracks directories created via mkdirs when real directory creation is enabled.",
+      "failure_prevented": "Inconsistent directory existence tracking or missed directory creation state in the FS decorator.",
+      "related_jira": "-",
+      "evidence_quote": "public void testMkdirAndCheck() throws IOException {\n        mkdirAndCheck(false);\n    }",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStFileSystemTrackingCreatedDirDecoratorTest#testDummyMkdirAndCheck",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["filesystem", "mkdir_tracking", "dummy_mkdir"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStFileSystemTrackingCreatedDirDecorator tracks created directories consistently even when dummy mkdirs mode avoids physical remote mkdir calls.",
+      "failure_prevented": "False-negative directory existence checks when dummy mkdirs optimization is enabled.",
+      "related_jira": "-",
+      "evidence_quote": "public void testDummyMkdirAndCheck() throws IOException {\n        mkdirAndCheck(true);\n    }",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStFileSystemTrackingCreatedDirDecoratorTest#testRenameDirAndCheck",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["filesystem", "directory_rename", "mkdir_tracking"],
+      "portability": "engine_specific",
+      "invariant_tested": "Renaming a tracked directory in ForStFileSystemTrackingCreatedDirDecorator updates directory tracking from the old path to the new path.",
+      "failure_prevented": "Stale tracked directory entries after directory renames.",
+      "related_jira": "-",
+      "evidence_quote": "public void testRenameDirAndCheck() throws IOException {\n        renameDirAndCheck(false);\n    }",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStFileSystemTrackingCreatedDirDecoratorTest#testDummyMkdirRenameDirAndCheck",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["filesystem", "directory_rename", "mkdir_tracking", "dummy_mkdir"],
+      "portability": "engine_specific",
+      "invariant_tested": "Renaming a directory in dummy mkdirs mode properly updates tracked directory state in ForStFileSystemTrackingCreatedDirDecorator.",
+      "failure_prevented": "Inconsistent virtual directory tracking after renames when dummy mkdirs mode is active.",
+      "related_jira": "-",
+      "evidence_quote": "public void testDummyMkdirRenameDirAndCheck() throws IOException {\n        renameDirAndCheck(true);\n    }",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStFlinkFileSystemTest#testReadAndWriteWithByteBuffer",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["filesystem", "byte_buffer_io", "read_write"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStFlinkFileSystem obtained via ForStFlinkFileSystem.get supports accurate ByteBuffer-based writes and reads.",
+      "failure_prevented": "Data corruption or I/O failures in ByteBuffer-backed Flink filesystem streams.",
+      "related_jira": "-",
+      "evidence_quote": "ForStFlinkFileSystem fileSystem =\n                ForStFlinkFileSystem.get(\n                        new URI(tempDir.toString()),\n                        new org.apache.flink.core.fs.Path(tempDir.toString()),\n                        null);\n        testReadAndWriteWithByteBuffer(fileSystem);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStFlinkFileSystemTest#testPositionedRead",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["filesystem", "positioned_read", "byte_buffer_io"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStFlinkFileSystem wrapping a ByteBufferReadableLocalFileSystem with file-based cache supports accurate positioned and ByteBuffer reads.",
+      "failure_prevented": "Offset mismatches or corrupt reads during positioned SST block reads through ForStFlinkFileSystem.",
+      "related_jira": "-",
+      "evidence_quote": "ForStFlinkFileSystem fileSystem =\n                new ForStFlinkFileSystem(\n                        new ByteBufferReadableLocalFileSystem(),\n                        tempDir.toString(),\n                        tempDir.toString(),\n                        fileBasedCache);\n        testReadAndWriteWithByteBuffer(fileSystem);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStFlinkFileSystemTest#testReadExceedingFileSize",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["filesystem", "eof_handling", "byte_buffer_io"],
+      "portability": "engine_specific",
+      "invariant_tested": "Calling readFully with a ByteBuffer larger than the file size handles short reads / EOF gracefully without crashing or throwing unexpected errors.",
+      "failure_prevented": "Buffer overflow, infinite loop, or unexpected EOFException when reading near the end of an SST/DB file.",
+      "related_jira": "-",
+      "evidence_quote": "ByteBuffer byteBuffer = ByteBuffer.allocate(2);\n            inputStream.readFully(0, byteBuffer);\n            inputStream.readFully(byteBuffer);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStFlinkFileSystemTest#testMiscFileInLocal",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["filesystem", "local_routing", "db_metadata_files"],
+      "portability": "engine_specific",
+      "invariant_tested": "Non-SST database metadata files (such as CURRENT) created under the remote path are stored in the local filesystem path and read back accurately.",
+      "failure_prevented": "Misrouting small DB metadata files to remote storage or losing visibility when opening them via the virtual remote path.",
+      "related_jira": "-",
+      "evidence_quote": "org.apache.flink.core.fs.Path dbFilePath =\n                new org.apache.flink.core.fs.Path(remotePath, \"CURRENT\");",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStFlinkFileSystemTest#testSstFileInCache",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["file_cache", "cache_limit_policy", "metrics", "sst_file"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStFlinkFileSystem with FileBasedCache enforces BundledCacheLimitPolicy (space and size limits) for SST files and reports accurate cache metrics across repeated runs.",
+      "failure_prevented": "Local disk cache exhaustion, broken cache eviction/limit enforcement, or race conditions in FileBasedCache.",
+      "related_jira": "-",
+      "evidence_quote": "BundledCacheLimitPolicy cacheLimitPolicy =\n                new BundledCacheLimitPolicy(\n                        new SpaceBasedCacheLimitPolicy(new File(cachePath.toString()), 0, 0),\n                        new SizeBasedCacheLimitPolicy(250, 250));",
+      "confidence": "medium"
+    },
+    {
+      "test_id": "ForStFlinkFileSystemTest#testFileStatusAndExist",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["filesystem", "file_status", "exists", "list_status"],
+      "portability": "engine_specific",
+      "invariant_tested": "Open and closed SST files in ForStFlinkFileSystem report valid FileStatus (including DummyFSFileStatus while open), exists() == true, and appear in listStatus().",
+      "failure_prevented": "RocksDB/ForSt failing to see newly created or open SST files via getFileStatus, exists, or listStatus.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(fileSystem.getFileStatus(sstRemotePath1))\n                .isInstanceOf(ForStFlinkFileSystem.DummyFSFileStatus.class);\n        assertThat(fileSystem.getFileStatus(sstRemotePath1).getPath()).isEqualTo(sstRemotePath1);\n        assertThat(fileSystem.exists(sstRemotePath1)).isTrue();\n        assertThat(fileSystem.listStatus(remotePath)).hasSize(1);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStFlinkFileSystemTest#testNotOwnedFileStatus",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["file_ownership", "file_status", "restore"],
+      "portability": "engine_specific",
+      "invariant_tested": "When file ownership is transferred to Flink (not owned by DB), getFileStatus uses the Flink-managed handle/source rather than the DB local filesystem.",
+      "failure_prevented": "Incorrect FileStatus resolution or access to the wrong filesystem for restored/checkpoint-owned SST files.",
+      "related_jira": "-",
+      "evidence_quote": "// Mock restore procedure, getFileStatus should not use local file system to access when the\n        // ownership is given to Flink",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStFlinkFileSystemTest#testListStatusDropsDeletedNotOwnedEntryAfterGiveUpOwnership",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["file_ownership", "list_status", "give_up_ownership"],
+      "portability": "engine_specific",
+      "invariant_tested": "If a file whose ownership was given up to Flink (NOT_OWNED) is deleted externally (e.g., checkpoint subsumption), listStatus drops the stale entry instead of failing.",
+      "failure_prevented": "Spurious FileNotFoundException during listStatus caused by Flink subsuming and deleting NOT_OWNED checkpoint files.",
+      "related_jira": "-",
+      "evidence_quote": "fileSystem.giveUpOwnership(notOwnedPath, new FileStateHandle(notOwnedSource, 1L));\n        assertThat(fileSystem.getMappingEntry(notOwnedPath).getFileOwnership())\n                .isEqualTo(FileOwnership.NOT_OWNED);",
+      "confidence": "medium"
+    },
+    {
+      "test_id": "ForStFlinkFileSystemTest#testListStatusStillFailsForDeletedDbOwnedFile",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["file_ownership", "list_status", "missing_file_detection"],
+      "portability": "engine_specific",
+      "invariant_tested": "If a physical file with SHAREABLE_OWNED_BY_DB ownership is deleted out from under ForStFlinkFileSystem, listStatus still fails with FileNotFoundException and retains the mapping entry.",
+      "failure_prevented": "Silent data loss from ignoring missing DB-owned SST files during directory listing.",
+      "related_jira": "-",
+      "evidence_quote": "// Delete the physical object out from under the DB-owned entry\n        fileSystem.getDelegateFS().delete(entry.getSourcePath(), false);\n\n        assertThatThrownBy(() -> fileSystem.listStatus(remotePath))\n                .isInstanceOf(FileNotFoundException.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStFlinkFileSystemTest#testOverride",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["filesystem", "file_overwrite", "read_write"],
+      "portability": "engine_specific",
+      "invariant_tested": "Recreating an existing path in ForStFlinkFileSystem overwrites the previous contents so subsequent reads observe the newly written bytes.",
+      "failure_prevented": "Stale data reads or creation failures when ForSt overwrites an existing DB file path.",
+      "related_jira": "-",
+      "evidence_quote": "// rewrite\n        ByteBufferWritableFSDataOutputStream os2 = fileSystem.create(sstRemotePath1);\n        os2.write(79);\n        os2.close();\n        assertThat(fileSystem.exists(sstRemotePath1)).isTrue();\n        is = fileSystem.open(sstRemotePath1);\n        assertThat(is.read()).isEqualTo(79);",
+      "confidence": "high"
+    }
+  ]
+}

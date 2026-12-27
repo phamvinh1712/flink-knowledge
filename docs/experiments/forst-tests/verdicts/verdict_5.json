@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "test_id": "ForStSyncTtlStateTest#testCompactFilterWithSnapshot",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["ttl", "compaction_filter", "snapshot"],
+      "portability": "recommended",
+      "invariant_tested": "TTL compaction filtering combined with checkpoint snapshotting preserves live state and drops expired entries accurately.",
+      "failure_prevented": "Expired TTL entries leaking into snapshots or non-expired entries being erroneously evicted during compaction filtering.",
+      "related_jira": "-",
+      "evidence_quote": "testCompactFilter(true, false);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStSyncTtlStateTest#testCompactFilterWithSnapshotAndRescalingAfterRestore",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["ttl", "compaction_filter", "snapshot", "rescale", "restore"],
+      "portability": "recommended",
+      "invariant_tested": "TTL compaction filtering preserves accurate state expiration semantics across checkpoint snapshot, restore, and key-group rescaling.",
+      "failure_prevented": "Rescaled subtasks restoring expired TTL entries or corrupting key-group state during post-restore TTL compaction.",
+      "related_jira": "-",
+      "evidence_quote": "testCompactFilter(true, true);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStWriteBatchOperationTest#testValueStateWriteBatch",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["write_batch", "value_state", "column_family"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStWriteBatchOperation writes batched ValueState put requests across multiple column families and persists exact serialized bytes.",
+      "failure_prevented": "Lost, misrouted, or corrupted ValueState entries when batching concurrent put requests into a single DB write batch.",
+      "related_jira": "-",
+      "evidence_quote": "assertArrayEquals(valueBytes, request.buildSerializedValue());",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStWriteBatchOperationTest#testWriteBatchWithNullValue",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["write_batch", "null_deletion", "value_state"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStWriteBatchOperation treats null-value put requests as deletions while updating non-null keys in the same write batch.",
+      "failure_prevented": "Stale values surviving null updates or serialization failures when mixing deletes and puts in a write batch.",
+      "related_jira": "-",
+      "evidence_quote": "ForStDBPutRequest.of(\n                                buildContextKey(i), null, valueState, new TestAsyncFuture<>())",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStWriteBatchOperationTest#testListStateWriteBatch",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["write_batch", "list_state", "append_update"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStWriteBatchOperation correctly executes ListState batch updates and subsequent append/merge operations.",
+      "failure_prevented": "Lost list elements or corrupted serialized list payloads during batched ListState updates and appends.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(listState.deserializeValue(valueBytes)).isEqualTo(tuple.f1);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStWriteBatchOperationTest#testMapStateWriteBatch",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["write_batch", "map_state", "bunch_put"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStWriteBatchOperation persists both single-entry MapState puts and multi-entry ForStDBBunchPutRequest map writes accurately.",
+      "failure_prevented": "Missing or mismatched map entries when combining individual map key puts and bulk map puts in a write batch.",
+      "related_jira": "-",
+      "evidence_quote": "new ForStDBBunchPutRequest<>(contextKey, map, mapState1, new TestAsyncFuture<>())",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStWriteBatchOperationTest#testMapClear",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["write_batch", "map_state", "clear"],
+      "portability": "engine_specific",
+      "invariant_tested": "A null-value ForStDBBunchPutRequest in ForStWriteBatchOperation clears all user keys under the target primary key in MapState.",
+      "failure_prevented": "Orphaned MapState sub-keys surviving a map clear operation during batched execution.",
+      "related_jira": "-",
+      "evidence_quote": "new ForStDBBunchPutRequest<>(contextKey, null, mapState, new TestAsyncFuture<>())",
+      "confidence": "high"
+    },
+    {
+      "test_id": "DataTransferStrategyTest#testBuildingStrategyAsExpected",
+      "primary_cluster": "performance_and_config",
+      "labels": ["data_transfer", "strategy_selection", "config"],
+      "portability": "engine_specific",
+      "invariant_tested": "DataTransferStrategy factory selects ReusableDataTransferStrategy or CopyDataTransferStrategy deterministically based on sharing strategy, filesystem, and claim mode.",
+      "failure_prevented": "Selecting an unsafe file-reuse strategy when NO_SHARING, NO_CLAIM, or non-ForSt filesystems require file copying.",
+      "related_jira": "-",
+      "evidence_quote": "SnapshotType.SharingFilesStrategy.FORWARD_BACKWARD,\n                forStFlinkFileSystem,\n                true,\n                ReusableDataTransferStrategy.class",
+      "confidence": "high"
+    },
+    {
+      "test_id": "DataTransferStrategyTest#simpleCaseTestRestore",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["snapshot", "restore", "file_isolation", "data_transfer"],
+      "portability": "recommended",
+      "invariant_tested": "Checkpointed state handles survive active DB file deletion and DB clearing, and restore reconstructs DB files without invalidating snapshot handles.",
+      "failure_prevented": "Active DB compaction/deletion removing files still referenced by a snapshot or restore destroying checkpointed files.",
+      "related_jira": "-",
+      "evidence_quote": "db.removeFile(cp1Files);\n        db.checkStateHandleFilesExist(snapshot1.getStateHandles());",
+      "confidence": "high"
+    },
+    {
+      "test_id": "DataTransferStrategyTest#testRestoreWithSameJobID",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["restore", "same_job_id", "multi_epoch", "snapshot"],
+      "portability": "recommended",
+      "invariant_tested": "Repeated snapshot and restore cycles under the same JobID preserve checkpoint handles and restore DB files cleanly across epochs.",
+      "failure_prevented": "File-naming collisions or premature deletion of prior checkpoint files when restoring repeatedly with the same JobID.",
+      "related_jira": "-",
+      "evidence_quote": "// run 'snapshot' and 'restore' multiple times\n        DBFilesSnapshot lastSnapshot = null;\n        for (int epoch = 0; epoch < 10; epoch++)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "DataTransferStrategyTest#testUncompletedCheckpoint",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["checkpoint_cleanup", "uncompleted_checkpoint", "tmp_resources"],
+      "portability": "recommended",
+      "invariant_tested": "Closing tmpResourcesRegistry for an uncompleted checkpoint deletes temporary snapshot files without removing active DB files.",
+      "failure_prevented": "Orphaned temporary checkpoint files leaking in storage or active DB files being deleted when an uncompleted checkpoint is aborted.",
+      "related_jira": "-",
+      "evidence_quote": "// clean the snapshot files\n        db.tmpResourcesRegistry.close();\n        lastSnapshot.checkFilesExist(false, dbDirUnderCpDir);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "DataTransferStrategyTest#testSnapshotWithMaxTransferBytes",
+      "primary_cluster": "performance_and_config",
+      "labels": ["data_transfer", "max_transfer_bytes", "snapshot"],
+      "portability": "engine_specific",
+      "invariant_tested": "Copy-based DataTransferStrategy enforces the maxTransferBytes threshold by excluding files exceeding the byte limit from snapshot transfer.",
+      "failure_prevented": "Exceeding configured per-snapshot transfer byte limits during non-reusable snapshot file transfers.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(tuple.f1.getStateSize()).isLessThanOrEqualTo(1024);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateDataTransferTest#testMultiThreadTransferThreadPoolExceptionRethrow",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["multithread", "exception_propagation", "checkpoint_transfer"],
+      "portability": "recommended",
+      "invariant_tested": "Exceptions thrown in ForStStateDataTransfer upload worker threads are rethrown to the calling thread.",
+      "failure_prevented": "Silently swallowing async upload failures in the transfer thread pool and completing a corrupt or incomplete checkpoint.",
+      "related_jira": "-",
+      "evidence_quote": "Test that the exception arose in the thread pool will rethrow to the main thread.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateDataTransferTest#testTransferredSstCanBeCleanedUp",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["sst_cleanup", "checkpoint_cleanup", "closeable_registry"],
+      "portability": "recommended",
+      "invariant_tested": "SST files transferred to checkpoint storage via ForStStateDataTransfer are tracked and cleaned up cleanly.",
+      "failure_prevented": "Orphaned SST files accumulating in checkpoint storage after transfer failure, cancellation, or handle disposal.",
+      "related_jira": "-",
+      "evidence_quote": "CloseableRegistry tmpResourcesRegistry = new CloseableRegistry();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateDataTransferTest#testTransferHeadPartCorrectly",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["partial_transfer", "head_bytes", "checkpoint_transfer"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStStateDataTransfer.transferFileToCheckpointFs transfers exactly the requested headBytes prefix of a file to checkpoint storage.",
+      "failure_prevented": "Corrupting, under-reading, or over-reading partial file uploads during incremental checkpoints.",
+      "related_jira": "-",
+      "evidence_quote": "int headBytes = 512; // make sure just a part of origin state file",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateDataTransferTest#testMultiThreadTransferCorrectly",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["multithread", "checkpoint_transfer", "data_integrity"],
+      "portability": "recommended",
+      "invariant_tested": "Concurrent multi-threaded transfer of multiple SST files to checkpoint storage preserves all files and contents accurately.",
+      "failure_prevented": "Missing files, race conditions, or byte corruption during parallel checkpoint file uploads.",
+      "related_jira": "-",
+      "evidence_quote": "Test that transfer files with multi-thread correctly.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateDataTransferTest#testMultiThreadRestoreThreadPoolExceptionRethrow",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["multithread", "exception_propagation", "restore_transfer"],
+      "portability": "recommended",
+      "invariant_tested": "Exceptions thrown by worker threads during multi-threaded state restore are rethrown with their cause to the calling thread.",
+      "failure_prevented": "Silently ignoring download/restore failures in worker threads and starting a task with incomplete restored state.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(e.getCause()).isEqualTo(expectedCause);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateDataTransferTest#testMultiThreadRestoreCorrectly",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["multithread", "restore_transfer", "data_integrity"],
+      "portability": "recommended",
+      "invariant_tested": "Multi-threaded restore transfers all sub-handles from multiple remote state handles to target directories with exact byte fidelity.",
+      "failure_prevented": "Missing state files, cross-handle collisions, or data corruption during parallel state download on restore/rescale.",
+      "related_jira": "-",
+      "evidence_quote": "Tests that transfer files to forst working dir with multi-thread correctly.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateDataTransferTest#testMultiThreadCleanupOnFailure",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["multithread", "failure_cleanup", "restore_transfer"],
+      "portability": "recommended",
+      "invariant_tested": "When any handle fails during multi-threaded state restore, all previously transferred files and temporary resources are cleaned up.",
+      "failure_prevented": "Leaking partial restored state files on disk or remote storage after a failed recovery attempt.",
+      "related_jira": "-",
+      "evidence_quote": "Tests cleanup on transfer failures.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ByteBufferReadableFSDataInputStreamTest#testPooledStreamIsClosedWhenPositionedReadFails",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["stream_pool", "resource_leak", "error_handling"],
+      "portability": "engine_specific",
+      "invariant_tested": "ByteBufferReadableFSDataInputStream closes a pooled positioned-read stream if readFully fails while leaving the sequential stream untouched.",
+      "failure_prevented": "Leaking underlying remote FSDataInputStream connections when positioned reads fail.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(created.get(1).closed).as(\"failed pooled stream must be closed\").isTrue();",
+      "confidence": "high"
+    }
+  ]
+}

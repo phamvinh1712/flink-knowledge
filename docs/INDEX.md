@@ -12,7 +12,7 @@ tags: [index, navigation]
 One-line map of all curated Apache Flink research notes, organized by research pillar. Read this file and `OPEN_QUESTIONS.md` first before opening deeper documents.
 
 ## Part I — Building a Custom StateBackend (Interfaces, RocksDB Blueprints & Tests)
-- `topics/statebackend-interface-and-durability.md` — `[verified]` `[1.20, 2.0–2.5]` Canonical custom `StateBackend` blueprint: interface checklist, `StreamTask` lifecycle, 5 durability invariants, and 81 `must_have` conformance/regression tests.
+- `topics/statebackend-interface-and-durability.md` — `[verified]` `[1.20, 2.0–2.5]` Canonical custom `StateBackend` blueprint: interface checklist, `StreamTask` lifecycle, 5 durability invariants, and 93 `must_have` conformance/regression tests.
 - `sources/flink-statebackend-interface-audit.md` — `[verified]` `[1.20, 2.0–2.5]` Direct `apache/flink` `master` (`f3753791160`) audit of 22 `StateBackend`, `SnapshotStrategy`, `SharedStateRegistry`, and `StreamTask` checkpoint integration classes.
 - `sources/flink-rocksdb-dataloss-history.md` — `[verified]` `[1.4–2.5]` Census-backed (`499/499` commits) 9-year audit of RocksDB data-loss, unrestorable-checkpoint, and silent corruption bugs (`FLINK-38574`, `39964`, `35570`, `29913`, `26985`, `25395`, `9373`, `36338`, `40584`, `12296`, `11280`, `11273`, `11094`) + 6 design rules.
 - `sources/flink-rocksdb-perf-history.md` — `[verified]` `[1.4–2.5]` Census-backed (`499/499` commits) 10-year catalog of RocksDB memory, native leak (`FLINK-5146`, `39753`, `39923`, `35556`), compaction, JNI, and rescale fixes + 5 design principles.
@@ -35,6 +35,8 @@ One-line map of all curated Apache Flink research notes, organized by research p
 - `sources/flink-2.4-correctness-and-dataloss-audit.md` — `[verified]` `[2.0–2.4]` Live `release-2.4.0` correctness & data-loss flaws (`CachedDataOutputStream` publish-before-close, `giveUpOwnership()` split-brain, `object-reuse` overwrite) plus 2024–2026 historical bugs.
 - `sources/forst-vs-rocksdb-bug-gap-audit.md` — `[verified]` `[2.0–2.5]` Census-backed gap audit proving **5 live unported RocksDB bugs** (`FLINK-38415`, `40584`, `35580`, `39923`, `35556`) in ForStDB `master`, TM↔JM ownership split-brain (`FileMappingManager`), and `FLINK-40297` FLIP-527 parity gap.
 - `experiments/forst-2.4-correctness-repros.md` — `[verified]` `[2.4, 2.5-SNAPSHOT]` Executable Maven/JUnit 5 reproducer suite (5/5 reproduced in 0.090s) proving ForSt cache corruption, async `object-reuse` silent data loss, and `giveUpOwnership()` split-brain.
+- `experiments/forst-tests/TEST_BLUEPRINT.md` — `[verified]` `[2.5-SNAPSHOT]` Full `flink-statebackend-forst` test blueprint (`135/135` `@Test` methods: `12` `must_have`, `33` `recommended`, `90` `engine_specific`; `366` total tests indexed in LanceDB `search_tests`).
+- `experiments/forst-tests/TEST_RECEIPT.md` — `[verified]` `[2.5-SNAPSHOT]` Pure-Rust extraction receipt for `flink-statebackend-forst/src/test/java` (`135` tests across `31` classes).
 
 ## Part III — Checkpointing Fundamentals, Guides & Research Log
 - `topics/checkpointing-and-state-overview.md` — `[verified]` `[1.20, 2.0–2.4]` Aligned/unaligned checkpoints, `FLIP-455` pre-barrier async drain (`drainInflightRecords(0)`), and Heap vs. RocksDB vs. ForSt comparison.

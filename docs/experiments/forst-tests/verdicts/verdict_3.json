@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "test_id": "ForStStateBackendConfigTest#testDefaultDbLogDir",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "logging", "defaults"],
+      "portability": "engine_specific",
+      "invariant_tested": "DB info log level defaults to LOG_LEVEL.defaultValue(), dbLogDir defaults to the parent of log.file when the instance path is under 255 characters, and dbLogDir becomes empty when the instance path exceeds 255 characters.",
+      "failure_prevented": "Native DB log initialization failure or misplaced DB logs when log.file is configured or instance paths exceed filesystem limits.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(container.getDbOptions().dbLogDir()).isEqualTo(logFile.getParent());",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testSetDbPath",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "local_storage_path"],
+      "portability": "recommended",
+      "invariant_tested": "Single and multiple local DB storage paths can be configured, cleared with null, and the instantiated keyed backend uses one of the configured paths as its local base path.",
+      "failure_prevented": "Local state directory misrouting or stale path retention after resetting local DB storage paths.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(forStStateBackend.getLocalDbStoragePaths()).containsExactly(testDir1, testDir2);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testConfigureForStCompressionPerLevel",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "compression", "column_family_options"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStConfigurableOptions.COMPRESSION_PER_LEVEL configuration is propagated into ColumnFamilyOptions.compressionPerLevel().",
+      "failure_prevented": "Per-level SST compression settings being silently ignored or dropped during backend configuration.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(columnFamilyOptions.compressionPerLevel().toArray()).isEqualTo(compressionTypes);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testStoragePathWithFilePrefix",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "local_storage_path", "uri_scheme"],
+      "portability": "recommended",
+      "invariant_tested": "Local DB storage paths prefixed with the file: URI scheme resolve to the corresponding local filesystem directory.",
+      "failure_prevented": "Rejection or misresolution of valid file:-prefixed local storage URIs.",
+      "related_jira": "-",
+      "evidence_quote": "testLocalDbPaths(dbStoragePath, folder);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testWithDefaultFsSchemeNoStoragePath",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "local_storage_path", "default_fs"],
+      "portability": "recommended",
+      "invariant_tested": "When no local DB storage path is configured and CoreOptions.DEFAULT_FILESYSTEM_SCHEME is set, the backend still resolves local DB paths against the local temp directory.",
+      "failure_prevented": "Default non-local filesystem scheme interfering with local DB storage path resolution.",
+      "related_jira": "-",
+      "evidence_quote": "testLocalDbPaths(null, tempFolder.toFile());",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testWithDefaultFsSchemeAbsoluteStoragePath",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "local_storage_path", "default_fs"],
+      "portability": "recommended",
+      "invariant_tested": "An absolute local DB storage path without a scheme resolves to the local directory even when CoreOptions.DEFAULT_FILESYSTEM_SCHEME is configured.",
+      "failure_prevented": "Absolute local DB paths being misinterpreted under the default filesystem URI scheme.",
+      "related_jira": "-",
+      "evidence_quote": "testLocalDbPaths(dbStoragePath, folder);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testSetEmptyPaths",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "validation", "local_storage_path"],
+      "portability": "recommended",
+      "invariant_tested": "Calling setLocalDbStoragePaths with empty arguments throws an IllegalArgumentException.",
+      "failure_prevented": "Silent acceptance of an empty local storage path list causing delayed runtime initialization failures.",
+      "related_jira": "-",
+      "evidence_quote": "assertThatThrownBy(forStStateBackend::setLocalDbStoragePaths)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testNonFileSchemePath",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "validation", "uri_scheme"],
+      "portability": "recommended",
+      "invariant_tested": "Setting a local DB storage path with a non-file scheme such as hdfs:// fails fast with IllegalArgumentException.",
+      "failure_prevented": "Remote filesystem URIs being accepted as local DB storage directories.",
+      "related_jira": "-",
+      "evidence_quote": "Validates that schemes other than 'file:/' are not allowed.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testDbPathRelativePaths",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "validation", "local_storage_path"],
+      "portability": "recommended",
+      "invariant_tested": "Setting a relative path via setLocalDbStoragePath throws an IllegalArgumentException.",
+      "failure_prevented": "Ambiguous relative working-directory paths corrupting or scattering local DB state.",
+      "related_jira": "-",
+      "evidence_quote": "assertThatThrownBy(() -> forStStateBackend.setLocalDbStoragePath(\"relative/path\"))",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testCleanRelocatedDbLogs",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "logging", "cleanup"],
+      "portability": "engine_specific",
+      "invariant_tested": "Relocated ForSt DB log files created when PRIMARY_DIRECTORY is local and log.file is set are properly managed and cleaned up.",
+      "failure_prevented": "Unbounded accumulation or leaked relocated native DB log files on TaskManager disks.",
+      "related_jira": "-",
+      "evidence_quote": "conf.set(ForStOptions.PRIMARY_DIRECTORY, LOCAL_DIR_AS_PRIMARY_SHORTCUT);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testUseTempDirectories",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "temp_directories", "local_storage_path"],
+      "portability": "recommended",
+      "invariant_tested": "When no local DB storage path is configured, the keyed state backend places its local base path under the TaskManager temp directories provided by Environment.",
+      "failure_prevented": "Keyed backend failing to initialize or writing outside TaskManager-managed temp directories when local DB paths are unset.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(instanceBasePath.getPath()).startsWith(dir1.getAbsolutePath());",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testFailWhenNoLocalStorageDir",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "initialization", "fault_tolerance"],
+      "portability": "recommended",
+      "invariant_tested": "Creating the async keyed state backend fails explicitly when all configured local DB storage directories are non-writable.",
+      "failure_prevented": "Silent fallback or delayed I/O crash when no writable local DB directory is available.",
+      "related_jira": "-",
+      "evidence_quote": "forStStateBackend.setLocalDbStoragePath(targetDir.getAbsolutePath());",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testContinueOnSomeDbDirectoriesMissing",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "initialization", "fault_tolerance"],
+      "portability": "recommended",
+      "invariant_tested": "When multiple local DB storage paths are configured and one is non-writable, backend initialization continues using the remaining writable directory.",
+      "failure_prevented": "Total task failure when a subset of local disks or DB directories becomes unavailable.",
+      "related_jira": "-",
+      "evidence_quote": "targetDir1.getAbsolutePath(), targetDir2.getAbsolutePath());",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testConfigurableOptionsFromConfig",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "validation", "options"],
+      "portability": "engine_specific",
+      "invariant_tested": "Invalid values for ForStConfigurableOptions keys are rejected and valid configuration values are parsed and applied properly.",
+      "failure_prevented": "Invalid RocksDB/ForSt tuning parameters passing configuration validation and causing native failures.",
+      "related_jira": "-",
+      "evidence_quote": "verifyIllegalArgument(ForStConfigurableOptions.MAX_BACKGROUND_THREADS, \"-1\");",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testOptionsFactory",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "options_factory"],
+      "portability": "engine_specific",
+      "invariant_tested": "A custom ForStOptionsFactory can be loaded via ForStOptions.OPTIONS_FACTORY configuration and programmatically overridden via setForStOptions.",
+      "failure_prevented": "Custom DBOptions/ColumnFamilyOptions factory failing to instantiate from config or failing to override via programmatic API.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(forStStateBackend.getForStOptions()).isInstanceOf(TestOptionsFactory.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testConfigurableOptions",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "column_family_options", "compaction"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStResourceContainer applies configured ForStConfigurableOptions such as COMPACTION_STYLE and falls back to CompactionStyle.LEVEL by default.",
+      "failure_prevented": "Configured compaction style being ignored or wrong default compaction style applied by ForStResourceContainer.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(columnFamilyOptions.compactionStyle()).isEqualTo(CompactionStyle.UNIVERSAL);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testPredefinedAndOptionsFactory",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "options_factory", "compaction"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStResourceContainer applies ColumnFamilyOptions customizations returned by a ForStOptionsFactory instance.",
+      "failure_prevented": "Programmatic options factory modifications being overwritten or omitted during resource container construction.",
+      "related_jira": "-",
+      "evidence_quote": "return currentOptions.setCompactionStyle(CompactionStyle.UNIVERSAL);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testForStReconfigurationCopiesExistingValues",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "reconfiguration"],
+      "portability": "recommended",
+      "invariant_tested": "Calling configure() on a ForStStateBackend preserves previously set local DB storage paths and options factory on the returned copy.",
+      "failure_prevented": "Reconfiguring a state backend with cluster configuration dropping programmatically configured paths or options.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(copy.getLocalDbStoragePaths()).isEqualTo(original.getLocalDbStoragePaths());",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testDefaultMemoryControlParameters",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["memory", "defaults", "managed_memory"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStMemoryConfiguration defaults to managed memory enabled, fixed memory per slot disabled, and default high-priority pool and write-buffer ratios, including after fromOtherAndConfiguration with an empty config.",
+      "failure_prevented": "Incorrect default memory budgeting ratios or accidental disabling of managed memory in ForSt.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(memSettings.isUsingManagedMemory()).isTrue();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStStateBackendConfigTest#testConfigureManagedMemory",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["memory", "config", "managed_memory"],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStMemoryConfiguration.fromOtherAndConfiguration reflects ForStOptions.USE_MANAGED_MEMORY from Configuration.",
+      "failure_prevented": "Managed memory toggle configuration failing to propagate into ForStMemoryConfiguration.",
+      "related_jira": "-",
+      "evidence_quote": "config.set(ForStOptions.USE_MANAGED_MEMORY, true);",
+      "confidence": "high"
+    }
+  ]
+}

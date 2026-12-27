@@ -1,0 +1,326 @@
+{
+  "items": [
+    {
+      "test_id": "ForStAsyncAndSyncCompatibilityTest#testForStTransFromAsyncToSync",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": [
+        "async_sync_compatibility",
+        "checkpoint_restore",
+        "state_migration",
+        "map_state",
+        "value_state",
+        "list_state"
+      ],
+      "portability": "recommended",
+      "invariant_tested": "A checkpoint snapshot created by an async ForStKeyedStateBackend containing Map, Value, and List states can be restored into a synchronous ForStSyncKeyedStateBackend without losing or corrupting state.",
+      "failure_prevented": "State deserialization errors or silent data loss when jobs switch from async to sync state backend execution mode across a savepoint/checkpoint.",
+      "related_jira": "-",
+      "evidence_quote": "setUpAsyncKeyedStateBackend(Collections.emptyList());",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStAsyncAndSyncCompatibilityTest#testForStTransFromSyncToAsync",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": [
+        "sync_async_compatibility",
+        "checkpoint_restore",
+        "state_migration",
+        "map_state",
+        "value_state",
+        "list_state"
+      ],
+      "portability": "recommended",
+      "invariant_tested": "A checkpoint snapshot created by a synchronous ForStSyncKeyedStateBackend containing Map, Value, and List states can be restored into an async ForStKeyedStateBackend.",
+      "failure_prevented": "Incompatible on-disk/snapshot metadata or key-format mismatches when migrating an existing synchronous job to async ForSt execution.",
+      "related_jira": "-",
+      "evidence_quote": "ForStSyncKeyedStateBackend<String> keyedBackend =",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStDBIterateOperationTest#testIterateValues",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "map_state",
+        "state_iterator",
+        "async_iteration",
+        "internal_operation"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStIterateOperation executing a ForStDBMapValueIterRequest returns a non-empty StateIterator that yields all map values in exact order.",
+      "failure_prevented": "Missing, duplicated, or mis-deserialized map values during async map value iteration.",
+      "related_jira": "-",
+      "evidence_quote": "new ForStDBMapValueIterRequest<>(contextKey, mapState, null, null, future);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStDBIterateOperationTest#testIterateKeys",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "map_state",
+        "state_iterator",
+        "async_iteration",
+        "internal_operation"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStIterateOperation executing a ForStDBMapKeyIterRequest returns a non-empty StateIterator that yields all user keys in exact order.",
+      "failure_prevented": "Prefix-scan boundary bugs or user-key deserialization errors during async map key iteration.",
+      "related_jira": "-",
+      "evidence_quote": "new ForStDBMapKeyIterRequest<>(contextKey, mapState, null, null, future);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStDBIterateOperationTest#testIterateEntries",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "map_state",
+        "state_iterator",
+        "async_iteration",
+        "internal_operation"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStIterateOperation executing a ForStDBMapEntryIterRequest returns a non-empty StateIterator yielding matching user-key and value Map.Entry pairs.",
+      "failure_prevented": "Key/value pairing corruption or premature iteration termination in async map entry scans.",
+      "related_jira": "-",
+      "evidence_quote": "new ForStDBMapEntryIterRequest<>(contextKey, mapState, null, null, future);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStDBIterateOperationTest#testIteratorLoading",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "map_state",
+        "state_iterator",
+        "lazy_loading",
+        "internal_operation"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Iterating over a large map state (200 entries) triggers paginated continuation loading through the StateRequestHandler when the initial batch is exhausted.",
+      "failure_prevented": "Silent truncation of map state iterations when the number of entries exceeds a single iterator fetch batch.",
+      "related_jira": "-",
+      "evidence_quote": "MockStateRequestHandler stateRequestHandler = new MockStateRequestHandler();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStGeneralMultiGetOperationTest#testValueStateMultiGet",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "value_state",
+        "batch_multiget",
+        "async_read",
+        "internal_operation"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStGeneralMultiGetOperation accurately resolves 1000 batched ForStDBSingleGetRequest lookups across multiple ValueState column families, returning null for absent keys.",
+      "failure_prevented": "Cross-column-family result mix-ups, dropped futures, or non-null garbage values on missing keys during batched multi-get execution.",
+      "related_jira": "-",
+      "evidence_quote": "new ForStGeneralMultiGetOperation(db, batchGetRequest, executor, 3, null);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStGeneralMultiGetOperationTest#testListStateMultiGet",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "list_state",
+        "batch_multiget",
+        "async_read",
+        "internal_operation"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStGeneralMultiGetOperation accurately resolves 1000 batched ForStDBListGetRequest lookups across multiple ListState column families and returns valid StateIterators.",
+      "failure_prevented": "Corrupted list element deserialization or misrouted batch responses when reading multiple ListState tables concurrently.",
+      "related_jira": "-",
+      "evidence_quote": "new ForStDBListGetRequest<>(buildContextKey(i), table, future);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStGeneralMultiGetOperationTest#testMapStateMultiGet",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "map_state",
+        "batch_multiget",
+        "async_read",
+        "internal_operation"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStGeneralMultiGetOperation accurately resolves 1000 batched point lookups across multiple MapState column families, returning null for missing user keys.",
+      "failure_prevented": "Composite key serialization collisions or incorrect null handling in batched MapState point gets.",
+      "related_jira": "-",
+      "evidence_quote": "ForStMapState<Integer, VoidNamespace, String, String> mapState1 =",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStGeneralMultiGetOperationTest#testMapStateEmpty",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "map_state",
+        "is_empty_check",
+        "batch_multiget",
+        "internal_operation"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStDBMapCheckRequest via ForStGeneralMultiGetOperation accurately distinguishes populated map keys, empty map keys, and absent user keys.",
+      "failure_prevented": "False-positive or false-negative emptiness/contains checks on MapState due to prefix-seek errors.",
+      "related_jira": "-",
+      "evidence_quote": "new ForStDBMapCheckRequest<>(contextKey, mapState, future, true);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStIncrementalCheckpointRescalingTest#testScalingUp",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": [
+        "incremental_checkpoint",
+        "scale_up",
+        "key_group_repartition",
+        "rescaling"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Incremental checkpoints taken at lower parallelism can be repartitioned and restored across a larger number of subtasks when scaling up without state loss.",
+      "failure_prevented": "Missing keys, stale SST file references, or failed incremental state repartitioning during scale-up.",
+      "related_jira": "-",
+      "evidence_quote": "AbstractStreamOperatorTestHarness.repartitionOperatorState(",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStIncrementalCheckpointRescalingTest#testScalingDown",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": [
+        "incremental_checkpoint",
+        "scale_down",
+        "key_group_clipping",
+        "rescaling"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Incremental checkpoints from higher parallelism can be merged and clipped to new key-group ranges when scaling down without retaining foreign keys or losing owned state.",
+      "failure_prevented": "Key-group overlap corruption, improper SST clipping, or data loss during scale-down recovery.",
+      "related_jira": "-",
+      "evidence_quote": "// task's key-group [0, 3], this should trigger the condition to use clip",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStIncrementalCheckpointRescalingTest#testScalingDownReleasesDBOptions",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": [
+        "native_resource_leak",
+        "db_options_close",
+        "scale_down",
+        "gc_verification"
+      ],
+      "portability": "recommended",
+      "invariant_tested": "Temporary DB instances opened during scale-in restore close their DBOptions copies so native options do not retain references to loggers, shared write buffer managers, or block caches.",
+      "failure_prevented": "Off-heap/native memory leaks and retained shared buffer/cache allocations after rescaling down.",
+      "related_jira": "-",
+      "evidence_quote": "A scale-in restore opens temporary DBs with copies of the backend's DB options.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStInitITCase#testResetInitFlag",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": [
+        "native_loader",
+        "initialization",
+        "lifecycle"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStStateBackend.resetForStLoadedFlag() executes cleanly so the ForSt native library loader can be re-initialized.",
+      "failure_prevented": "Stuck static initialization state preventing native library reloading in test or multi-lifecycle environments.",
+      "related_jira": "-",
+      "evidence_quote": "ForStStateBackend.resetForStLoadedFlag();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStInitITCase#testTempLibFolderDeletedOnFail",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": [
+        "native_loader",
+        "failure_cleanup",
+        "temp_dir_cleanup",
+        "lifecycle"
+      ],
+      "portability": "recommended",
+      "invariant_tested": "When ForSt native library loading fails, any temporary library directory created during initialization is deleted.",
+      "failure_prevented": "Orphaned temporary native library directories accumulating on disk after repeated backend initialization failures.",
+      "related_jira": "-",
+      "evidence_quote": "ForStStateBackend.ensureForStIsLoaded(",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStListStateTest#testMergeNamespace",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "list_state",
+        "merge_namespaces",
+        "async_state_api",
+        "window_state"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "asyncMergeNamespaces combines elements from all source namespaces into the target namespace in order and clears the merged source namespaces.",
+      "failure_prevented": "Lost or duplicated list elements or un-cleared source namespaces when merging Flink window namespaces.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(list).containsExactly(0, 1, 2, 3, 4, 5, 6, 7, 8, 9);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStListStateTest#testAsyncGetOnEmptyStateWithTtl",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "list_state",
+        "state_ttl",
+        "empty_state",
+        "async_state_api"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "With StateTtlConfig enabled, asyncGet on an unwritten or cleared ListState returns null for the raw iterator and an empty iterable via StateFutureUtils.toIterable.",
+      "failure_prevented": "NullPointerExceptions or stale/non-empty list reads on unwritten or cleared TTL-enabled ListState.",
+      "related_jira": "-",
+      "evidence_quote": "descriptor.enableTimeToLive(StateTtlConfig.newBuilder(Duration.ofMinutes(10)).build());",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStMemoryControllerUtilsTest#testCreateSharedResourcesWithExpectedCapacity",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": [
+        "shared_memory",
+        "block_cache",
+        "write_buffer_manager",
+        "memory_controller"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStMemoryControllerUtils.allocateForStSharedResources provisions block cache and write buffer manager capacities matching the configured memory size and write buffer ratio.",
+      "failure_prevented": "Misallocated shared block cache or write buffer manager budgets leading to OOMs or underutilized managed memory.",
+      "related_jira": "-",
+      "evidence_quote": "ForStMemoryControllerUtils.allocateForStSharedResources(",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStMemoryControllerUtilsTest#testCalculateForStDefaultArenaBlockSize",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": [
+        "arena_block_size",
+        "write_buffer",
+        "alignment",
+        "memory_controller"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStMemoryControllerUtils.calculateForStDefaultArenaBlockSize computes writeBufferSize / 8 and aligns unaligned sizes up to the 4 KB boundary.",
+      "failure_prevented": "Unaligned or oversized memtable arena block allocations in ForSt.",
+      "related_jira": "-",
+      "evidence_quote": "ForStMemoryControllerUtils.calculateForStDefaultArenaBlockSize(writeBufferSize)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ForStMemoryControllerUtilsTest#testCalculateForStMutableLimit",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": [
+        "mutable_limit",
+        "write_buffer",
+        "memory_controller"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "ForStMemoryControllerUtils.calculateForStMutableLimit returns 7/8 of the configured write buffer size.",
+      "failure_prevented": "Incorrect mutable memtable flush threshold calculations causing premature flushes or buffer overruns.",
+      "related_jira": "-",
+      "evidence_quote": "ForStMemoryControllerUtils.calculateForStMutableLimit(bufferSize)",
+      "confidence": "high"
+    }
+  ]
+}

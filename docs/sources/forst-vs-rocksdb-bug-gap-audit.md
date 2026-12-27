@@ -75,6 +75,23 @@ tags: [source-audit, forst, rocksdb, data-loss, memory-leak, regression, unporte
 
 ---
 
-## 4. Structural Takeaway: Copy-Paste Fork Drift
+## 4. Test Coverage Gap Correlation (`135` ForSt vs. `158` RocksDB Tests)
+
+Full pure-Rust test extraction (`tools/repo-miner/`, indexed in LanceDB `search_tests`) shows a **1-to-1 correlation** between missing ForSt test classes in `flink-statebackend-forst/src/test/java` ([ForSt Test Blueprint](../experiments/forst-tests/TEST_BLUEPRINT.md), `135` tests: `12` `must_have`, `33` `recommended`, `90` `engine_specific`) and the live bugs above (compared against [RocksDB Test Blueprint](../experiments/rocksdb-tests/TEST_BLUEPRINT.md), `158` tests: `24` `must_have`):
+
+| Missing Test Suite in `flink-statebackend-forst` | RocksDB Equivalent | Live Bug That Slipped Through in ForSt |
+|---|---|---|
+| **0 `MapState` / prefix-iterator tests** | `RocksDBMapStateTest` (5) + `RocksDBPrefixIteratorTest` (12) | **`FLINK-40584`** (invalid `iterator.next()` after `remove()` + inherited `ReadOptions` seek bounds) |
+| **0 `WriteBatchWrapper` tests** | `RocksDBWriteBatchWrapperTest` (6, incl. `testAsyncCancellation`) | **`FLINK-35580`** (`ForStDBWriteBatchWrapper.cancelled` is dead code) |
+| **0 `SharedResourcesFactory` tests** | `RocksDBSharedResourcesFactoryTest` (8) | **`FLINK-35556`** (`SLOT_SHARED_MANAGED(false)`) |
+| **0 IngestDB auto-compaction tests** | `RocksDBAutoCompactionIngestRestoreTest` (1) | **`FLINK-38415`** (auto-compaction still enabled on temp IngestDB restore instances) |
+| **0 `CachedDataOutputStream` tests** | *(Only `CachedDataInputStreamTest` (3) exists)* | **`CachedDataOutputStream` publish-before-close** cache corruption (`2.4.0` reproducer) |
+| **0 async-snapshot cancel / `RecoveryTest` / `ClaimSavepoint` tests** | `RocksDBAsyncSnapshotTest` (4) + `RocksDBRecoveryTest` (8) + `RocksDBClaimSavepointThenCheckpointRestoreTest` (1) | **`0` `must_have` lifecycle/cancellation tests** in ForSt (vs. `6` in RocksDB); no `2↔7`/`2↔3` rescale matrix |
+
+*(ForSt does inherit `StateBackendTestBase` via `ForStStateBackendTest` and `StateBackendTestV2Base` via `ForStStateBackendV2Test`, and adds `12` useful async State V2 `must_have` tests in `ForStStateExecutorTest`, `ForStListStateTest`, and `ForStStateMigrationTest`.)*
+
+---
+
+## 5. Structural Takeaway: Copy-Paste Fork Drift
 
 `flink-statebackend-forst` duplicates `flink-statebackend-rocksdb` across **100+ Java source files** instead of factoring shared restore, iterator, metrics, resource-factory, and batch-write infrastructure into a common module. As a result, every newly discovered RocksDB correctness, memory-accounting, or native-leak fix (`FLINK-38415`, `FLINK-40584`, `FLINK-39923`, `FLINK-35556`) silently leaves ForStDB exposed unless contributors manually patch both backends.
