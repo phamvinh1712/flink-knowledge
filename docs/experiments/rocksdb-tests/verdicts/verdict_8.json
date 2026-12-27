@@ -1,0 +1,202 @@
+{
+  "items": [
+    {
+      "test_id": "RocksIncrementalSnapshotStrategyTest#testCheckpointIsIncrementalWithLateNotification",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["incremental_checkpoint", "late_notification", "snapshot_strategy"],
+      "portability": "recommended",
+      "invariant_tested": "An incremental checkpoint taken after a late completion notification for an older checkpoint whose state was already re-uploaded by an intermediate checkpoint becomes a full checkpoint with no dangling base dependency.",
+      "failure_prevented": "Prevents corrupted or incomplete incremental checkpoints that reference invalidated or re-uploaded base state handles when checkpoint completion notifications arrive late or out of order.",
+      "related_jira": "-",
+      "evidence_quote": "// 3rd checkpoint is based on 1st checkpoint, BUT the 2nd checkpoint re-uploaded the 1st",
+      "confidence": "high"
+    },
+    {
+      "test_id": "CompactionSchedulerTest#testClose",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["lifecycle", "compaction_scheduler", "shutdown"],
+      "portability": "engine_specific",
+      "invariant_tested": "Stopping CompactionScheduler before pending scheduled IO compaction tasks execute does not cause failures when the IO executor drains queued tasks.",
+      "failure_prevented": "Prevents unhandled exceptions or lifecycle race failures when background manual compaction tasks execute on the IO executor after scheduler shutdown.",
+      "related_jira": "-",
+      "evidence_quote": "ioExecutor.triggerAll(); // should not fail e.g. because compactionScheduler was stopped",
+      "confidence": "high"
+    },
+    {
+      "test_id": "CompactionTaskProducerTest#testEmpty",
+      "primary_cluster": "performance_and_config",
+      "labels": ["sst_compaction", "compaction_planner", "edge_case"],
+      "portability": "engine_specific",
+      "invariant_tested": "CompactionTaskProducer returns an empty task list when no SST files are present.",
+      "failure_prevented": "Prevents null pointer errors or spurious manual compaction tasks on empty RocksDB instances.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(produce(configBuilder().build())).isEmpty();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "CompactionTaskProducerTest#testSingleFile",
+      "primary_cluster": "performance_and_config",
+      "labels": ["sst_compaction", "compaction_planner", "config"],
+      "portability": "engine_specific",
+      "invariant_tested": "Under default manual compaction configuration, a single eligible SST file produces a compaction task.",
+      "failure_prevented": "Prevents single eligible SST files from being unexpectedly skipped under default compaction configuration.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(produce(configBuilder().build(), sstBuilder().build())).isNotEmpty();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "CompactionTaskProducerTest#testMinFilesToCompact",
+      "primary_cluster": "performance_and_config",
+      "labels": ["sst_compaction", "config", "thresholds"],
+      "portability": "engine_specific",
+      "invariant_tested": "No compaction task is produced when candidate SST file count is below the configured minFilesToCompact threshold.",
+      "failure_prevented": "Prevents unnecessary write amplification from triggering compaction on fewer SST files than minFilesToCompact specifies.",
+      "related_jira": "-",
+      "evidence_quote": "configBuilder().setMinFilesToCompact(2).build(), sstBuilder().build()",
+      "confidence": "high"
+    },
+    {
+      "test_id": "CompactionTaskProducerTest#testMaxFilesToCompact",
+      "primary_cluster": "performance_and_config",
+      "labels": ["sst_compaction", "config", "batching"],
+      "portability": "engine_specific",
+      "invariant_tested": "Each generated compaction task includes at most maxFilesToCompact SST files, splitting excess files across multiple tasks.",
+      "failure_prevented": "Prevents oversized single manual compaction tasks that violate maxFilesToCompact and cause IO spikes.",
+      "related_jira": "-",
+      "evidence_quote": ".setMaxFilesToCompact(1).build()",
+      "confidence": "high"
+    },
+    {
+      "test_id": "CompactionTaskProducerTest#testMaxParallelCompactions",
+      "primary_cluster": "performance_and_config",
+      "labels": ["sst_compaction", "config", "concurrency_limit"],
+      "portability": "engine_specific",
+      "invariant_tested": "The total number of compaction tasks produced in a single planning pass does not exceed maxParallelCompactions.",
+      "failure_prevented": "Prevents scheduling unbounded concurrent SST compactions that could saturate disk IO and CPU.",
+      "related_jira": "-",
+      "evidence_quote": ".setMaxParallelCompactions(2)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "CompactionTaskProducerTest#testMaxFileSizeToCompact",
+      "primary_cluster": "performance_and_config",
+      "labels": ["sst_compaction", "config", "file_size"],
+      "portability": "engine_specific",
+      "invariant_tested": "SST files exceeding maxFileSizeToCompact are excluded from manual compaction task generation.",
+      "failure_prevented": "Prevents large SST files from being repeatedly compacted, avoiding excessive write amplification.",
+      "related_jira": "-",
+      "evidence_quote": ".setMaxFileSizeToCompact(new MemorySize(1)).build()",
+      "confidence": "high"
+    },
+    {
+      "test_id": "CompactionTaskProducerTest#testMaxOutputFileSize",
+      "primary_cluster": "performance_and_config",
+      "labels": ["sst_compaction", "config", "output_size"],
+      "portability": "engine_specific",
+      "invariant_tested": "Compaction tasks partition input SST files so combined output size stays within maxOutputFileSize.",
+      "failure_prevented": "Prevents manual compaction from producing oversized SST files beyond maxOutputFileSize.",
+      "related_jira": "-",
+      "evidence_quote": ".setMaxOutputFileSize(new MemorySize(totalSize - 1))",
+      "confidence": "high"
+    },
+    {
+      "test_id": "CompactionTaskProducerTest#testGrouping",
+      "primary_cluster": "performance_and_config",
+      "labels": ["sst_compaction", "sst_grouping", "compaction_planner"],
+      "portability": "engine_specific",
+      "invariant_tested": "Contiguous eligible SST files at the same LSM level are grouped into a single compaction task.",
+      "failure_prevented": "Prevents fragmenting contiguous same-level SST files into redundant individual compaction tasks.",
+      "related_jira": "-",
+      "evidence_quote": ".hasSameElementsAs(singletonList(createTask(level, files)));",
+      "confidence": "high"
+    },
+    {
+      "test_id": "CompactionTaskProducerTest#testGroupingWithGap",
+      "primary_cluster": "performance_and_config",
+      "labels": ["sst_compaction", "sst_grouping", "compaction_planner"],
+      "portability": "engine_specific",
+      "invariant_tested": "An actively compacting SST file splits surrounding candidate SST files into separate compaction tasks without suppressing tasks on either side.",
+      "failure_prevented": "Prevents merging non-contiguous key ranges across an active compaction or dropping valid compaction tasks after a gap.",
+      "related_jira": "-",
+      "evidence_quote": ".setBeingCompacted(true)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "CompactionTaskProducerTest#testNotGroupingOnDifferentLevels",
+      "primary_cluster": "performance_and_config",
+      "labels": ["sst_compaction", "lsm_levels", "sst_grouping"],
+      "portability": "engine_specific",
+      "invariant_tested": "SST files residing at different LSM levels are never grouped into the same compaction task.",
+      "failure_prevented": "Prevents invalid cross-level SST grouping in manual RocksDB compaction tasks.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(produce(configBuilder().build(), sst1, sst2)).hasSize(2);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "CompactionTaskProducerTest#testSkipBeingCompacted",
+      "primary_cluster": "performance_and_config",
+      "labels": ["sst_compaction", "compaction_planner", "concurrency_safety"],
+      "portability": "engine_specific",
+      "invariant_tested": "SST files already marked as beingCompacted are omitted from newly generated compaction tasks.",
+      "failure_prevented": "Prevents scheduling duplicate or conflicting manual compactions on SST files currently being compacted by RocksDB.",
+      "related_jira": "-",
+      "evidence_quote": "produce(configBuilder().build(), sstBuilder().setBeingCompacted(true).build())",
+      "confidence": "high"
+    },
+    {
+      "test_id": "CompactionTaskProducerTest#testSkipZeroLevel",
+      "primary_cluster": "performance_and_config",
+      "labels": ["sst_compaction", "lsm_levels", "compaction_planner"],
+      "portability": "engine_specific",
+      "invariant_tested": "Level-0 SST files are always skipped during manual SST merge compaction planning.",
+      "failure_prevented": "Prevents manual SST merge compaction from touching L0 SST files whose key ranges overlap.",
+      "related_jira": "-",
+      "evidence_quote": "produce(configBuilder().build(), sstBuilder().setLevel(0).build())",
+      "confidence": "high"
+    },
+    {
+      "test_id": "CompactionTaskProducerTest#testNotGroupingDifferentColumnFamilies",
+      "primary_cluster": "performance_and_config",
+      "labels": ["sst_compaction", "column_family", "sst_grouping"],
+      "portability": "engine_specific",
+      "invariant_tested": "SST files belonging to different column families are never grouped into the same compaction task.",
+      "failure_prevented": "Prevents creating invalid manual compaction tasks that mix SST files across separate RocksDB column families.",
+      "related_jira": "-",
+      "evidence_quote": "ColumnFamilyHandle cf1 = rocksDBExtension.createNewColumnFamily(\"cf1\");",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBTtlStateTestBase#testCompactFilter",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["ttl", "compaction_filter", "state_cleanup"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDB TTL compaction filter cleans up expired state entries during compaction without snapshots or rescaling while preserving valid TTL state semantics.",
+      "failure_prevented": "Prevents stale TTL entries from leaking disk space or incorrectly surviving/expiring under RocksDB compaction filter cleanup.",
+      "related_jira": "-",
+      "evidence_quote": "testCompactFilter(false, false);",
+      "confidence": "medium"
+    },
+    {
+      "test_id": "RocksDBTtlStateTestBase#testCompactFilterWithSnapshot",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["ttl", "compaction_filter", "snapshot"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDB TTL compaction filter preserves correct TTL expiration semantics across snapshot creation and restore without rescaling.",
+      "failure_prevented": "Prevents TTL state corruption or premature/missed expiration when RocksDB compaction filter runs alongside checkpoint snapshots.",
+      "related_jira": "-",
+      "evidence_quote": "testCompactFilter(true, false);",
+      "confidence": "medium"
+    },
+    {
+      "test_id": "RocksDBTtlStateTestBase#testCompactFilterWithSnapshotAndRescalingAfterRestore",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["ttl", "compaction_filter", "rescaling"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDB TTL compaction filter continues to enforce accurate TTL cleanup and state correctness after snapshot restore with key-group rescaling.",
+      "failure_prevented": "Prevents TTL state corruption or broken compaction-filter cleanup when a job restores from a snapshot at a different parallelism.",
+      "related_jira": "-",
+      "evidence_quote": "testCompactFilter(true, true);",
+      "confidence": "medium"
+    }
+  ]
+}

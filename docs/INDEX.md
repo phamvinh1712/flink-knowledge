@@ -36,6 +36,7 @@ One-line map of all curated Apache Flink research notes. Read this file first be
 - `experiments/rocksdb-census/RECEIPT.md` — `[verified]` `[1.8–2.5]` 100%-accounting subtractive git census (`671 / 671` RocksDB commits via `tools/git-miner/`) and 36 post-`2024-04-01` unported RocksDB→ForSt gaps.
 - `experiments/rocksdb-census/CLUSTER_REPORT.md` — `[verified]` `[2.0–2.5]` Pure-Rust + parallel LLM diff/Jira cluster report (`36/36` accounted, `17` bugs, `11` regex disagreements caught) stored in LanceDB (`search_commits`).
 - `experiments/rocksdb-full-499/CLUSTER_REPORT.md` — `[verified]` `[1.2–2.5]` Full 10-year RocksDB `src/main` LLM diff+Jira census (`499/499` accounted, `427/499` Jira-enriched, `151` real bugs, `121` regex disagreements caught; indexed in LanceDB).
+- `experiments/rocksdb-tests/TEST_BLUEPRINT.md` — `[verified]` `[2.5-SNAPSHOT]` Full RocksDB StateBackend test blueprint (`158/158` `@Test` methods extracted via `tools/repo-miner`, `24` `must_have`, `39` `recommended`, `95` `engine_specific`; indexed in LanceDB `tests` table).
 
 ## Research Log
 - `log/2026-12-26.md` — Repo init, ForSt FLIP roadmap, `release-2.4.0` source audits (`A–D`), executive critique, and knowledge-base lint.

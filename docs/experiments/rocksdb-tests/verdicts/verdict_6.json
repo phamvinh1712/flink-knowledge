@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testPredefinedAndOptionsFactory",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "options_factory", "predefined_options"],
+      "portability": "engine_specific",
+      "invariant_tested": "User-provided RocksDBOptionsFactory overrides settings from PredefinedOptions when constructing RocksDBResourceContainer.",
+      "failure_prevented": "Prevents custom RocksDB column family options from being silently ignored or overwritten by predefined option profiles.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(columnFamilyOptions.compactionStyle()).isEqualTo(CompactionStyle.UNIVERSAL);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testDefaultMemoryControlParameters",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["memory_config", "managed_memory", "defaults"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDBMemoryConfiguration defaults to managed memory mode with the default high-priority pool and write buffer ratios before and after applying an empty Configuration.",
+      "failure_prevented": "Prevents unexpected memory allocation mode changes or drifted default cache and write-buffer ratios when no explicit memory options are configured.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(memSettings.isUsingManagedMemory()).isTrue();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testConfigureManagedMemory",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["memory_config", "managed_memory"],
+      "portability": "engine_specific",
+      "invariant_tested": "Setting RocksDBOptions.USE_MANAGED_MEMORY to true in Configuration enables managed memory mode on RocksDBMemoryConfiguration.",
+      "failure_prevented": "Prevents RocksDBMemoryConfiguration from ignoring the managed memory configuration flag.",
+      "related_jira": "-",
+      "evidence_quote": "config.set(RocksDBOptions.USE_MANAGED_MEMORY, true);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testConfigureIllegalMemoryControlParameters",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["memory_config", "validation", "bounds_check"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDBMemoryConfiguration rejects negative fixed memory sizes, ratios outside [0, 1], and combined write-buffer plus high-priority pool ratios exceeding 1.0.",
+      "failure_prevented": "Prevents invalid memory fraction configurations from causing native RocksDB OOMs or corrupted cache/write-buffer sizing at runtime.",
+      "related_jira": "-",
+      "evidence_quote": "assertThatThrownBy(memSettings::validate).isInstanceOf(IllegalArgumentException.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testDefaultRestoreOverlapThreshold",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "restore", "defaults"],
+      "portability": "engine_specific",
+      "invariant_tested": "A newly constructed EmbeddedRocksDBStateBackend initializes its restore overlap fraction threshold to RESTORE_OVERLAP_FRACTION_THRESHOLD.defaultValue().",
+      "failure_prevented": "Prevents mismatch between the documented default restore overlap threshold and runtime backend behavior.",
+      "related_jira": "-",
+      "evidence_quote": "RocksDBConfigurableOptions.RESTORE_OVERLAP_FRACTION_THRESHOLD",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testConfigureRestoreOverlapThreshold",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "restore", "threshold"],
+      "portability": "engine_specific",
+      "invariant_tested": "EmbeddedRocksDBStateBackend.configure applies a custom RESTORE_OVERLAP_FRACTION_THRESHOLD value from Configuration.",
+      "failure_prevented": "Prevents user-configured restore overlap thresholds from being dropped during backend configuration.",
+      "related_jira": "-",
+      "evidence_quote": "configuration.set(RocksDBConfigurableOptions.RESTORE_OVERLAP_FRACTION_THRESHOLD, 0.3);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testDefaultUseIngestDB",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "restore", "ingest_db"],
+      "portability": "engine_specific",
+      "invariant_tested": "A newly constructed EmbeddedRocksDBStateBackend defaults getUseIngestDbRestoreMode() to USE_INGEST_DB_RESTORE_MODE.defaultValue().",
+      "failure_prevented": "Prevents unexpected default activation or deactivation of RocksDB IngestDB restore mode.",
+      "related_jira": "-",
+      "evidence_quote": "RocksDBConfigurableOptions.USE_INGEST_DB_RESTORE_MODE.defaultValue()",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testConfigureUseIngestDB",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "restore", "ingest_db"],
+      "portability": "engine_specific",
+      "invariant_tested": "EmbeddedRocksDBStateBackend.configure propagates USE_INGEST_DB_RESTORE_MODE=true from Configuration.",
+      "failure_prevented": "Prevents the IngestDB restore optimization flag from being ignored when explicitly enabled.",
+      "related_jira": "-",
+      "evidence_quote": "configuration.set(RocksDBConfigurableOptions.USE_INGEST_DB_RESTORE_MODE, true);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testDefaultUseDeleteFilesInRange",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "rescaling", "defaults"],
+      "portability": "engine_specific",
+      "invariant_tested": "EmbeddedRocksDBStateBackend initializes isRescalingUseDeleteFilesInRange() to USE_DELETE_FILES_IN_RANGE_DURING_RESCALING.defaultValue().",
+      "failure_prevented": "Prevents default rescaling SST file-deletion behavior from diverging from the defined option default.",
+      "related_jira": "-",
+      "evidence_quote": "RocksDBConfigurableOptions.USE_DELETE_FILES_IN_RANGE_DURING_RESCALING",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testConfigureUseFilesInRange",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "rescaling", "delete_files_in_range"],
+      "portability": "engine_specific",
+      "invariant_tested": "EmbeddedRocksDBStateBackend.configure updates isRescalingUseDeleteFilesInRange() when USE_DELETE_FILES_IN_RANGE_DURING_RESCALING is toggled from its default.",
+      "failure_prevented": "Prevents user overrides of USE_DELETE_FILES_IN_RANGE_DURING_RESCALING from being ignored during configuration.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(rocksDBStateBackend.isRescalingUseDeleteFilesInRange())",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testDefaultIncrementalRestoreInstanceBufferSize",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "rescaling", "compaction"],
+      "portability": "engine_specific",
+      "invariant_tested": "EmbeddedRocksDBStateBackend initializes getIncrementalRestoreAsyncCompactAfterRescale() to INCREMENTAL_RESTORE_ASYNC_COMPACT_AFTER_RESCALE.defaultValue().",
+      "failure_prevented": "Prevents mismatch between the default async-compact-after-rescale option and backend configuration state.",
+      "related_jira": "-",
+      "evidence_quote": "RocksDBConfigurableOptions.INCREMENTAL_RESTORE_ASYNC_COMPACT_AFTER_RESCALE",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testConfigureIncrementalRestoreInstanceBufferSize",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "rescaling", "compaction"],
+      "portability": "engine_specific",
+      "invariant_tested": "EmbeddedRocksDBStateBackend.configure updates getIncrementalRestoreAsyncCompactAfterRescale() when INCREMENTAL_RESTORE_ASYNC_COMPACT_AFTER_RESCALE is set to its non-default value.",
+      "failure_prevented": "Prevents user configuration of async post-rescale compaction from being dropped on configure().",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(rocksDBStateBackend.getIncrementalRestoreAsyncCompactAfterRescale())",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testConfigurePeriodicCompactionTime",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "compaction", "ttl_filter"],
+      "portability": "engine_specific",
+      "invariant_tested": "Configuring COMPACT_FILTER_PERIODIC_COMPACTION_TIME as '1d' parses and propagates Duration.ofDays(1) into RocksDBResourceContainer.",
+      "failure_prevented": "Prevents RocksDB TTL compaction filter periodic compaction duration settings from being ignored or misparsed.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(resourceContainer.getPeriodicCompactionTime()).isEqualTo(Duration.ofDays(1));",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testConfigureQueryTimeAfterNumEntries",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "compaction", "ttl_filter"],
+      "portability": "engine_specific",
+      "invariant_tested": "Configuring COMPACT_FILTER_QUERY_TIME_AFTER_NUM_ENTRIES as '100' propagates 100L into RocksDBResourceContainer.",
+      "failure_prevented": "Prevents RocksDB TTL compaction filter time-query entry interval settings from being ignored or misparsed.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(resourceContainer.getQueryTimeAfterNumEntries()).isEqualTo(100L);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateDownloaderTest#testWaitForDownloadIfInterrupted",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["interrupt_handling", "state_download", "restore"],
+      "portability": "recommended",
+      "invariant_tested": "The state downloader ignores thread interrupts while an in-progress download future has not completed rather than aborting prematurely.",
+      "failure_prevented": "Prevents spurious thread interrupts during restore downloads from leaving partial state downloads or prematurely failing recovery.",
+      "related_jira": "-",
+      "evidence_quote": "downloader should ignore interrupts while download is in progress",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateDownloaderTest#testMultiThreadRestoreThreadPoolExceptionRethrow",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["restore", "multi_thread", "error_propagation"],
+      "portability": "recommended",
+      "invariant_tested": "Exceptions raised on worker threads inside the multi-threaded state downloader pool are rethrown to the caller thread with the original cause preserved.",
+      "failure_prevented": "Prevents download failures on background restore threads from being silently swallowed and causing recovery with missing state files.",
+      "related_jira": "-",
+      "evidence_quote": "Test that the exception arose in the thread pool will rethrow to the main thread.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateDownloaderTest#testMultiThreadRestoreCorrectly",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["restore", "multi_thread", "state_download"],
+      "portability": "recommended",
+      "invariant_tested": "Multi-threaded state download transfers all sub-handles across multiple remote state handles to their destination directories with exact byte-for-byte content fidelity.",
+      "failure_prevented": "Prevents data corruption, missing files, or cross-handle mix-ups during parallel state downloads on recovery.",
+      "related_jira": "-",
+      "evidence_quote": "Tests that download files with multi-thread correctly.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateDownloaderTest#testMultiThreadCleanupOnFailure",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["restore", "cleanup", "failure_handling"],
+      "portability": "recommended",
+      "invariant_tested": "When any download fails during a multi-threaded state transfer, all partially populated download destination directories are deleted.",
+      "failure_prevented": "Prevents local disk space leaks and stale partial state files from accumulating after failed restore attempts.",
+      "related_jira": "-",
+      "evidence_quote": "Check that all download directories have been deleted",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateDownloaderTest#testSingleDownloadFailureSurfacedDirectly",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["restore", "diagnostics", "error_propagation"],
+      "portability": "recommended",
+      "invariant_tested": "When a single state file download fails, the downloader surfaces the root-cause IOException directly without wrapping it in a merged multi-failure message.",
+      "failure_prevented": "Prevents misleading or obfuscated error messages when diagnosing single-file remote state download failures during recovery.",
+      "related_jira": "-",
+      "evidence_quote": "Single failure should not produce a merged message",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateDownloaderTest#testRootCauseVisibleAmongCascadeFailures",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["restore", "diagnostics", "cascade_failure"],
+      "portability": "recommended",
+      "invariant_tested": "When one download fails amidst parallel transfers and triggers cascade cancellations, the original root-cause IOException remains visible in the thrown exception rather than being buried under ClosedChannelExceptions.",
+      "failure_prevented": "Prevents real storage failures (such as missing remote state files) from being masked by cascade channel-closure errors during parallel restore debugging.",
+      "related_jira": "-",
+      "evidence_quote": "the real cause (e.g. FileNotFoundException for a missing state file) was lost.",
+      "confidence": "high"
+    }
+  ]
+}

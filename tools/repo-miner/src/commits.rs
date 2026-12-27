@@ -1,14 +1,15 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
-use std::env;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode};
+use std::process::Command;
 use std::thread;
 use std::time::Duration;
 
-const CLUSTER_ORDER: &[&str] = &[
+use crate::tests_miner::truncate_utf8;
+
+pub const CLUSTER_ORDER: &[&str] = &[
     "data_loss_or_unrestorable",
     "silent_corruption_or_wrong_result",
     "crash_or_recovery_failure",
@@ -19,39 +20,33 @@ const CLUSTER_ORDER: &[&str] = &[
 ];
 
 #[derive(Debug, Clone)]
-enum Mode {
-    Harvest(HarvestConfig),
-    Aggregate(AggregateConfig),
+pub struct HarvestConfig {
+    pub repo: PathBuf,
+    pub paths: Vec<String>,
+    pub compare_path: Option<String>,
+    pub compare_since: Option<String>,
+    pub out_dir: PathBuf,
+    pub export_jsonl: Option<String>,
+    pub max_diff_bytes: usize,
+    pub fetch_jira: bool,
+    pub jira_cache: PathBuf,
+    pub max_desc_chars: usize,
+    pub split_batches: Option<usize>,
 }
 
 #[derive(Debug, Clone)]
-struct HarvestConfig {
-    repo: PathBuf,
-    paths: Vec<String>,
-    compare_path: Option<String>,
-    compare_since: Option<String>,
-    out_dir: PathBuf,
-    export_jsonl: Option<String>,
-    max_diff_bytes: usize,
-    fetch_jira: bool,
-    jira_cache: PathBuf,
-    max_desc_chars: usize,
-    split_batches: Option<usize>,
-}
-
-#[derive(Debug, Clone)]
-struct AggregateConfig {
-    input_jsonl: PathBuf,
-    verdicts_dir: PathBuf,
-    out_dir: PathBuf,
-    model_name: String,
-    repo_name: String,
-    module_name: String,
-    compare_target: String,
+pub struct AggregateConfig {
+    pub input_jsonl: PathBuf,
+    pub verdicts_dir: PathBuf,
+    pub out_dir: PathBuf,
+    pub model_name: String,
+    pub repo_name: String,
+    pub module_name: String,
+    pub compare_target: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum Bucket {
+pub enum Bucket {
     ExcludedNonMain,
     ExcludedNoise,
     DataLossCorrectness,
@@ -60,7 +55,7 @@ enum Bucket {
 }
 
 impl Bucket {
-    fn label(&self) -> &'static str {
+    pub fn label(&self) -> &'static str {
         match self {
             Bucket::ExcludedNonMain => "excluded_non_main",
             Bucket::ExcludedNoise => "excluded_noise",
@@ -72,93 +67,93 @@ impl Bucket {
 }
 
 #[derive(Debug, Clone)]
-struct CommitRecord {
-    short_hash: String,
-    date: String,
-    subject: String,
-    jira: String,
-    files: Vec<String>,
-    touches_target_main: bool,
-    touches_compare: bool,
-    bucket: Bucket,
+pub struct CommitRecord {
+    pub short_hash: String,
+    pub date: String,
+    pub subject: String,
+    pub jira: String,
+    pub files: Vec<String>,
+    pub touches_target_main: bool,
+    pub touches_compare: bool,
+    pub bucket: Bucket,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-struct JiraInfo {
-    jira_fetched: bool,
+pub struct JiraInfo {
+    pub jira_fetched: bool,
     #[serde(default)]
-    jira_type: String,
+    pub jira_type: String,
     #[serde(default)]
-    jira_priority: String,
+    pub jira_priority: String,
     #[serde(default)]
-    jira_status: String,
+    pub jira_status: String,
     #[serde(default)]
-    jira_summary: String,
+    pub jira_summary: String,
     #[serde(default)]
-    jira_description: String,
+    pub jira_description: String,
     #[serde(default)]
-    jira_labels: Vec<String>,
+    pub jira_labels: Vec<String>,
     #[serde(default)]
-    jira_components: Vec<String>,
+    pub jira_components: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-struct ExportedCommit {
-    sha: String,
-    date: String,
-    jira: String,
-    heuristic_bucket: String,
-    touches_compare: bool,
-    subject: String,
-    body: String,
-    main_files: Vec<String>,
-    diff: String,
+pub struct ExportedCommit {
+    pub sha: String,
+    pub date: String,
+    pub jira: String,
+    pub heuristic_bucket: String,
+    pub touches_compare: bool,
+    pub subject: String,
+    pub body: String,
+    pub main_files: Vec<String>,
+    pub diff: String,
     #[serde(flatten)]
-    jira_info: JiraInfo,
+    pub jira_info: JiraInfo,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-struct VerdictBatch {
-    items: Vec<CommitVerdict>,
+pub struct VerdictBatch {
+    pub items: Vec<CommitVerdict>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-struct CommitVerdict {
-    sha: String,
-    jira: String,
-    is_bug: bool,
-    primary_cluster: String,
+pub struct CommitVerdict {
+    pub sha: String,
+    pub jira: String,
+    pub is_bug: bool,
+    pub primary_cluster: String,
     #[serde(default)]
-    labels: Vec<String>,
-    severity: String,
-    root_cause: String,
+    pub labels: Vec<String>,
+    pub severity: String,
+    pub root_cause: String,
     #[serde(default, alias = "forst_relevance")]
-    compare_status: String,
-    evidence_quote: String,
-    confidence: String,
+    pub compare_status: String,
+    pub evidence_quote: String,
+    pub confidence: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-struct MergedVerdict {
-    repo: String,
-    module: String,
-    sha: String,
-    date: String,
-    jira: String,
-    subject: String,
-    heuristic_bucket: String,
-    jira_fetched: bool,
-    jira_type: String,
-    jira_priority: String,
-    is_bug: bool,
-    primary_cluster: String,
-    labels: Vec<String>,
-    severity: String,
-    root_cause: String,
-    compare_target: String,
-    compare_status: String,
-    evidence_quote: String,
-    confidence: String,
+pub struct MergedVerdict {
+    pub repo: String,
+    pub module: String,
+    pub sha: String,
+    pub date: String,
+    pub jira: String,
+    pub subject: String,
+    pub heuristic_bucket: String,
+    pub jira_fetched: bool,
+    pub jira_type: String,
+    pub jira_priority: String,
+    pub is_bug: bool,
+    pub primary_cluster: String,
+    pub labels: Vec<String>,
+    pub severity: String,
+    pub root_cause: String,
+    pub compare_target: String,
+    pub compare_status: String,
+    pub evidence_quote: String,
+    pub confidence: String,
 }
 
 fn normalize_compare_status(raw: &str) -> String {
@@ -166,185 +161,6 @@ fn normalize_compare_status(raw: &str) -> String {
         "rocksdb_only_or_na" | "not_applicable" | "na" => "not_applicable".to_string(),
         other => other.to_string(),
     }
-}
-
-fn usage() -> &'static str {
-    "Usage:\n  Harvest:   git-miner --repo <PATH> --paths <P1,P2> --out <DIR> [--compare-path <P>] [--compare-since <YYYY-MM-DD>] [--export-jsonl <unported|all-main>] [--fetch-jira] [--jira-cache <DIR>] [--split-batches <N>] [--max-diff-bytes <N>]\n  Aggregate: git-miner --aggregate --input <commits.jsonl> --verdicts-dir <DIR> --out <DIR> [--repo-name <NAME>] [--module <NAME>] [--compare-target <NAME>] [--model <NAME>]"
-}
-
-fn parse_args(args: &[String]) -> Result<Mode, String> {
-    if args.iter().any(|a| a == "--aggregate") {
-        let mut input_jsonl: Option<PathBuf> = None;
-        let mut verdicts_dir: Option<PathBuf> = None;
-        let mut out_dir: Option<PathBuf> = None;
-        let mut model_name = "flash".to_string();
-        let mut repo_name = String::new();
-        let mut module_name = String::new();
-        let mut compare_target = String::new();
-
-        let mut i = 1;
-        while i < args.len() {
-            match args[i].as_str() {
-                "--aggregate" => {}
-                "--input" => {
-                    i += 1;
-                    input_jsonl = Some(PathBuf::from(args.get(i).ok_or("--input requires a value")?));
-                }
-                "--verdicts-dir" => {
-                    i += 1;
-                    verdicts_dir = Some(PathBuf::from(
-                        args.get(i).ok_or("--verdicts-dir requires a value")?,
-                    ));
-                }
-                "--out" => {
-                    i += 1;
-                    out_dir = Some(PathBuf::from(args.get(i).ok_or("--out requires a value")?));
-                }
-                "--model" => {
-                    i += 1;
-                    model_name = args.get(i).ok_or("--model requires a value")?.clone();
-                }
-                "--repo-name" => {
-                    i += 1;
-                    repo_name = args.get(i).ok_or("--repo-name requires a value")?.clone();
-                }
-                "--module" => {
-                    i += 1;
-                    module_name = args.get(i).ok_or("--module requires a value")?.clone();
-                }
-                "--compare-target" => {
-                    i += 1;
-                    compare_target = args
-                        .get(i)
-                        .ok_or("--compare-target requires a value")?
-                        .clone();
-                }
-                "-h" | "--help" => return Err(usage().to_string()),
-                other => return Err(format!("Unknown argument: {other}\n{}", usage())),
-            }
-            i += 1;
-        }
-        return Ok(Mode::Aggregate(AggregateConfig {
-            input_jsonl: input_jsonl.ok_or_else(|| format!("--input is required\n{}", usage()))?,
-            verdicts_dir: verdicts_dir
-                .ok_or_else(|| format!("--verdicts-dir is required\n{}", usage()))?,
-            out_dir: out_dir.ok_or_else(|| format!("--out is required\n{}", usage()))?,
-            model_name,
-            repo_name,
-            module_name,
-            compare_target,
-        }));
-    }
-
-    let mut repo: Option<PathBuf> = None;
-    let mut paths: Vec<String> = Vec::new();
-    let mut compare_path: Option<String> = None;
-    let mut compare_since: Option<String> = None;
-    let mut out_dir: Option<PathBuf> = None;
-    let mut export_jsonl: Option<String> = None;
-    let mut max_diff_bytes: usize = 3500;
-    let mut fetch_jira = false;
-    let mut jira_cache = PathBuf::from(".jira_cache");
-    let mut max_desc_chars: usize = 1600;
-    let mut split_batches: Option<usize> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--repo" => {
-                i += 1;
-                repo = Some(PathBuf::from(args.get(i).ok_or("--repo requires a value")?));
-            }
-            "--paths" => {
-                i += 1;
-                let raw = args.get(i).ok_or("--paths requires a value")?;
-                paths = raw
-                    .split(',')
-                    .map(|s| s.trim().trim_end_matches('/').to_string())
-                    .filter(|s| !s.is_empty())
-                    .collect();
-            }
-            "--compare-path" => {
-                i += 1;
-                compare_path = Some(
-                    args.get(i)
-                        .ok_or("--compare-path requires a value")?
-                        .trim_end_matches('/')
-                        .to_string(),
-                );
-            }
-            "--compare-since" => {
-                i += 1;
-                compare_since = Some(args.get(i).ok_or("--compare-since requires a value")?.clone());
-            }
-            "--out" => {
-                i += 1;
-                out_dir = Some(PathBuf::from(args.get(i).ok_or("--out requires a value")?));
-            }
-            "--export-jsonl" => {
-                i += 1;
-                let mode = args
-                    .get(i)
-                    .ok_or("--export-jsonl requires unported or all-main")?
-                    .clone();
-                if mode != "unported" && mode != "all-main" {
-                    return Err("--export-jsonl must be 'unported' or 'all-main'".to_string());
-                }
-                export_jsonl = Some(mode);
-            }
-            "--max-diff-bytes" => {
-                i += 1;
-                let raw = args.get(i).ok_or("--max-diff-bytes requires a number")?;
-                max_diff_bytes = raw
-                    .parse::<usize>()
-                    .map_err(|e| format!("Invalid --max-diff-bytes: {e}"))?;
-            }
-            "--fetch-jira" => fetch_jira = true,
-            "--jira-cache" => {
-                i += 1;
-                jira_cache = PathBuf::from(args.get(i).ok_or("--jira-cache requires a value")?);
-            }
-            "--max-desc-chars" => {
-                i += 1;
-                let raw = args.get(i).ok_or("--max-desc-chars requires a number")?;
-                max_desc_chars = raw
-                    .parse::<usize>()
-                    .map_err(|e| format!("Invalid --max-desc-chars: {e}"))?;
-            }
-            "--split-batches" => {
-                i += 1;
-                let raw = args.get(i).ok_or("--split-batches requires a positive integer")?;
-                let n = raw
-                    .parse::<usize>()
-                    .map_err(|e| format!("Invalid --split-batches: {e}"))?;
-                if n == 0 {
-                    return Err("--split-batches must be > 0".to_string());
-                }
-                split_batches = Some(n);
-            }
-            "-h" | "--help" => return Err(usage().to_string()),
-            other => return Err(format!("Unknown argument: {other}\n{}", usage())),
-        }
-        i += 1;
-    }
-
-    if paths.is_empty() {
-        return Err(format!("--paths must be non-empty\n{}", usage()));
-    }
-
-    Ok(Mode::Harvest(HarvestConfig {
-        repo: repo.ok_or_else(|| format!("--repo is required\n{}", usage()))?,
-        paths,
-        compare_path,
-        compare_since,
-        out_dir: out_dir.ok_or_else(|| format!("--out is required\n{}", usage()))?,
-        export_jsonl,
-        max_diff_bytes,
-        fetch_jira,
-        jira_cache,
-        max_desc_chars,
-        split_batches,
-    }))
 }
 
 fn run_git(repo: &Path, args: &[&str]) -> Result<String, String> {
@@ -362,7 +178,7 @@ fn run_git(repo: &Path, args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
-fn extract_jira(subject: &str) -> String {
+pub fn extract_jira(subject: &str) -> String {
     let bytes = subject.as_bytes();
     let upper = subject.to_ascii_uppercase();
     if let Some(pos) = upper.find("FLINK-") {
@@ -404,11 +220,10 @@ fn matches_any(lower: &str, keywords: &[&str]) -> bool {
     keywords.iter().any(|kw| lower.contains(kw))
 }
 
-fn classify_commit(subject: &str, touches_target_main: bool) -> Bucket {
+pub fn classify_commit(subject: &str, touches_target_main: bool) -> Bucket {
     if !touches_target_main {
         return Bucket::ExcludedNonMain;
     }
-
     let lower = subject.to_ascii_lowercase();
 
     const DATA_LOSS_KWS: &[&str] = &[
@@ -543,11 +358,10 @@ fn classify_commit(subject: &str, touches_target_main: bool) -> Bucket {
     if matches_any(&lower, NOISE_KWS) {
         return Bucket::ExcludedNoise;
     }
-
     Bucket::UncategorizedMain
 }
 
-fn parse_git_log(
+pub fn parse_git_log(
     raw: &str,
     target_paths: &[String],
     compare_path: Option<&str>,
@@ -587,7 +401,6 @@ fn parse_git_log(
         finalize_record(&mut rec, target_paths, compare_path);
         records.push(rec);
     }
-
     records
 }
 
@@ -601,17 +414,6 @@ fn finalize_record(rec: &mut CommitRecord, target_paths: &[String], compare_path
         rec.touches_compare = rec.files.iter().any(|f| f == cp || f.starts_with(&prefix));
     }
     rec.bucket = classify_commit(&rec.subject, rec.touches_target_main);
-}
-
-fn truncate_utf8(s: &str, max_bytes: usize) -> String {
-    if s.len() <= max_bytes {
-        return s.to_string();
-    }
-    let mut end = max_bytes;
-    while end > 0 && !s.is_char_boundary(end) {
-        end -= 1;
-    }
-    format!("{}\n... [truncated at {} bytes]", &s[..end], end)
 }
 
 fn fetch_or_load_jira(jira: &str, cache_dir: &Path, max_desc_chars: usize) -> JiraInfo {
@@ -636,7 +438,7 @@ fn fetch_or_load_jira(jira: &str, cache_dir: &Path, max_desc_chars: usize) -> Ji
             "-H",
             "Accept: application/json",
             "-A",
-            "flink-knowledge-git-miner/0.2",
+            "flink-knowledge-repo-miner/0.3",
             &url,
         ])
         .output();
@@ -712,7 +514,7 @@ fn write_tsv(path: &Path, commits: &[&CommitRecord]) -> Result<(), String> {
     Ok(())
 }
 
-fn run_harvest(cfg: &HarvestConfig) -> Result<(), String> {
+pub fn run_harvest(cfg: &HarvestConfig) -> Result<(), String> {
     let head_sha = run_git(&cfg.repo, &["rev-parse", "--short=11", "HEAD"])?
         .trim()
         .to_string();
@@ -746,7 +548,6 @@ fn run_harvest(cfg: &HarvestConfig) -> Result<(), String> {
     for c in &commits {
         *counts.entry(c.bucket.label()).or_insert(0) += 1;
     }
-
     let accounted_sum: usize = counts.values().sum();
     assert_eq!(accounted_sum, commits.len(), "Bucket sum mismatch");
 
@@ -887,7 +688,6 @@ fn run_harvest(cfg: &HarvestConfig) -> Result<(), String> {
         }
     }
 
-    // Write RECEIPT.md
     let receipt_path = cfg.out_dir.join("RECEIPT.md");
     let mut r = fs::File::create(&receipt_path)
         .map_err(|e| format!("Cannot create {}: {e}", receipt_path.display()))?;
@@ -1002,7 +802,7 @@ fn run_harvest(cfg: &HarvestConfig) -> Result<(), String> {
     Ok(())
 }
 
-fn run_aggregate(cfg: &AggregateConfig) -> Result<(), String> {
+pub fn run_aggregate(cfg: &AggregateConfig) -> Result<(), String> {
     let raw_in = fs::read_to_string(&cfg.input_jsonl)
         .map_err(|e| format!("Cannot read {}: {e}", cfg.input_jsonl.display()))?;
     let mut harvested: Vec<ExportedCommit> = Vec::new();
@@ -1265,28 +1065,6 @@ fn run_aggregate(cfg: &AggregateConfig) -> Result<(), String> {
     Ok(())
 }
 
-fn main() -> ExitCode {
-    let args: Vec<String> = env::args().collect();
-    let mode = match parse_args(&args) {
-        Ok(m) => m,
-        Err(msg) => {
-            eprintln!("{msg}");
-            return ExitCode::FAILURE;
-        }
-    };
-    let res = match mode {
-        Mode::Harvest(cfg) => run_harvest(&cfg),
-        Mode::Aggregate(cfg) => run_aggregate(&cfg),
-    };
-    match res {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(err) => {
-            eprintln!("Error: {err}");
-            ExitCode::FAILURE
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1333,13 +1111,5 @@ flink-state-backends/flink-statebackend-rocksdb/src/test/java/FooTest.java
     fn neutral_title_goes_to_uncategorized_main_never_dropped() {
         let b = classify_commit("[FLINK-12345][state] Handle state handle edge case", true);
         assert_eq!(b, Bucket::UncategorizedMain);
-    }
-
-    #[test]
-    fn truncates_utf8_safely() {
-        let s = "hello — world";
-        let t = truncate_utf8(s, 7);
-        assert!(t.starts_with("hello "));
-        assert!(t.contains("truncated"));
     }
 }

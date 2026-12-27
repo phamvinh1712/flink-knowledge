@@ -32,6 +32,7 @@
 - [RocksDB 100% Git Commit Census Receipt](experiments/rocksdb-census/RECEIPT.md)
 - [RocksDB LLM-Classified Cluster Report (36 Unported)](experiments/rocksdb-census/CLUSTER_REPORT.md)
 - [RocksDB Full 10-Year LLM Cluster Report (499 Commits)](experiments/rocksdb-full-499/CLUSTER_REPORT.md)
+- [RocksDB StateBackend Test Blueprint (158 Tests)](experiments/rocksdb-tests/TEST_BLUEPRINT.md)
 
 # Research Log
 

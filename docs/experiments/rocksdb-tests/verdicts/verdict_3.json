@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "test_id": "RocksDBPrefixIteratorTest#testPrefixEnd",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["prefix-scan", "upper-bound", "iterator"],
+      "portability": "recommended",
+      "invariant_tested": "RocksDBOperationUtils.getPrefixEnd computes the exact exclusive upper-bound byte array for any given key prefix.",
+      "failure_prevented": "Off-by-one or 0xFF-carry bugs in prefix upper-bound calculation causing missing keys or leaking adjacent prefixes during range scans.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(RocksDBOperationUtils.getPrefixEnd(prefix)).isEqualTo(expectedEnd);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBPrefixIteratorTest#testPrefixRange",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["prefix-scan", "iterator", "range-query"],
+      "portability": "recommended",
+      "invariant_tested": "A prefix-bounded iterator returns only keys sharing the target prefix across parameterized key distributions.",
+      "failure_prevented": "Prefix scans returning keys from adjacent prefixes or omitting matching keys at prefix boundaries.",
+      "related_jira": "-",
+      "evidence_quote": "assertKeys(iterator, prefix, expectedKeys);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBPrefixIteratorTest#testConcurrentIteratorsDoNotModifyOrCloseSharedOptions",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["read-options", "lifecycle", "resource-isolation"],
+      "portability": "engine_specific",
+      "invariant_tested": "Opening and closing concurrent prefix iterators does not mutate or release the caller's shared RocksDB ReadOptions.",
+      "failure_prevented": "Use-after-free native crashes or cross-iterator upper-bound corruption when multiple iterators share ReadOptions.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(sharedOptions.iterateUpperBound()).isNull();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBPrefixIteratorTest#testWrapperClosesOwnedResources",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["native-memory", "resource-cleanup", "idempotent-close"],
+      "portability": "engine_specific",
+      "invariant_tested": "Closing RocksIteratorWrapper is idempotent and releases its owned native iterator, ReadOptions, and upper-bound Slice without closing shared options.",
+      "failure_prevented": "Native memory leaks or double-free crashes caused by unclosed RocksDB iterator resources or non-idempotent close().",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(nativeIterator.isOwningHandle()).isFalse();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBPrefixIteratorTest#testConfiguredSnapshotIsPreserved",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["snapshot-isolation", "read-options", "prefix-scan"],
+      "portability": "engine_specific",
+      "invariant_tested": "A RocksDB ReadOptions snapshot configuration is preserved when creating a prefix-bounded iterator, isolating reads from subsequent writes.",
+      "failure_prevented": "Dirty reads or inconsistent checkpoint snapshots caused by prefix iterator setup dropping the configured RocksDB Snapshot.",
+      "related_jira": "-",
+      "evidence_quote": "try (ReadOptions readOptions = new ReadOptions().setSnapshot(snapshot))",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBPrefixIteratorTest#testUpperBoundWithPrefixExtractor",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["prefix-extractor", "bloom-filter", "upper-bound"],
+      "portability": "engine_specific",
+      "invariant_tested": "Prefix-bounded iteration respects the exclusive upper bound and returns all matching keys when a RocksDB fixed-length prefix extractor and bloom filter are enabled.",
+      "failure_prevented": "Incorrect iterator termination or missing keys when RocksDB prefix extractors and SST prefix bloom filters are active.",
+      "related_jira": "-",
+      "evidence_quote": ".useFixedLengthPrefixExtractor(1)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBPrefixIteratorTest#testUpperBoundShorterThanPrefixExtractorDomain",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["prefix-extractor", "upper-bound", "bloom-filter"],
+      "portability": "engine_specific",
+      "invariant_tested": "Prefix-bounded iteration works accurately with a RocksDB prefix extractor even when carry-overflow shortens the computed upper bound below the extractor length.",
+      "failure_prevented": "Range-scan bleed-over or missed keys when 0xFF byte carry produces a shorter upper-bound key than the RocksDB prefix extractor length.",
+      "related_jira": "-",
+      "evidence_quote": ".useFixedLengthPrefixExtractor(2)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBPrefixIteratorTest#testResumedSeekDoesNotStopAtExtractedPrefix",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["prefix-extractor", "read-options", "resumed-seek"],
+      "portability": "engine_specific",
+      "invariant_tested": "Resuming a prefix-bounded iterator at a longer key than the prefix does not prematurely stop at the extracted prefix boundary even if caller ReadOptions set prefixSameAsStart.",
+      "failure_prevented": "Truncated MapState or range scans stopping early after the first sub-prefix when caller ReadOptions enables RocksDB prefixSameAsStart.",
+      "related_jira": "-",
+      "evidence_quote": ".setPrefixSameAsStart(true)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBPrefixIteratorTest#testInitialSeekDoesNotStopAtExtractedPrefix",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["prefix-extractor", "read-options", "capped-prefix"],
+      "portability": "engine_specific",
+      "invariant_tested": "An initial seek on a bare prefix shorter than the RocksDB capped prefix extractor still visits all matching longer keys despite caller prefixSameAsStart=true.",
+      "failure_prevented": "Empty or truncated prefix scans when a RocksDB capped prefix extractor treats the bare seek prefix as a distinct prefix from stored keys.",
+      "related_jira": "-",
+      "evidence_quote": "new ColumnFamilyOptions().useCappedPrefixExtractor(2)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBPrefixIteratorTest#testConfiguredLowerBoundDoesNotClampSeek",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["read-options", "lower-bound", "prefix-scan"],
+      "portability": "engine_specific",
+      "invariant_tested": "A caller-configured iterateLowerBound on ReadOptions does not clamp prefix-bounded iterator seeks and remains unchanged on the caller's ReadOptions.",
+      "failure_prevented": "Silently skipped state keys before an inherited RocksDB iterateLowerBound during prefix-bounded scans.",
+      "related_jira": "-",
+      "evidence_quote": "ReadOptions readOptions = new ReadOptions().setIterateLowerBound(lowerBound)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBPrefixIteratorTest#testPrefixBloomFiltersRespectBoundsAndConfiguredTotalOrderSeek",
+      "primary_cluster": "performance_and_config",
+      "labels": ["bloom-filter", "total-order-seek", "statistics"],
+      "portability": "engine_specific",
+      "invariant_tested": "Prefix-bounded iterators respect caller totalOrderSeek configuration and only engage SST prefix bloom filter lookups when the prefix extractor is compatible.",
+      "failure_prevented": "Disabled prefix bloom filter speedups or incorrect bloom-filter skipping when ReadOptions.totalOrderSeek and prefix extractors interact.",
+      "related_jira": "-",
+      "evidence_quote": "final long filterLookupsBefore = filterLookups(statistics);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBPrefixIteratorTest#testPrefixRangeSpansMultipleExtractedPrefixes",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["prefix-extractor", "bloom-filter", "prefix-scan"],
+      "portability": "engine_specific",
+      "invariant_tested": "A prefix-bounded scan returns all matching keys even when the target prefix is shorter than the RocksDB prefix extractor and spans multiple extracted prefixes.",
+      "failure_prevented": "Incomplete prefix scans stopping after the first extracted sub-prefix when SST prefix bloom filters are enabled.",
+      "related_jira": "-",
+      "evidence_quote": "options.useCappedPrefixExtractor(2);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBPropertyTest#testRocksDBPropertiesValid",
+      "primary_cluster": "performance_and_config",
+      "labels": ["metrics", "rocksdb-properties", "observability"],
+      "portability": "engine_specific",
+      "invariant_tested": "Every enum entry in RocksDBProperty resolves to a valid numerical property recognized by the linked RocksDB native library.",
+      "failure_prevented": "Runtime metric collection failures or invalid property name errors after RocksDB library upgrades.",
+      "related_jira": "-",
+      "evidence_quote": "rocksDBProperty.getNumericalPropertyValue(db, handle);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBRecoveryTest#testScaleOut_1_2",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["rescale", "scale-out", "key-group-redistribution"],
+      "portability": "must_have",
+      "invariant_tested": "Keyed state saved at parallelism 1 is accurately partitioned and recovered across 2 parallel operators during scale-out.",
+      "failure_prevented": "Lost, corrupted, or misrouted state when scaling out a stateful job from parallelism 1 to 2.",
+      "related_jira": "-",
+      "evidence_quote": "testRescale(1, 2, 50_000, 10);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBRecoveryTest#testScaleOut_2_8",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["rescale", "scale-out", "power-of-two"],
+      "portability": "must_have",
+      "invariant_tested": "Keyed state saved at parallelism 2 is accurately split and recovered across 8 parallel operators during power-of-two scale-out.",
+      "failure_prevented": "State loss or key-group boundary mismatches when scaling out from parallelism 2 to 8.",
+      "related_jira": "-",
+      "evidence_quote": "testRescale(2, 8, 50_000, 10);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBRecoveryTest#testScaleOut_2_7",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["rescale", "scale-out", "non-multiple"],
+      "portability": "must_have",
+      "invariant_tested": "Keyed state saved at parallelism 2 is accurately redistributed and recovered across 7 parallel operators during non-multiple scale-out.",
+      "failure_prevented": "Uneven key-group range mapping bugs causing missing or duplicated state when scaling out to a non-multiple parallelism (2 to 7).",
+      "related_jira": "-",
+      "evidence_quote": "testRescale(2, 7, 50_000, 10);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBRecoveryTest#testScaleIn_2_1",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["rescale", "scale-in", "state-merge"],
+      "portability": "must_have",
+      "invariant_tested": "Keyed state from 2 parallel operators is accurately merged and recovered into a single operator during scale-in.",
+      "failure_prevented": "State overwrite, SST collision, or lost entries when merging multiple key-group partitions during scale-in from 2 to 1.",
+      "related_jira": "-",
+      "evidence_quote": "testRescale(2, 1, 50_000, 10);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBRecoveryTest#testScaleIn_8_2",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["rescale", "scale-in", "power-of-two"],
+      "portability": "must_have",
+      "invariant_tested": "Keyed state from 8 parallel operators is accurately consolidated and recovered into 2 operators during power-of-two scale-in.",
+      "failure_prevented": "Corrupted or incomplete multi-partition state merges when scaling in from parallelism 8 to 2.",
+      "related_jira": "-",
+      "evidence_quote": "testRescale(8, 2, 50_000, 10);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBRecoveryTest#testScaleIn_7_2",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["rescale", "scale-in", "non-multiple"],
+      "portability": "must_have",
+      "invariant_tested": "Keyed state from 7 parallel operators is accurately consolidated and recovered into 2 operators during non-multiple scale-in.",
+      "failure_prevented": "Key-group overlap or omission bugs when consolidating uneven partitions during non-multiple scale-in (7 to 2).",
+      "related_jira": "-",
+      "evidence_quote": "testRescale(7, 2, 50_000, 10);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBRecoveryTest#testScaleIn_2_3",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["rescale", "non-multiple", "key-group-redistribution"],
+      "portability": "must_have",
+      "invariant_tested": "Keyed state is accurately redistributed and recovered across overlapping key-group ranges when rescaling between parallelism 2 and 3.",
+      "failure_prevented": "Partial key-group split/merge bugs causing lost or stale state when rescaling between non-multiple parallelisms (2 to 3).",
+      "related_jira": "-",
+      "evidence_quote": "testRescale(2, 3, 50_000, 10);",
+      "confidence": "high"
+    }
+  ]
+}

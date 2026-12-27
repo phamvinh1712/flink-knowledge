@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "test_id": "RocksDBStateDownloaderTest#testMultipleDistinctFailuresMergedInMessage",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["state-download", "concurrency", "error-aggregation"],
+      "portability": "recommended",
+      "invariant_tested": "When multiple concurrent download threads fail with distinct exceptions, all distinct failure messages are preserved and merged into the reported error.",
+      "failure_prevented": "Prevents concurrent download failures from masking each other or losing root-cause diagnostics during parallel state recovery.",
+      "related_jira": "-",
+      "evidence_quote": "when multiple downloads fail with distinct exceptions simultaneously",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateOptionTest#testUseOptimizePointLookupWithMapState",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["map-state", "point-lookup", "iterator"],
+      "portability": "engine_specific",
+      "invariant_tested": "Enabling optimizeForPointLookup preserves full MapState entry iteration and iterator.remove() correctness.",
+      "failure_prevented": "Prevents RocksDB point-lookup index optimizations from breaking MapState range iteration or entry removal.",
+      "related_jira": "-",
+      "evidence_quote": "Iterator<Map.Entry<Integer, Long>> iterator = mapState.entries().iterator();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateOptionTest#testUseOptimizePointLookupWithPriorityQueue",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["priority-queue", "point-lookup", "timers"],
+      "portability": "engine_specific",
+      "invariant_tested": "Enabling optimizeForPointLookup preserves priority queue ordering and peek semantics even when inserted timers exceed the in-memory cache capacity.",
+      "failure_prevented": "Prevents RocksDB point-lookup optimizations from breaking timer priority queue ordering once timers spill beyond RocksDBPriorityQueueSetFactory cache.",
+      "related_jira": "-",
+      "evidence_quote": "// ensure we insert timers more than cache capacity.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateUploaderTest#testMultiThreadUploadThreadPoolExceptionRethrow",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["checkpoint-upload", "thread-pool", "exception-propagation"],
+      "portability": "recommended",
+      "invariant_tested": "Exceptions raised inside the multi-threaded state uploader thread pool are rethrown to the calling main thread.",
+      "failure_prevented": "Prevents background upload exceptions from being swallowed and causing incomplete checkpoints to silently succeed.",
+      "related_jira": "-",
+      "evidence_quote": "Test that the exception arose in the thread pool will rethrow to the main thread.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateUploaderTest#testUploadedSstCanBeCleanedUp",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["checkpoint-cleanup", "sst-upload", "resource-leak"],
+      "portability": "recommended",
+      "invariant_tested": "Uploaded SST files registered with tmpResourcesRegistry can be cleaned up when an upload failure or abort occurs.",
+      "failure_prevented": "Prevents orphaned SST files from leaking in remote checkpoint storage after failed or aborted incremental uploads.",
+      "related_jira": "-",
+      "evidence_quote": "CloseableRegistry tmpResourcesRegistry = new CloseableRegistry();",
+      "confidence": "medium"
+    },
+    {
+      "test_id": "RocksDBStateUploaderTest#testMultiThreadUploadCorrectly",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["checkpoint-upload", "multi-thread", "incremental-checkpoint"],
+      "portability": "recommended",
+      "invariant_tested": "RocksDBStateUploader uploads multiple SST files across multiple threads to checkpoint storage and returns complete handles.",
+      "failure_prevented": "Prevents missing, truncated, or mismatched state handles during parallel SST file uploads.",
+      "related_jira": "-",
+      "evidence_quote": "Test that upload files with multi-thread correctly.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBWriteBatchWrapperTest#testAsyncCancellation",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["cancellation", "write-batch", "closeable-registry"],
+      "portability": "recommended",
+      "invariant_tested": "Closing the associated CloseableRegistry from another thread interrupts and aborts an in-progress RocksDBWriteBatchWrapper write sequence.",
+      "failure_prevented": "Prevents long-running batched state writes or restores from hanging and ignoring task cancellation.",
+      "related_jira": "-",
+      "evidence_quote": "final int cancellationCheckInterval = 1;",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBWriteBatchWrapperTest#basicTest",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["write-batch", "put-get", "flush"],
+      "portability": "engine_specific",
+      "invariant_tested": "All key-value entries written via RocksDBWriteBatchWrapper are persisted to the target RocksDB column family and readable after flush().",
+      "failure_prevented": "Prevents silent data loss or dropped buffered entries in RocksDBWriteBatchWrapper batch writes.",
+      "related_jira": "-",
+      "evidence_quote": "writeBatchWrapper.put(handle, item.f0, item.f1);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBWriteBatchWrapperTest#testWriteBatchWrapperFlushAfterMemorySizeExceed",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["write-batch", "memory-limit", "auto-flush"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDBWriteBatchWrapper automatically flushes and resets its batch size when buffered WriteBatch bytes exceed the configured byte limit.",
+      "failure_prevented": "Prevents unbounded native WriteBatch memory growth when large entries exceed the memory threshold before hitting the entry count limit.",
+      "related_jira": "-",
+      "evidence_quote": "flushes after the memory consumed exceeds the",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBWriteBatchWrapperTest#testWriteBatchWrapperFlushAfterCountExceed",
+      "primary_cluster": "performance_and_config",
+      "labels": ["write-batch", "batch-count", "auto-flush"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDBWriteBatchWrapper automatically flushes and resets its batch when the number of buffered KV entries reaches the configured count threshold.",
+      "failure_prevented": "Prevents batch count configuration from being ignored and delaying WriteBatch flushes.",
+      "related_jira": "-",
+      "evidence_quote": "flushes after the kv count exceeds the",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBWriteBatchWrapperTest#testDefaultWriteOptionsHaveDisabledWAL",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["native-handle", "write-options", "disable-wal"],
+      "portability": "engine_specific",
+      "invariant_tested": "When no WriteOptions are passed, RocksDBWriteBatchWrapper creates default WriteOptions with WAL disabled and disposes its native handle on close.",
+      "failure_prevented": "Prevents native C++ WriteOptions handle leaks and unintended RocksDB WAL writes under default batch settings.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(options.disableWAL()).isTrue();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBWriteBatchWrapperTest#testNotClosingPassedInWriteOption",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["native-handle", "write-options", "resource-ownership"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDBWriteBatchWrapper honors caller-supplied WriteOptions and leaves their native handle open when the wrapper is closed.",
+      "failure_prevented": "Prevents premature disposal or use-after-free of caller-owned RocksDB WriteOptions native handles.",
+      "related_jira": "-",
+      "evidence_quote": "respects passed in {@link WriteOptions} and does",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDbMultiClassLoaderTest#testTwoSeparateClassLoaders",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["classloader-isolation", "jni-loading", "lifecycle"],
+      "portability": "engine_specific",
+      "invariant_tested": "EmbeddedRocksDBStateBackend and RocksDB can be loaded and instantiated across multiple distinct child-first user-code classloaders in one JVM.",
+      "failure_prevented": "Prevents UnsatisfiedLinkError or static native library loading collisions across isolated Flink user-code classloaders.",
+      "related_jira": "-",
+      "evidence_quote": "FlinkUserCodeClassLoaders.childFirst(",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksIncrementalCheckpointRescalingTest#testScalingUp",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["rescale", "scale-up", "incremental-checkpoint"],
+      "portability": "must_have",
+      "invariant_tested": "Incremental keyed state snapshotted at parallelism 1 can be repartitioned and accurately restored across parallelism 2 subtasks under both restore modes.",
+      "failure_prevented": "Prevents state loss, key-group misrouting, or restore failures when scaling operator parallelism up.",
+      "related_jira": "-",
+      "evidence_quote": "AbstractStreamOperatorTestHarness.repartitionOperatorState(",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksIncrementalCheckpointRescalingTest#testScalingDown",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["rescale", "scale-down", "incremental-checkpoint"],
+      "portability": "must_have",
+      "invariant_tested": "Incremental keyed state from multiple subtasks at parallelism 3 can be clipped/merged and accurately restored when scaling down parallelism.",
+      "failure_prevented": "Prevents state corruption, missing key-groups, or SST clipping failures when scaling operator parallelism down.",
+      "related_jira": "-",
+      "evidence_quote": "// task's key-group [0, 3], this should trigger the condition to use clip",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksKeyGroupsRocksSingleStateIteratorTest#testEmptyMergeIterator",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["merge-iterator", "key-group", "edge-case"],
+      "portability": "engine_specific",
+      "invariant_tested": "A RocksStatesPerKeyGroupMergeIterator initialized with empty iterator and handle lists reports isValid() as false.",
+      "failure_prevented": "Prevents invalid cursor dereference or exceptions when iterating over empty state partitions.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(emptyIterator.isValid()).isFalse();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksKeyGroupsRocksSingleStateIteratorTest#testMergeIteratorByte",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["merge-iterator", "key-group-prefix", "boundary"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksStatesPerKeyGroupMergeIterator correctly merges and orders entries using 1-byte key-group prefixes up to Byte.MAX_VALUE.",
+      "failure_prevented": "Prevents key-group ordering or prefix-decoding errors when maxParallelism fits within a 1-byte prefix.",
+      "related_jira": "-",
+      "evidence_quote": "testMergeIterator(Byte.MAX_VALUE);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksKeyGroupsRocksSingleStateIteratorTest#testMergeIteratorShort",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["merge-iterator", "key-group-prefix", "boundary"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksStatesPerKeyGroupMergeIterator correctly merges and orders entries using 2-byte key-group prefixes up to Short.MAX_VALUE.",
+      "failure_prevented": "Prevents key-group ordering or prefix-decoding errors when maxParallelism requires a 2-byte prefix.",
+      "related_jira": "-",
+      "evidence_quote": "testMergeIterator(Short.MAX_VALUE);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "DistributeStateHandlerHelperTest#testAutoCompactionIsDisabled",
+      "primary_cluster": "performance_and_config",
+      "labels": ["auto-compaction", "sst-files", "rocksdb-config"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDB instances configured by DistributeStateHandlerHelperTest disable auto-compaction so repeated flushes preserve distinct SST files.",
+      "failure_prevented": "Prevents unexpected background RocksDB compactions from merging SST files during restore-helper verification and export operations.",
+      "related_jira": "-",
+      "evidence_quote": "db.flush(new FlushOptions().setWaitForFlush(true), testCfHandler);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksIncrementalSnapshotStrategyTest#testCheckpointIsIncremental",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["incremental-checkpoint", "savepoint", "shared-state"],
+      "portability": "recommended",
+      "invariant_tested": "Completing a savepoint does not break incremental checkpoint state tracking, so the next checkpoint remains incremental with stateSize > checkpointedSize.",
+      "failure_prevented": "Prevents savepoint completions from invalidating shared incremental checkpoint baselines and forcing full-state re-uploads.",
+      "related_jira": "-",
+      "evidence_quote": "Verify the next checkpoint is still incremental after a savepoint completed.",
+      "confidence": "high"
+    }
+  ]
+}

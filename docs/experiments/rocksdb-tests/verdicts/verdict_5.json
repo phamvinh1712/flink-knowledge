@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "test_id": "RocksDBSharedResourcesFactoryTest#testFixedPerTm",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["shared-memory", "tm-memory", "factory-selection"],
+      "portability": "engine_specific",
+      "invariant_tested": "When managed memory is disabled and a fixed per-TM memory size is configured, the shared resources factory selects the TM_SHARED_UNMANAGED strategy with MemoryShareScope.TM.",
+      "failure_prevented": "Prevents selecting the wrong memory sharing strategy or misinterpreting per-TaskManager unmanaged memory configuration for RocksDB.",
+      "related_jira": "-",
+      "evidence_quote": "singletonMap(FIX_PER_TM_MEMORY_SIZE, TM_SIZE),",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBSharedResourcesFactoryTest#testTmSharedMemorySize",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["shared-memory", "write-buffer-manager", "tm-memory"],
+      "portability": "engine_specific",
+      "invariant_tested": "TM_SHARED_UNMANAGED allocates the configured FIX_PER_TM_MEMORY_SIZE and computes write buffer manager capacity from WRITE_BUFFER_RATIO while ignoring the slot managed memory fraction.",
+      "failure_prevented": "Prevents unmanaged TM-shared RocksDB memory from being zeroed out by a zero managed memory fraction or miscalculating write buffer capacity.",
+      "related_jira": "-",
+      "evidence_quote": "0, // managed memory fraction must be ignored",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testDefaultsInSync",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config-defaults", "incremental-checkpoints"],
+      "portability": "recommended",
+      "invariant_tested": "The default incremental checkpoints flag on a newly constructed EmbeddedRocksDBStateBackend matches CheckpointingOptions.INCREMENTAL_CHECKPOINTS.defaultValue().",
+      "failure_prevented": "Prevents silent divergence between programmatic state backend defaults and documented CheckpointingOptions configuration defaults.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(backend.isIncrementalCheckpointsEnabled()).isEqualTo(defaultIncremental);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testDefaultDbLogDir",
+      "primary_cluster": "performance_and_config",
+      "labels": ["logging", "db-log-dir", "config-defaults"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDBResourceContainer sets dbLogDir to the Flink log.file parent directory by default, and clears dbLogDir when the instance path reaches or exceeds 255 characters.",
+      "failure_prevented": "Prevents RocksDB native log creation failures or path-length overflows when instance directories exceed path limits.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(container.getDbOptions().dbLogDir()).isEqualTo(logFile.getParent());",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testSetDbPath",
+      "primary_cluster": "performance_and_config",
+      "labels": ["local-storage-paths", "db-path", "config"],
+      "portability": "recommended",
+      "invariant_tested": "Configured local DB storage paths (single, multiple, or reset to null) are preserved accurately and used as the parent for the keyed backend's instanceBasePath.",
+      "failure_prevented": "Prevents the state backend from ignoring user-configured local storage directories or failing to clear configured storage paths.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(rocksDbBackend.getDbStoragePaths()).containsExactly(testDir1, testDir2);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testConfigureTimerService",
+      "primary_cluster": "performance_and_config",
+      "labels": ["timer-service", "priority-queue", "config"],
+      "portability": "engine_specific",
+      "invariant_tested": "The RocksDB timer service factory option key, enum values, ROCKSDB default, and configuration switching to HEAP map to the expected PriorityQueueSetFactory.",
+      "failure_prevented": "Prevents breaking renames of timer-service configuration keys/values or failures when configuring timer storage.",
+      "related_jira": "-",
+      "evidence_quote": ".isEqualTo(\"state.backend.rocksdb.timer-service.factory\");",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testConfigureRocksDBPriorityQueueFactoryCacheSize",
+      "primary_cluster": "performance_and_config",
+      "labels": ["timer-service", "cache-size", "priority-queue"],
+      "portability": "engine_specific",
+      "invariant_tested": "Configuring ROCKSDB_TIMER_SERVICE_FACTORY_CACHE_SIZE propagates the exact cache size into the created RocksDBPriorityQueueSetFactory.",
+      "failure_prevented": "Prevents RocksDB priority queue cache size configuration from being ignored or falling back to a hardcoded default.",
+      "related_jira": "-",
+      "evidence_quote": "conf.set(RocksDBOptions.ROCKSDB_TIMER_SERVICE_FACTORY_CACHE_SIZE, cacheSize);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testConfigureTimerServiceLoadingFromApplication",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config-precedence", "timer-service", "programmatic-override"],
+      "portability": "recommended",
+      "invariant_tested": "Programmatic PriorityQueueStateType set on the state backend instance overrides the cluster config value passed to configure().",
+      "failure_prevented": "Prevents cluster config.yaml settings from silently overwriting explicit job-level programmatic state backend configuration.",
+      "related_jira": "-",
+      "evidence_quote": "Validates that user custom configuration from code should override the config.yaml.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testConfigureRocksDBCompressionPerLevel",
+      "primary_cluster": "performance_and_config",
+      "labels": ["compression", "column-family-options", "rocksdb-options"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDBConfigurableOptions.COMPRESSION_PER_LEVEL is parsed and applied in order to ColumnFamilyOptions.compressionPerLevel().",
+      "failure_prevented": "Prevents per-level RocksDB compression settings from being dropped or misordered when constructing ColumnFamilyOptions.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(columnFamilyOptions.compressionPerLevel()).containsExactly(compressionTypes);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testStoragePathWithFilePrefix",
+      "primary_cluster": "performance_and_config",
+      "labels": ["local-storage-paths", "uri-scheme", "file-prefix"],
+      "portability": "recommended",
+      "invariant_tested": "Local DB storage paths specified with a file: URI prefix resolve properly to the target local filesystem directory.",
+      "failure_prevented": "Prevents initialization failures or invalid path handling when users configure local storage paths with file:// URIs.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(dbStoragePath).startsWith(\"file:\");",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testWithDefaultFsSchemeNoStoragePath",
+      "primary_cluster": "performance_and_config",
+      "labels": ["local-storage-paths", "default-fs-scheme", "filesystem"],
+      "portability": "recommended",
+      "invariant_tested": "When no DB storage path is configured and the default filesystem scheme is non-local (s3://), local DB paths still resolve to local temp storage.",
+      "failure_prevented": "Prevents local state backend initialization from failing or attempting to create local DB directories on a remote default filesystem.",
+      "related_jira": "-",
+      "evidence_quote": "config.set(CoreOptions.DEFAULT_FILESYSTEM_SCHEME, \"s3://mydomain.com:8020/flink\");",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testWithDefaultFsSchemeAbsoluteStoragePath",
+      "primary_cluster": "performance_and_config",
+      "labels": ["local-storage-paths", "default-fs-scheme", "absolute-path"],
+      "portability": "recommended",
+      "invariant_tested": "An absolute local DB storage path without a URI scheme resolves locally even when CoreOptions.DEFAULT_FILESYSTEM_SCHEME is set to s3://.",
+      "failure_prevented": "Prevents un-schemed absolute local storage paths from being misinterpreted as remote paths under a non-local default filesystem scheme.",
+      "related_jira": "-",
+      "evidence_quote": "final String dbStoragePath = folder.getAbsolutePath();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testCleanRelocatedDbLogs",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["log-cleanup", "relocated-logs", "lifecycle"],
+      "portability": "engine_specific",
+      "invariant_tested": "Relocated RocksDB native log files configured via log.file are properly cleaned up during backend disposal (tail assertions truncated in snippet).",
+      "failure_prevented": "Prevents accumulation of orphaned relocated RocksDB native log files on TaskManager disks across job restarts or disposals.",
+      "related_jira": "-",
+      "evidence_quote": "assumeThat(instanceRocksDBPath.getAbsolutePath().length())",
+      "confidence": "medium"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testUseTempDirectories",
+      "primary_cluster": "performance_and_config",
+      "labels": ["temp-directories", "local-storage-paths", "environment-fallback"],
+      "portability": "recommended",
+      "invariant_tested": "When no explicit DB storage paths are set, the state backend uses the temporary directories provided by the Flink Environment.",
+      "failure_prevented": "Prevents state backend startup failures or writing state files outside TaskManager temp directories when dbStoragePaths is unset.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(rocksDbBackend.getDbStoragePaths()).isNull();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testFailWhenNoLocalStorageDir",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["local-storage-paths", "initialization", "fault-tolerance"],
+      "portability": "recommended",
+      "invariant_tested": "createKeyedStateBackend fails fast with an exception when all configured local storage directories are non-writable.",
+      "failure_prevented": "Prevents silent fallback or corrupted state initialization when no configured local storage directory is writable.",
+      "related_jira": "-",
+      "evidence_quote": "assumeThat(targetDir.setWritable(false, false))",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testContinueOnSomeDbDirectoriesMissing",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["local-storage-paths", "initialization", "fault-tolerance"],
+      "portability": "recommended",
+      "invariant_tested": "createKeyedStateBackend succeeds as long as at least one configured local storage directory remains writable even if another is non-writable.",
+      "failure_prevented": "Prevents a single failed or read-only local disk volume from crashing task initialization when healthy storage directories remain available.",
+      "related_jira": "-",
+      "evidence_quote": "assumeThat(targetDir1.setWritable(false, false))",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testPredefinedOptions",
+      "primary_cluster": "performance_and_config",
+      "labels": ["predefined-options", "config", "programmatic-override"],
+      "portability": "engine_specific",
+      "invariant_tested": "EmbeddedRocksDBStateBackend defaults to PredefinedOptions.DEFAULT, honors RocksDBOptions.PREDEFINED_OPTIONS from config, and allows programmatic overrides.",
+      "failure_prevented": "Prevents predefined RocksDB tuning profiles from failing to load from configuration or ignoring programmatic overrides.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(rocksDbBackend.getPredefinedOptions()).isEqualTo(PredefinedOptions.DEFAULT);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testConfigurableOptionsFromConfig",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config-validation", "rocksdb-options", "illegal-arguments"],
+      "portability": "engine_specific",
+      "invariant_tested": "Invalid values for RocksDBConfigurableOptions keys are rejected with illegal argument validation errors.",
+      "failure_prevented": "Prevents invalid or out-of-range RocksDB tuning options from causing obscure native JNI failures or misconfigured production jobs.",
+      "related_jira": "-",
+      "evidence_quote": "verifyIllegalArgument(RocksDBConfigurableOptions.MAX_BACKGROUND_THREADS, \"-1\");",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testOptionsFactory",
+      "primary_cluster": "performance_and_config",
+      "labels": ["options-factory", "rocksdb-options", "programmatic-override"],
+      "portability": "engine_specific",
+      "invariant_tested": "A custom RocksDBOptionsFactory can be instantiated and configured via Configuration, applied to DBOptions, and overridden programmatically via setRocksDBOptions.",
+      "failure_prevented": "Prevents custom RocksDBOptionsFactory implementations from failing to load via config or ignoring factory-specific parameters.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(dbOptions.maxBackgroundJobs()).isEqualTo(4);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBStateBackendConfigTest#testPredefinedAndConfigurableOptions",
+      "primary_cluster": "performance_and_config",
+      "labels": ["predefined-options", "config-precedence", "compaction-style"],
+      "portability": "engine_specific",
+      "invariant_tested": "Explicit RocksDBConfigurableOptions settings override conflicting defaults from PredefinedOptions when constructing ColumnFamilyOptions.",
+      "failure_prevented": "Prevents predefined RocksDB option profiles from overwriting explicit per-option user configurations such as compactionStyle.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(columnFamilyOptions.compactionStyle()).isEqualTo(CompactionStyle.UNIVERSAL);",
+      "confidence": "high"
+    }
+  ]
+}

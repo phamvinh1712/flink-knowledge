@@ -2,6 +2,7 @@ pub mod commits_store;
 #[cfg(feature = "vectors")]
 pub mod lance_store;
 pub mod tantivy_store;
+pub mod tests_store;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -18,6 +19,7 @@ pub use crate::index::commits_store::{ClassifiedCommit, CommitSearchFilter, Comm
 #[cfg(feature = "vectors")]
 use crate::index::lance_store::LanceStore;
 use crate::index::tantivy_store::TantivyStore;
+pub use crate::index::tests_store::{ClassifiedTest, TestSearchFilter, TestsStore};
 use crate::parser::{Chunk, ParsedDocument, chunk_document, load_documents};
 
 const RRF_K: f32 = 60.0;
@@ -72,6 +74,7 @@ pub struct IndexStats {
     pub documents: usize,
     pub chunks: usize,
     pub commits_indexed: usize,
+    pub tests_indexed: usize,
     pub lancedb_commits_enabled: bool,
     pub vectors_indexed: bool,
     pub tantivy_dir: String,
@@ -178,6 +181,7 @@ pub struct KnowledgeIndex {
     docs_dir: PathBuf,
     tantivy: RwLock<TantivyStore>,
     commits: RwLock<CommitsStore>,
+    tests: RwLock<TestsStore>,
     #[cfg(feature = "vectors")]
     lance: Option<RwLock<LanceStore>>,
     #[cfg(feature = "vectors")]
@@ -192,6 +196,7 @@ impl KnowledgeIndex {
     ) -> Result<Self> {
         let tantivy_store = TantivyStore::open_or_create(index_dir.join("tantivy"))?;
         let commits_store = CommitsStore::open_or_create(docs_dir.clone(), &index_dir).await?;
+        let tests_store = TestsStore::open_or_create(docs_dir.clone(), &index_dir).await?;
 
         #[cfg(feature = "vectors")]
         {
@@ -206,6 +211,7 @@ impl KnowledgeIndex {
                 docs_dir,
                 tantivy: RwLock::new(tantivy_store),
                 commits: RwLock::new(commits_store),
+                tests: RwLock::new(tests_store),
                 lance,
                 embedder,
             })
@@ -218,6 +224,7 @@ impl KnowledgeIndex {
                 docs_dir,
                 tantivy: RwLock::new(tantivy_store),
                 commits: RwLock::new(commits_store),
+                tests: RwLock::new(tests_store),
             })
         }
     }
@@ -240,6 +247,7 @@ impl KnowledgeIndex {
     pub async fn ensure_indexed(&self) -> Result<Option<IndexStats>> {
         let tantivy_ready = self.tantivy.read().await.is_ready();
         let commits_ready = self.commits.read().await.is_ready().await;
+        let tests_ready = self.tests.read().await.is_ready().await;
         #[cfg(feature = "vectors")]
         let lance_ready = match &self.lance {
             Some(l) => l.read().await.is_ready().await,
@@ -248,7 +256,7 @@ impl KnowledgeIndex {
         #[cfg(not(feature = "vectors"))]
         let lance_ready = true;
 
-        if !tantivy_ready || !commits_ready || !lance_ready {
+        if !tantivy_ready || !commits_ready || !tests_ready || !lance_ready {
             let stats = self.reindex().await?;
             return Ok(Some(stats));
         }
@@ -277,6 +285,10 @@ impl KnowledgeIndex {
             let commits_guard = self.commits.write().await;
             let count = commits_guard.rebuild().await?;
             (count, commits_guard.lancedb_enabled())
+        };
+        let tests_indexed = {
+            let tests_guard = self.tests.write().await;
+            tests_guard.rebuild().await?
         };
 
         #[cfg(feature = "vectors")]
@@ -309,6 +321,7 @@ impl KnowledgeIndex {
             documents: docs.len(),
             chunks: chunks.len(),
             commits_indexed,
+            tests_indexed,
             lancedb_commits_enabled,
             vectors_indexed,
             tantivy_dir,
@@ -321,6 +334,10 @@ impl KnowledgeIndex {
         filter: &CommitSearchFilter,
     ) -> Result<Vec<ClassifiedCommit>> {
         self.commits.read().await.search(filter).await
+    }
+
+    pub async fn search_tests(&self, filter: &TestSearchFilter) -> Result<Vec<ClassifiedTest>> {
+        self.tests.read().await.search(filter).await
     }
 
     pub async fn search(
@@ -523,6 +540,36 @@ Bounded out-of-orderness watermarks pause fast sources when skew exceeds the dri
             .await?;
         assert_eq!(by_text.len(), 1);
         assert_eq!(by_text[0].sha, "fb5fd483f91");
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn tests_store_index_and_query_end_to_end() -> Result<()> {
+        let tmp = TempDir::new()?;
+        let docs_dir = tmp.path().join("docs");
+        std::fs::create_dir_all(docs_dir.join("experiments/rocksdb-tests"))?;
+        std::fs::write(
+            docs_dir.join("experiments/rocksdb-tests/classified_tests.jsonl"),
+            r#"{"test_id":"RocksDBRecoveryTest#testClaimRestore","repo":"apache/flink","module":"flink-statebackend-rocksdb","test_file":"RocksDBRecoveryTest.java","test_class":"RocksDBRecoveryTest","method_name":"testClaimRestore","line_start":10,"line_end":40,"primary_cluster":"data_loss_and_checkpoint_durability","labels":["claim","savepoint"],"portability":"must_have","invariant_tested":"Restoring from native savepoint in CLAIM mode keeps subsequent checkpoints restorable","failure_prevented":"Unrestorable checkpoint due to broken relative SST paths","related_jira":"FLINK-39964","evidence_quote":"RecoveryClaimMode.CLAIM","confidence":"high"}
+{"test_id":"RocksDBStateBackendConfigTest#testOptions","repo":"apache/flink","module":"flink-statebackend-rocksdb","test_file":"RocksDBStateBackendConfigTest.java","test_class":"RocksDBStateBackendConfigTest","method_name":"testOptions","line_start":50,"line_end":70,"primary_cluster":"performance_and_config","labels":["options"],"portability":"engine_specific","invariant_tested":"Verifies RocksDB DBOptions parsing","failure_prevented":"Bad config value","related_jira":"-","evidence_quote":"setMaxBackgroundJobs","confidence":"high"}
+"#,
+        )?;
+
+        let index = KnowledgeIndex::open(docs_dir, tmp.path().join(".index"), None).await?;
+        let stats = index.reindex().await?;
+        assert_eq!(stats.tests_indexed, 2);
+
+        let must_have = index
+            .search_tests(&TestSearchFilter {
+                repo: Some("apache/flink".to_string()),
+                module: Some("flink-statebackend-rocksdb".to_string()),
+                cluster: Some("data_loss_and_checkpoint_durability".to_string()),
+                portability: Some("must_have".to_string()),
+                ..Default::default()
+            })
+            .await?;
+        assert_eq!(must_have.len(), 1);
+        assert_eq!(must_have[0].test_id, "RocksDBRecoveryTest#testClaimRestore");
         Ok(())
     }
 

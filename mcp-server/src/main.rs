@@ -23,7 +23,7 @@ use tracing_subscriber::EnvFilter;
 use crate::embedder::Embedder;
 #[cfg(feature = "vectors")]
 use crate::embedder::FastEmbedder;
-use crate::index::{CommitSearchFilter, KnowledgeIndex, SearchFilter, SearchMode};
+use crate::index::{CommitSearchFilter, KnowledgeIndex, SearchFilter, SearchMode, TestSearchFilter};
 use crate::mcp::FlinkKnowledgeServer;
 
 #[derive(Parser, Debug)]
@@ -125,6 +125,33 @@ enum Command {
         jira: Option<String>,
         /// Maximum number of results
         #[arg(long, default_value_t = 20)]
+        limit: usize,
+    },
+    /// Query LLM-classified repo-miner test blueprints stored in LanceDB
+    SearchTests {
+        /// Optional substring query
+        #[arg(long)]
+        query: Option<String>,
+        /// Filter by repository (e.g. apache/flink)
+        #[arg(long)]
+        repo: Option<String>,
+        /// Filter by module (e.g. flink-statebackend-rocksdb)
+        #[arg(long)]
+        module: Option<String>,
+        /// Filter by primary_cluster
+        #[arg(long)]
+        cluster: Option<String>,
+        /// Filter by portability (must_have, recommended, engine_specific)
+        #[arg(long)]
+        portability: Option<String>,
+        /// Filter by exact test_class
+        #[arg(long)]
+        test_class: Option<String>,
+        /// Filter by JIRA substring
+        #[arg(long)]
+        jira: Option<String>,
+        /// Maximum number of results
+        #[arg(long, default_value_t = 25)]
         limit: usize,
     },
     /// Start the MCP server (stdio by default, or Streamable HTTP with --http)
@@ -278,6 +305,30 @@ async fn main() -> Result<()> {
                 limit,
             };
             let rows = index.search_commits(&filter).await?;
+            println!("{}", serde_json::to_string_pretty(&rows)?);
+        }
+        Command::SearchTests {
+            query,
+            repo,
+            module,
+            cluster,
+            portability,
+            test_class,
+            jira,
+            limit,
+        } => {
+            index.ensure_indexed().await?;
+            let filter = TestSearchFilter {
+                query,
+                repo,
+                module,
+                cluster,
+                portability,
+                test_class,
+                jira,
+                limit,
+            };
+            let rows = index.search_tests(&filter).await?;
             println!("{}", serde_json::to_string_pretty(&rows)?);
         }
         Command::Serve {

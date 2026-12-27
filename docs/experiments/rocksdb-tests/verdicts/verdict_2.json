@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "test_id": "RocksDBClaimSavepointThenCheckpointRestoreTest#testFirstCheckpointSurvivesMetadataRoundTrip",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["savepoint-claim", "checkpoint-durability", "metadata-roundtrip"],
+      "portability": "must_have",
+      "invariant_tested": "State and shared SST artifacts from a native savepoint restored in claim mode survive a subsequent incremental checkpoint and metadata round-trip without data loss.",
+      "failure_prevented": "Data loss or missing state file errors when restoring from a checkpoint taken after restoring a claimed native savepoint.",
+      "related_jira": "-",
+      "evidence_quote": "// A normal incremental checkpoint forces RocksDB to flush memtables into SST files.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBIncrementalCheckpointUtilsTest#testClipDBWithKeyGroupRange",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["key-group-range", "rescale", "db-clipping"],
+      "portability": "recommended",
+      "invariant_tested": "Clipping a restored database to a target key-group range retains only keys within the target range across 1-byte and 2-byte key-group prefix sizes.",
+      "failure_prevented": "Retaining out-of-range key-groups or corrupting key-group boundaries during rescaling across 1-byte and 2-byte key-group prefixes.",
+      "related_jira": "-",
+      "evidence_quote": "testClipDBWithKeyGroupRangeHelper(new KeyGroupRange(0, 1), new KeyGroupRange(0, 2), 1);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBIncrementalCheckpointUtilsTest#testChooseTheBestStateHandleForInitial",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["rescale", "state-handle-selection", "overlap-fraction"],
+      "portability": "recommended",
+      "invariant_tested": "Initial state handle selection during incremental restore picks the KeyedStateHandle whose key-group range best satisfies the overlap fraction threshold.",
+      "failure_prevented": "Suboptimal initial state handle selection during rescaling, causing unnecessary state transfers or missed local state reuse.",
+      "related_jira": "-",
+      "evidence_quote": "RocksDBIncrementalCheckpointUtils.chooseTheBestStateHandleForInitial(",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBInitITCase#testResetInitFlag",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["native-init", "lifecycle", "jni"],
+      "portability": "engine_specific",
+      "invariant_tested": "Resetting the RocksDB native library loaded flag completes cleanly without throwing an exception.",
+      "failure_prevented": "Failure to reset the RocksDB native code loader initialization state across restarts or test lifecycles.",
+      "related_jira": "-",
+      "evidence_quote": "EmbeddedRocksDBStateBackend.resetRocksDBLoadedFlag();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBInitITCase#testTempLibFolderDeletedOnFail",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["native-init", "cleanup", "lifecycle"],
+      "portability": "engine_specific",
+      "invariant_tested": "Temporary native library extraction directories are completely deleted when RocksDB native library loading fails.",
+      "failure_prevented": "Temporary directory and disk space leaks when native RocksDB library initialization throws an IOException.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(tempFolder).isEmptyDirectory();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBMapStateTest#testEmptyMapDoesNotScanDeletedEntriesOfNextKey",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["map-state", "tombstones", "key-isolation"],
+      "portability": "must_have",
+      "invariant_tested": "Calling entries(), isEmpty(), or clear() on an empty MapState does not scan into or disturb deleted/neighboring entries of the next key.",
+      "failure_prevented": "Cross-key state corruption or phantom entries when empty MapState operations encounter tombstones from adjacent keys.",
+      "related_jira": "-",
+      "evidence_quote": "createNeighborTombstones();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBMapStateTest#testIteratorCacheReloadDoesNotScanDeletedEntriesOfNextKey",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["map-state", "iterator", "key-isolation"],
+      "portability": "must_have",
+      "invariant_tested": "Iterating (and optionally removing entries via iterator.remove()) across MapState yields exact entries without scanning neighbor tombstones or altering neighbor keys.",
+      "failure_prevented": "Iterator bounds overrun reading deleted entries of adjacent keys or corrupting neighboring key state during MapState iteration.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(state.isEmpty()).isEqualTo(removeEntries);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBMapStateTest#testClearDoesNotScanDeletedEntriesOfNextKey",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["map-state", "clear", "key-isolation"],
+      "portability": "must_have",
+      "invariant_tested": "Clearing a populated MapState leaves the map empty while preserving neighboring keys even when neighbor tombstones are present.",
+      "failure_prevented": "MapState.clear() overrunning key boundaries into neighboring keys' tombstones or data.",
+      "related_jira": "-",
+      "evidence_quote": "state.clear();\n\n        assertThat(state.isEmpty()).isTrue();\n        assertNeighborPreserved();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBMapStateTest#testIteratorCacheReloadDoesNotAdvanceAfterExhaustedSeek",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["map-state", "iterator-cache", "concurrent-remove"],
+      "portability": "recommended",
+      "invariant_tested": "When cached entries and subsequent entries are removed via MapState.remove() mid-iteration, the iterator refill seek stops cleanly and reports exhausted.",
+      "failure_prevented": "Iterator advancing past an exhausted seek or returning stale/invalid entries after mid-iteration MapState.remove() calls.",
+      "related_jira": "-",
+      "evidence_quote": "// MapState.remove() leaves the cached entry's 'deleted' flag false.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBMapStateTest#testIteratorCacheReloadAfterEntriesWereRemoved",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["map-state", "iterator-cache", "prefix-bound"],
+      "portability": "recommended",
+      "invariant_tested": "Resuming an iterator after removing remaining entries (with or without the last returned entry) exhausts at the prefix bound without touching neighbor keys.",
+      "failure_prevented": "Iterator cache reload crossing the key prefix bound into neighboring keys or failing validity checks after tail removals.",
+      "related_jira": "-",
+      "evidence_quote": "// Removing the last returned entry exhausts the resumed seek at the prefix bound.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBMemoryControllerUtilsTest#testCreateSharedResourcesWithExpectedCapacity",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["shared-memory", "write-buffer-manager", "block-cache"],
+      "portability": "engine_specific",
+      "invariant_tested": "Allocating RocksDB shared resources sets block cache and write buffer manager capacities matching calculated fractions of total memory.",
+      "failure_prevented": "Misallocated RocksDB block cache or write buffer manager memory causing off-heap OOM or underutilized managed memory.",
+      "related_jira": "-",
+      "evidence_quote": "RocksDBMemoryControllerUtils.allocateRocksDBSharedResources(",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBMemoryControllerUtilsTest#testCalculateRocksDBDefaultArenaBlockSize",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["arena-block-size", "write-buffer", "memory-alignment"],
+      "portability": "engine_specific",
+      "invariant_tested": "Default RocksDB arena block size is computed as one-eighth of the write buffer size aligned to 4 KB boundaries.",
+      "failure_prevented": "Misaligned or improperly sized RocksDB memtable arena blocks causing memory waste or RocksDB allocation errors.",
+      "related_jira": "-",
+      "evidence_quote": "RocksDBMemoryControllerUtils.calculateRocksDBDefaultArenaBlockSize(",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBMemoryControllerUtilsTest#testCalculateRocksDBMutableLimit",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["mutable-limit", "write-buffer", "memtable"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDB mutable memtable limit is calculated as seven-eighths of the configured write buffer size.",
+      "failure_prevented": "Incorrect mutable memtable limit calculation causing premature memtable flushes or write buffer overruns.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(RocksDBMemoryControllerUtils.calculateRocksDBMutableLimit(bufferSize))",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBMemoryControllerUtilsTest#testValidateArenaBlockSize",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["arena-block-size", "validation", "write-buffer"],
+      "portability": "engine_specific",
+      "invariant_tested": "Arena block size validation returns false when write buffer capacity is smaller than arena block size and true when larger.",
+      "failure_prevented": "Allowing an invalid RocksDB arena block size larger than available write buffer capacity.",
+      "related_jira": "-",
+      "evidence_quote": "RocksDBMemoryControllerUtils.validateArenaBlockSize(",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBNativeMetricMonitorTest#testMetricMonitorLifecycle",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["metrics", "lifecycle", "native-resources"],
+      "portability": "engine_specific",
+      "invariant_tested": "Registered RocksDB native property and statistics metrics stop accessing RocksDB once the metric monitor and DB are closed.",
+      "failure_prevented": "JVM segfault or native use-after-free when metric gauges poll RocksDB after monitor or DB shutdown.",
+      "related_jira": "-",
+      "evidence_quote": "// This allows us to verify that metrics do not try to access\n        // RocksDB after the monitor was closed.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBNativeMetricMonitorTest#testReturnsUnsigned",
+      "primary_cluster": "performance_and_config",
+      "labels": ["metrics", "unsigned-int", "jni"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDB native property metric views interpret negative signed Java longs returned from JNI as positive unsigned 64-bit values.",
+      "failure_prevented": "Reporting negative overflowed gauge values in Flink metrics when RocksDB unsigned 64-bit counters exceed Long.MAX_VALUE.",
+      "related_jira": "-",
+      "evidence_quote": "\"Failed to interpret RocksDB result as an unsigned long\"",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBNativeMetricMonitorTest#testClosedGaugesDontRead",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["metrics", "close-safety", "lifecycle"],
+      "portability": "engine_specific",
+      "invariant_tested": "Closed RocksDB native property and statistics metric views return zero on update and do not query RocksDB.",
+      "failure_prevented": "Native memory access violations when an individual closed RocksDB metric view is updated after close.",
+      "related_jira": "-",
+      "evidence_quote": "\"Closed gauge still queried RocksDB\"",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBNativeMetricOptionsTest#testNativeMetricsConfigurable",
+      "primary_cluster": "performance_and_config",
+      "labels": ["metrics-config", "configuration", "native-metrics"],
+      "portability": "engine_specific",
+      "invariant_tested": "Every RocksDBProperty enum value can be enabled via Flink Configuration and parsed into RocksDBNativeMetricOptions.",
+      "failure_prevented": "Missing or mismatched configuration keys preventing users from enabling specific RocksDB native metrics.",
+      "related_jira": "-",
+      "evidence_quote": "RocksDBNativeMetricOptions options = RocksDBNativeMetricOptions.fromConfig(config);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBOperationsUtilsTest#testPathExceptionOnWindows",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["windows", "path-limit", "db-open"],
+      "portability": "engine_specific",
+      "invariant_tested": "Opening a RocksDB database on Windows with a long directory path either succeeds or throws an IOException citing the Windows path length limit.",
+      "failure_prevented": "Unclear native failures when opening RocksDB on Windows with paths exceeding the directory path length limit.",
+      "related_jira": "-",
+      "evidence_quote": "\"longer than the directory path length limit for Windows\"",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBOperationsUtilsTest#testSanityCheckArenaBlockSize",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["arena-block-size", "write-buffer", "sanity-check"],
+      "portability": "engine_specific",
+      "invariant_tested": "Sanity check for RocksDB arena block size passes for default (0) and sizes at or below the write buffer capacity boundary.",
+      "failure_prevented": "Rejecting valid default arena block sizes or accepting invalid sizes incompatible with write buffer capacity.",
+      "related_jira": "-",
+      "evidence_quote": "RocksDBOperationUtils.sanityCheckArenaBlockSize(",
+      "confidence": "high"
+    }
+  ]
+}

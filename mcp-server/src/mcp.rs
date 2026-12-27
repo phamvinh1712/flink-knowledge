@@ -10,7 +10,7 @@ use rmcp::{ErrorData, ServerHandler, tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::index::{CommitSearchFilter, KnowledgeIndex, SearchFilter, SearchMode};
+use crate::index::{CommitSearchFilter, KnowledgeIndex, SearchFilter, SearchMode, TestSearchFilter};
 use crate::parser::resolve_doc_path;
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -50,6 +50,26 @@ pub struct SearchCommitsArgs {
     #[schemars(description = "Optional exact JIRA ID filter (e.g. 'FLINK-39923')")]
     pub jira: Option<String>,
     #[schemars(description = "Maximum commits to return (default 20, max 200)")]
+    pub limit: Option<usize>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SearchTestsArgs {
+    #[schemars(description = "Optional substring query across test_id, invariant_tested, failure_prevented, evidence_quote, labels")]
+    pub query: Option<String>,
+    #[schemars(description = "Optional repository filter (e.g. 'apache/flink')")]
+    pub repo: Option<String>,
+    #[schemars(description = "Optional module filter (e.g. 'flink-statebackend-rocksdb')")]
+    pub module: Option<String>,
+    #[schemars(description = "Optional primary_cluster filter: data_loss_and_checkpoint_durability, state_correctness_and_semantics, rescale_and_recovery, concurrency_cancellation_and_lifecycle, memory_and_resource_management, performance_and_config")]
+    pub cluster: Option<String>,
+    #[schemars(description = "Optional portability filter: must_have, recommended, engine_specific")]
+    pub portability: Option<String>,
+    #[schemars(description = "Optional exact test class filter (e.g. 'RocksDBRecoveryTest')")]
+    pub test_class: Option<String>,
+    #[schemars(description = "Optional JIRA ID substring filter (e.g. 'FLINK-38574')")]
+    pub jira: Option<String>,
+    #[schemars(description = "Maximum tests to return (default 25, max 300)")]
     pub limit: Option<usize>,
 }
 
@@ -177,6 +197,30 @@ impl FlinkKnowledgeServer {
         let rows = self
             .index
             .search_commits(&filter)
+            .await
+            .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
+        serde_json::to_string_pretty(&rows)
+            .map_err(|e| ErrorData::internal_error(e.to_string(), None))
+    }
+
+    #[tool(description = "Query LLM-classified StateBackend test blueprints stored in LanceDB by cluster, portability (must_have/recommended/engine_specific), repo, module, class, or text.")]
+    async fn search_tests(
+        &self,
+        Parameters(args): Parameters<SearchTestsArgs>,
+    ) -> Result<String, ErrorData> {
+        let filter = TestSearchFilter {
+            query: args.query,
+            repo: args.repo,
+            module: args.module,
+            cluster: args.cluster,
+            portability: args.portability,
+            test_class: args.test_class,
+            jira: args.jira,
+            limit: args.limit.unwrap_or(25),
+        };
+        let rows = self
+            .index
+            .search_tests(&filter)
             .await
             .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
         serde_json::to_string_pretty(&rows)

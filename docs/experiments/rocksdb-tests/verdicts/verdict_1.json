@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "test_id": "EmbeddedRocksDBStateBackendTest#testCorrectMergeOperatorSet",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["merge-operator", "column-family", "rocksdb-options"],
+      "portability": "engine_specific",
+      "invariant_tested": "Creating internal states sets RocksDBKeyedStateBackend.MERGE_OPERATOR_NAME on the ColumnFamilyOptions once per created state column family.",
+      "failure_prevented": "RocksDB merge operations (such as ListState append) failing or corrupting state due to a missing or misconfigured merge operator.",
+      "related_jira": "-",
+      "evidence_quote": "setMergeOperatorName(RocksDBKeyedStateBackend.MERGE_OPERATOR_NAME)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "EmbeddedRocksDBStateBackendTest#testReleasingSnapshotAfterBackendClosed",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["lifecycle", "resource-cleanup", "snapshot-cancel"],
+      "portability": "must_have",
+      "invariant_tested": "Cancelling a snapshot and disposing the keyed state backend closes the DB, every created native RocksObject exactly once, and the state uploader.",
+      "failure_prevented": "Native memory leaks, double-close crashes, or leaked uploader threads when a backend is disposed after snapshot cancellation.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(keyedStateBackend.isDisposed()).isTrue();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "EmbeddedRocksDBStateBackendTest#testDismissingSnapshot",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["snapshot-cancel", "resource-cleanup", "lifecycle"],
+      "portability": "must_have",
+      "invariant_tested": "Calling cancel(true) on a newly created snapshot future releases all snapshot native objects and closes the state uploader upon disposal.",
+      "failure_prevented": "Leaked snapshot handles or native DB snapshot resources when a checkpoint is aborted before execution.",
+      "related_jira": "-",
+      "evidence_quote": "verifyRocksObjectsReleased();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "EmbeddedRocksDBStateBackendTest#testDismissingSnapshotNotRunnable",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["snapshot-cancel", "async-snapshot", "resource-cleanup"],
+      "portability": "must_have",
+      "invariant_tested": "A snapshot cancelled before its async thread runs fails on get() without producing a result and still releases all underlying snapshot objects.",
+      "failure_prevented": "A pre-cancelled checkpoint still executing materialization or returning a valid handle instead of aborting cleanly.",
+      "related_jira": "-",
+      "evidence_quote": "assertThatThrownBy(snapshot::get);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "EmbeddedRocksDBStateBackendTest#testCompletingSnapshot",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["async-snapshot", "checkpoint-durability", "concurrent-writes"],
+      "portability": "must_have",
+      "invariant_tested": "Completing an asynchronous snapshot concurrently with ongoing state updates produces a non-null KeyedStateHandle with positive size and expected key-group range while closing all output streams and releasing snapshot resources.",
+      "failure_prevented": "Empty, corrupted, or unclosed checkpoint handles when state mutations occur concurrently with async snapshot materialization.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(keyedStateHandle.getStateSize()).isGreaterThan(0);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "EmbeddedRocksDBStateBackendTest#testCancelRunningSnapshot",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["snapshot-cancel", "async-snapshot", "stream-close"],
+      "portability": "must_have",
+      "invariant_tested": "Cancelling an in-progress async snapshot while concurrent state updates run closes all checkpoint output streams, causes snapshot.get() to throw, and releases all snapshot resources.",
+      "failure_prevented": "Dangling open checkpoint output streams, hung checkpoint threads, or leaked native snapshot handles on mid-flight checkpoint cancellation.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(stream.isClosed()).isTrue();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "EmbeddedRocksDBStateBackendTest#testDisposeDeletesAllDirectories",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["disk-cleanup", "dispose", "local-storage"],
+      "portability": "recommended",
+      "invariant_tested": "Closing and disposing the keyed state backend deletes all RocksDB instance subdirectories and files under dbPath, leaving only the root directory.",
+      "failure_prevented": "Local disk exhaustion on TaskManagers caused by orphaned state backend directories across job restarts or task cancellations.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(allFilesInDbDir).hasSize(1);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "EmbeddedRocksDBStateBackendTest#testSharedIncrementalStateDeRegistration",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["incremental-checkpoint", "shared-state-registry", "state-handles"],
+      "portability": "recommended",
+      "invariant_tested": "Across consecutive incremental checkpoints, shared state handles are properly registered and old unreferenced handles are deregistered in SharedStateRegistry.",
+      "failure_prevented": "Premature deletion of still-needed shared checkpoint files or unbounded storage leaks from failing to deregister obsolete incremental state.",
+      "related_jira": "-",
+      "evidence_quote": "SharedStateRegistry sharedStateRegistry = spy(new SharedStateRegistryImpl());",
+      "confidence": "medium"
+    },
+    {
+      "test_id": "EmbeddedRocksDBStateBackendTest#testMapStateClear",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["map-state", "error-handling", "clear"],
+      "portability": "recommended",
+      "invariant_tested": "When iterating the underlying DB during MapState.clear() throws a storage exception, the backend propagates it as a FlinkRuntimeException rather than swallowing it.",
+      "failure_prevented": "Silent state corruption or stale entries remaining after a failed MapState.clear() call.",
+      "related_jira": "-",
+      "evidence_quote": "assertThatThrownBy(state::clear).isInstanceOf(FlinkRuntimeException.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "EmbeddedRocksDBStateBackendTest#testConfigureTernaryBooleanConfigs",
+      "primary_cluster": "performance_and_config",
+      "labels": ["configuration", "ternary-boolean", "restore-options"],
+      "portability": "engine_specific",
+      "invariant_tested": "EmbeddedRocksDBStateBackend.configure() properly resolves and applies TernaryBoolean restore and rescaling options against base and override configurations.",
+      "failure_prevented": "User-configured RocksDB restore/rescaling flags (ingest-db, async-compact, delete-files-in-range) being silently ignored or overridden during backend configuration.",
+      "related_jira": "-",
+      "evidence_quote": "testConfig.set(USE_INGEST_DB_RESTORE_MODE, !USE_INGEST_DB_RESTORE_MODE.defaultValue());",
+      "confidence": "high"
+    },
+    {
+      "test_id": "EmbeddedRocksDBStateBackendTest#testSmallFilesCompaction",
+      "primary_cluster": "performance_and_config",
+      "labels": ["compaction", "sst-files", "incremental-checkpoint"],
+      "portability": "engine_specific",
+      "invariant_tested": "Repeatedly flushing memtables via snapshots across non-overlapping key groups triggers RocksDB compaction so that most small SST files are merged.",
+      "failure_prevented": "Unbounded accumulation of tiny SST files degrading read latency, increasing file handle usage, and bloating incremental checkpoint metadata.",
+      "related_jira": "-",
+      "evidence_quote": "Test that most of the non-overlapping small SST files are eventually merged.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "HeapTimersSnapshottingTest#testNotSerializingTimersInRawStateForSavepoints",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["heap-timers", "savepoint", "raw-keyed-state"],
+      "portability": "recommended",
+      "invariant_tested": "With PriorityQueueStateType.HEAP enabled, taking a canonical savepoint does not serialize timers into raw keyed state.",
+      "failure_prevented": "Canonical savepoints containing backend-specific raw keyed state for heap timers, which would break savepoint portability and restore compatibility.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(state.getRawKeyedState()).isEmpty();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "HeapTimersSnapshottingTest#testSerializingTimersInRawStateForCheckpoints",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["heap-timers", "checkpoint", "raw-keyed-state"],
+      "portability": "recommended",
+      "invariant_tested": "With PriorityQueueStateType.HEAP enabled, taking a checkpoint serializes heap-backed timers into raw keyed state.",
+      "failure_prevented": "Silent loss of registered processing/event-time timers upon checkpoint recovery when heap timer storage is used.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(state.getRawKeyedState()).isNotEmpty();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "KeyGroupPartitionedPriorityQueueWithRocksDBStoreTest#testQueueInitializationDoesNotScanTombstonesOutsideKeyGroupRange",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["priority-queue", "tombstones", "key-group-range"],
+      "portability": "engine_specific",
+      "invariant_tested": "Initializing a KeyGroupPartitionedPriorityQueue respects the assigned KeyGroupRange upper bound and does not scan tombstones left in subsequent key groups.",
+      "failure_prevented": "Excessive RocksDB tombstone scanning or TooManyInternalKeys read failures after rescaling leaves deleted keys in adjacent key groups.",
+      "related_jira": "-",
+      "evidence_quote": "// Deleted entries of the key group right after the range, as left behind by rescaling.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "KeyGroupPartitionedPriorityQueueWithRocksDBStoreTest#testCacheRefillKeepsBoundsOfKeyGroup",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["priority-queue", "cache-refill", "key-group-bounds"],
+      "portability": "engine_specific",
+      "invariant_tested": "Refilling a RocksDBCachingPriorityQueueSet stays strictly within its key group bounds and stops before scanning tombstones in the next key group.",
+      "failure_prevented": "Priority queue cache refill reading past key-group boundaries into adjacent key-group tombstones and failing or returning out-of-range elements.",
+      "related_jira": "-",
+      "evidence_quote": "rocksDBExtension.getReadOptions().setMaxSkippableInternalKeys(8);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBAsyncSnapshotTest#testFullyAsyncSnapshot",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["async-snapshot", "non-blocking", "checkpoint"],
+      "portability": "must_have",
+      "invariant_tested": "Async snapshot handle materialization executes asynchronously off the task main thread so checkpoint alignment and operator processing do not block.",
+      "failure_prevented": "Synchronous snapshot I/O blocking the stream task thread, stalling record processing and causing checkpoint timeouts.",
+      "related_jira": "-",
+      "evidence_quote": "This ensures that asynchronous state handles are actually materialized asynchronously.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBAsyncSnapshotTest#testCancelFullyAsyncCheckpoints",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["async-snapshot", "checkpoint-cancel", "non-blocking"],
+      "portability": "must_have",
+      "invariant_tested": "Cancelling an in-flight asynchronous checkpoint on a stream task completes cleanly without deadlocking or blocking task execution.",
+      "failure_prevented": "Task thread or checkpoint thread deadlocks when an asynchronous checkpoint is cancelled or superseded.",
+      "related_jira": "-",
+      "evidence_quote": "canceling of asynchronous snapshots works as expected and does not",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBAsyncSnapshotTest#testCleanupOfSnapshotsInFailureCase",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["snapshot-failure", "cleanup", "checkpoint-durability"],
+      "portability": "must_have",
+      "invariant_tested": "When an I/O failure occurs during snapshot materialization, any created snapshot files and state artifacts are cleaned up.",
+      "failure_prevented": "Orphaned partial checkpoint files accumulating on distributed/local storage after failed snapshot attempts.",
+      "related_jira": "-",
+      "evidence_quote": "Test that the snapshot files are cleaned up in case of a failure during the snapshot",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBAsyncSnapshotTest#testConsistentSnapshotSerializationFlagsAndMasks",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["serialization-format", "bit-masks", "key-group-mark"],
+      "portability": "engine_specific",
+      "invariant_tested": "Snapshot key-group end markers and metadata bit-flag set/clear/check operations are consistent and preserve the underlying key bytes.",
+      "failure_prevented": "Corrupted snapshot binary streams or misparsed key/metadata boundaries during state restore.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(END_OF_KEY_GROUP_MARK).isEqualTo(0xFFFF);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBAutoCompactionIngestRestoreTest#testAutoCompactionEnabledWithIngestDBRestore",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["ingest-db-restore", "auto-compaction", "rescale"],
+      "portability": "engine_specific",
+      "invariant_tested": "Restoring a rescaled multi-handle state using ingest-DB restore mode leaves RocksDB auto-compaction enabled after initialization.",
+      "failure_prevented": "Auto-compaction remaining permanently disabled after rescaling via ingest-DB restore, causing unbounded SST growth and read amplification.",
+      "related_jira": "-",
+      "evidence_quote": "// Restore with ingest DB mode and verify auto-compaction",
+      "confidence": "high"
+    }
+  ]
+}

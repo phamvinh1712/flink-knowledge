@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "test_id": "RocksDBRecoveryTest#testScaleIn_3_2",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["rescale", "scale-in", "recovery"],
+      "portability": "must_have",
+      "invariant_tested": "Keyed state is preserved accurately when scaling in a job from parallelism 3 to 2.",
+      "failure_prevented": "State loss or key-group corruption during operator scale-in recovery.",
+      "related_jira": "-",
+      "evidence_quote": "testRescale(3, 2, 50_000, 10);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBResourceContainerTest#testFreeDBOptionsAfterClose",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["resource-cleanup", "native-memory", "rocksdb-options"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDBResourceContainer.close() releases the native JNI handle of an allocated DBOptions instance.",
+      "failure_prevented": "Native C++ memory leaks caused by unclosed RocksDB DBOptions handles after backend shutdown.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(dbOptions.isOwningHandle()).isFalse();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBResourceContainerTest#testFreeMultipleDBOptionsAfterClose",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["resource-cleanup", "native-memory", "rocksdb-options"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDBResourceContainer.close() tracks and frees native handles for all DBOptions instances created during its lifetime.",
+      "failure_prevented": "Native memory leaks when multiple DBOptions instances are allocated per container and not individually closed.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(dbOption.isOwningHandle()).isFalse();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBResourceContainerTest#testSharedResourcesAfterClose",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["shared-memory", "resource-cleanup", "rocksdb-cache"],
+      "portability": "engine_specific",
+      "invariant_tested": "Closing a RocksDBResourceContainer initialized with OpaqueMemoryResource releases the underlying Cache and WriteBufferManager handles.",
+      "failure_prevented": "Native off-heap memory leaks when shared RocksDB block cache and write buffer manager resources are not disposed on container close.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(rocksDBSharedResources.getCache().isOwningHandle()).isFalse();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBResourceContainerTest#testGetDbOptionsWithSharedResources",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["shared-memory", "write-buffer-manager", "rocksdb-options"],
+      "portability": "engine_specific",
+      "invariant_tested": "Every DBOptions returned by RocksDBResourceContainer.getDbOptions() reuses the single shared WriteBufferManager from OpaqueMemoryResource.",
+      "failure_prevented": "Unbounded write buffer memory usage caused by creating separate WriteBufferManager instances instead of sharing the managed resource.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(writeBufferManagers).hasSize(1);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBResourceContainerTest#testGetColumnFamilyOptionsWithSharedResources",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["shared-memory", "block-cache", "rocksdb-options"],
+      "portability": "engine_specific",
+      "invariant_tested": "Every ColumnFamilyOptions returned by RocksDBResourceContainer.getColumnOptions() reuses the single shared Cache from OpaqueMemoryResource.",
+      "failure_prevented": "Block cache memory over-allocation caused by instantiating per-column-family caches instead of sharing the managed cache.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(caches).hasSize(1);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBResourceContainerTest#testFreeColumnOptionsAfterClose",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["resource-cleanup", "native-memory", "column-family-options"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDBResourceContainer.close() frees the native JNI handle of a created ColumnFamilyOptions instance.",
+      "failure_prevented": "Native memory leaks from unreleased ColumnFamilyOptions objects after state backend closure.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(columnFamilyOptions.isOwningHandle()).isFalse();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBResourceContainerTest#testFreeMultipleColumnOptionsAfterClose",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["resource-cleanup", "native-memory", "column-family-options"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDBResourceContainer.close() tracks and frees native handles for all ColumnFamilyOptions instances created during its lifetime.",
+      "failure_prevented": "Native memory leaks when multiple state descriptors create multiple ColumnFamilyOptions that are not individually closed.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(columnFamilyOption.isOwningHandle()).isFalse();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBResourceContainerTest#testFreeMultipleColumnOptionsWithPredefinedOptions",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["resource-cleanup", "predefined-options", "native-memory"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDBResourceContainer.close() properly releases all ColumnFamilyOptions native handles across every PredefinedOptions preset.",
+      "failure_prevented": "Native memory leaks triggered by specific PredefinedOptions presets allocating extra native resources.",
+      "related_jira": "-",
+      "evidence_quote": "for (PredefinedOptions predefinedOptions : PredefinedOptions.values())",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBResourceContainerTest#testFreeSharedResourcesAfterClose",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["shared-memory", "resource-cleanup", "opaque-memory"],
+      "portability": "engine_specific",
+      "invariant_tested": "Closing RocksDBResourceContainer invokes the OpaqueMemoryResource disposer to free the underlying LRUCache and WriteBufferManager handles.",
+      "failure_prevented": "Native memory leaks when RocksDBSharedResources wrapped in OpaqueMemoryResource are not disposed on container shutdown.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(cache.isOwningHandle()).isFalse();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBResourceContainerTest#testFreeWriteReadOptionsAfterClose",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["resource-cleanup", "native-memory", "read-write-options"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDBResourceContainer.close() releases the native JNI handles of both WriteOptions and ReadOptions.",
+      "failure_prevented": "Native memory leaks from unclosed RocksDB WriteOptions and ReadOptions instances on task shutdown.",
+      "related_jira": "-",
+      "evidence_quote": "WriteOptions writeOptions = container.getWriteOptions();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBResourceContainerTest#testGetColumnFamilyOptionsWithPartitionedIndex",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["partitioned-index", "bloom-filter", "rocksdb-options"],
+      "portability": "engine_specific",
+      "invariant_tested": "RocksDBResourceContainer applies partitioned index/filter settings from RocksDBSharedResources alongside a custom BlockBasedTableConfig.",
+      "failure_prevented": "Misconfiguration or loss of partitioned index/filter settings when a user-provided RocksDBOptionsFactory customizes BlockBasedTableConfig.",
+      "related_jira": "-",
+      "evidence_quote": "new RocksDBSharedResources(cache, wbm, 1024L, true);",
+      "confidence": "medium"
+    },
+    {
+      "test_id": "RocksDBRocksStateKeysAndNamespacesIteratorTest#testIterator",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["key-namespace-iterator", "serialization", "key-group-prefix"],
+      "portability": "must_have",
+      "invariant_tested": "Key-and-namespace iteration accurately decodes all keys and namespaces for fixed-length and variable-length serializers across 1-byte and 2-byte key-group prefixes.",
+      "failure_prevented": "Incorrect key/namespace boundary decoding or missing entries during state iteration when keys have variable length or multi-byte key-group prefixes.",
+      "related_jira": "-",
+      "evidence_quote": "// test for keyGroupPrefixBytes == 2 && ambiguousKeyPossible == true",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBRocksStateKeysIteratorTest#testIterator",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["key-iterator", "serialization", "key-group-prefix"],
+      "portability": "must_have",
+      "invariant_tested": "Key iteration accurately returns all keys for fixed-length and variable-length serializers across 1-byte (128) and 2-byte (256) key-group prefixes.",
+      "failure_prevented": "Corrupted key deserialization or missed keys during state key iteration under ambiguous variable-length encodings or 2-byte key-group prefixes.",
+      "related_jira": "-",
+      "evidence_quote": "testIteratorHelper(StringSerializer.INSTANCE, 256, String::valueOf);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBSharedResourcesFactoryTest#testDefaults",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["memory-allocation", "managed-memory", "defaults"],
+      "portability": "recommended",
+      "invariant_tested": "By default with no overrides, memory allocation selects slot-scoped managed memory (SLOT_SHARED_MANAGED) sized to MANAGED_MEMORY_SIZE.",
+      "failure_prevented": "Unexpected fallback to unmanaged or fixed memory allocation when no explicit memory configuration overrides are set.",
+      "related_jira": "-",
+      "evidence_quote": "SLOT_SHARED_MANAGED);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBSharedResourcesFactoryTest#testDisableManaged",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["memory-allocation", "managed-memory", "config"],
+      "portability": "recommended",
+      "invariant_tested": "Disabling USE_MANAGED_MEMORY selects no shared managed memory (MemorySize.ZERO and managed flag false).",
+      "failure_prevented": "Allocating or reserving managed memory despite USE_MANAGED_MEMORY being explicitly disabled.",
+      "related_jira": "-",
+      "evidence_quote": "singletonMap(USE_MANAGED_MEMORY, false),",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBSharedResourcesFactoryTest#testEnableManaged",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["memory-allocation", "managed-memory", "config-precedence"],
+      "portability": "recommended",
+      "invariant_tested": "Explicitly enabling USE_MANAGED_MEMORY selects slot-scoped managed memory and ignores FIX_PER_TM_MEMORY_SIZE.",
+      "failure_prevented": "TaskManager-level fixed memory settings erroneously overriding explicit USE_MANAGED_MEMORY=true configuration.",
+      "related_jira": "-",
+      "evidence_quote": "singletonMap(FIX_PER_TM_MEMORY_SIZE, TM_SIZE), // ignore",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBSharedResourcesFactoryTest#testEnableManagedByDefault",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["memory-allocation", "managed-memory", "config-precedence"],
+      "portability": "recommended",
+      "invariant_tested": "With USE_MANAGED_MEMORY unset (enabled by default), slot-scoped managed memory takes precedence over FIX_PER_TM_MEMORY_SIZE.",
+      "failure_prevented": "Per-TM fixed memory configuration silently disabling default managed memory allocation.",
+      "related_jira": "-",
+      "evidence_quote": "singletonMap(FIX_PER_TM_MEMORY_SIZE, TM_SIZE), // ignore",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBSharedResourcesFactoryTest#testPrioritizeFixedPerSlotOverTm",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["memory-allocation", "unmanaged-memory", "config-precedence"],
+      "portability": "recommended",
+      "invariant_tested": "FIX_PER_SLOT_MEMORY_SIZE takes precedence over FIX_PER_TM_MEMORY_SIZE, selecting SLOT_SHARED_UNMANAGED sized to PER_SLOT.",
+      "failure_prevented": "TaskManager-wide fixed memory configuration overriding more specific per-slot memory limits.",
+      "related_jira": "-",
+      "evidence_quote": "singletonMap(FIX_PER_SLOT_MEMORY_SIZE, PER_SLOT),",
+      "confidence": "high"
+    },
+    {
+      "test_id": "RocksDBSharedResourcesFactoryTest#testPrioritizeFixedPerSlotOverManaged",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["memory-allocation", "unmanaged-memory", "config-precedence"],
+      "portability": "recommended",
+      "invariant_tested": "Explicit FIX_PER_SLOT_MEMORY_SIZE overrides both USE_MANAGED_MEMORY=true and FIX_PER_TM_MEMORY_SIZE, selecting SLOT_SHARED_UNMANAGED.",
+      "failure_prevented": "Ignoring explicit per-slot fixed memory overrides when USE_MANAGED_MEMORY is set to true.",
+      "related_jira": "-",
+      "evidence_quote": "map(entry(FIX_PER_SLOT_MEMORY_SIZE, perSlot), entry(USE_MANAGED_MEMORY, true)),",
+      "confidence": "high"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+[package]
+name = "repo-miner"
+version = "0.3.0"
+edition = "2021"
+description = "Reproducible 100%-accounting pure-Rust commit and test-case census miner + LLM cluster aggregator."
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[[bin]]
+name = "repo-miner"
+path = "src/main.rs"
