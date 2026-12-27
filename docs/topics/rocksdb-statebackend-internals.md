@@ -123,35 +123,34 @@ By default, `clipDBWithKeyGroupRange()` **deletes zero SST files** because **bot
 
 Because Flink downloads every intersecting old subtask handle in **full** before clipping—and leaves 100% of SSTs on disk under default flags—naive `S_total / P_new` sizing under-provisions disk by **2.4×–3.2×** on non-multiple rescales.
 
-#### Exact Formulas (for $M \gg P$, uniform or max-subtask state $S_{\max} = \alpha \cdot S_{\text{total}} / P_{\text{old}}$)
-1. **Cluster-wide old handles downloaded (`KeyGroupRangeAssignment.java:105-106`):**
-   $$H_{\text{total}} = P_{\text{old}} + P_{\text{new}} - \gcd(P_{\text{old}}, P_{\text{new}}), \qquad D_{\text{cluster,download}} = H_{\text{total}} \cdot \frac{S_{\text{total}}}{P_{\text{old}}}$$
-2. **Worst-case intersecting handles per single new subtask ($k_{\max}$):**
-   - Exact scale-out multiple ($P_{\text{new}} \bmod P_{\text{old}} = 0$): $k_{\max} = 1$
-   - Non-multiple scale-out ($P_{\text{new}} > P_{\text{old}}$): $k_{\max} = 2$
-   - Scale-in ($P_{\text{new}} < P_{\text{old}}$): $k_{\max} = \lceil P_{\text{old}} / P_{\text{new}} \rceil + 1$ (non-divisor) or $P_{\text{old}} / P_{\text{new}}$ (exact divisor)
-3. **Worst-case TaskManager disk budget (`s` slots/TM, owned live state $S_{\text{live}} = \alpha \cdot S_{\text{total}} / P_{\text{new}}$):**
-   - Immediate post-rescale disk (default flags): $D_{\text{default}} = k_{\max} \cdot S_{\max}$
-   - Peak during compaction or back-to-back key-by-key fallback: $D_{\text{peak}} = D_{\text{default}} + S_{\text{live}}$
-   - Recommended safe TM volume (+25% margin; add `+0.5×–1.0× S_live` if `state.backend.local-recovery: true`):
-     $$D_{\text{TM,safe}} = s \cdot (D_{\text{default}} + S_{\text{live}}) \cdot 1.25$$
+#### Universal Closed-Form Theorem (Any $P_{\text{old}}$, $P_{\text{new}}$, Any Slots $s$)
 
-#### Worked Example: `500 GB` State (`P = 5`, `100 GB`/subtask, `maxParallelism = 128`, `1` slot/TM)
+Given pre-rescale total RocksDB state $S_{\text{total}}$, hottest single old subtask's total RocksDB size across all stateful operators in one slot $S_{\max}$ (or $\alpha \cdot S_{\text{total}} / P_{\text{old}}$), `taskmanager.numberOfTaskSlots` $= s$, $s' = \min(s, P_{\text{new}})$, and local recovery flag $L \in \{0, 1\}$:
 
-| Target `P` | Subtasks Straddling 2 Handles | Cluster Download (`H_total × 100 GB`) | Naive `500/P` | Worst Subtask (Default) | Worst Subtask Peak (Compaction / Fallback) | Safe Volume (+25%) |
-|---:|---:|---:|---:|---:|---:|---:|
-| **`6`** | `4 / 6` | **`1,000 GB`** (`2.0×`) | `83 GB` | **`200 GB`** (`2.4×` naive) | **`283 GB`** | **`355 GB`** |
-| **`7`** | `4 / 7` | **`1,100 GB`** (`2.2×`) | `71 GB` | **`200 GB`** (`2.8×` naive) | **`271 GB`** | **`340 GB`** |
-| **`8`** | `4 / 8` | **`1,200 GB`** (`2.4×`) | `63 GB` | **`200 GB`** (`3.2×` naive) | **`263 GB`** | **`330 GB`** |
-| **`10`** *(exact multiple)* | **`0 / 10`** | **`1,000 GB`** (`2.0×`) | `50 GB` | **`100 GB`** *(half!)* | **`150 GB`** | **`190 GB`** |
+1. **Compute exact key-group geometry (`KeyGroupRangeAssignment.java:105-106`, for $M \gg P$):**
+   $$g = \gcd(P_{\text{old}}, P_{\text{new}}), \qquad q = \left\lfloor \frac{P_{\text{old}}}{P_{\text{new}}} \right\rfloor, \qquad r = P_{\text{old}} \bmod P_{\text{new}}$$
+   - **Cluster-wide handles downloaded:** $H_{\text{total}} = P_{\text{old}} + P_{\text{new}} - g$, so $D_{\text{cluster,default}} = H_{\text{total}} \cdot \frac{S_{\text{total}}}{P_{\text{old}}}$.
+   - **Worst-case handles per single subtask ($k_{\max}$):** $q$ if $r = 0$; $q + 1$ if $0 < r \le g$; $q + 2$ if $r > g$ (with exactly $r - g$ subtasks hitting $q + 2$, and the rest hitting $q + 1$).
+   - **Exact worst-case handles on ONE TaskManager (`s` slots/TM):**
+     $$H_{\text{TM,max}}(s) = \begin{cases} s' \cdot q & \text{if } r = 0 \\ s' \cdot (q + 1) & \text{if } 0 < r \le g \\ s' \cdot (q + 1) + \min(s',\; r - g) & \text{if } r > g \end{cases}$$
 
-#### Multi-Slot TaskManager Pairing (`taskmanager.numberOfTaskSlots: 2`)
+2. **Target live state & safe per-TaskManager volume (+25% OS/FS margin):**
+   $$S_{\text{live}} = S_{\max} \cdot \frac{P_{\text{old}}}{P_{\text{new}}}, \qquad D_{\text{TM,default}}(s) = H_{\text{TM,max}}(s) \cdot S_{\max}$$
+   $$D_{\text{TM,safe}}(s) = \Big(H_{\text{TM,max}}(s) \cdot S_{\max} + s' \cdot (1 + L) \cdot S_{\text{live}}\Big) \cdot 1.25$$
 
-Fixing `slots/TM = 2` makes the worst-case TM upper bound predictable, **but Flink's scheduler does not prevent two straddling subtasks from landing on the same TaskManager** (for `P = 5 → 6`, `4` straddling subtasks across `3` TMs guarantees at least one TM gets `2` straddling subtasks by pigeonhole):
+#### Worked Example: `500 GB` State (`P = 5`, $S_{\max} = 100\text{ GB}$, `maxParallelism = 128`, `L = 0`)
 
-- **Non-multiple scale-out (`5 → 6, 7, 8`, $k_{\max} = 2$):** $D_{\text{TM,default}} = 4 \cdot S_{\max}$, $D_{\text{TM,safe}} = 2 \cdot (2 \cdot S_{\max} + S_{\text{live}}) \cdot 1.25$ → **`710 GB` (`P=6`)**, **`680 GB` (`P=7`)**, **`660 GB` (`P=8`)** per TM.
-- **Exact-multiple scale-out (`5 → 10`, $k_{\max} = 1$):** $D_{\text{TM,default}} = 2 \cdot S_{\max}$, $D_{\text{TM,safe}} = 2 \cdot (S_{\max} + S_{\text{live}}) \cdot 1.25$ → **`375 GB` / TM** (`5` TMs, 100% slot utilization, nearly half the disk).
-- **Operational inputs to lock down:** plug the **hottest subtask's `rocksdb.total-sst-files-size` summed across all stateful operators in the slot** as $S_{\max}$, enable `cluster.evenly-spread-out-slots: true`, and add up to `+2 × S_live` per TM if `state.backend.local-recovery: true`.
+| Target `P` | $g, q, r$ | Straddling Subtasks ($r - g$) | Cluster Download | Safe TM Volume (`s = 1`) | Safe TM Volume (`s = 2`) | Safe TM Volume (`s = 4`) |
+|---:|---|---:|---:|---:|---:|---:|
+| **`6`** | `1, 0, 5` | `4 / 6` | **`1,000 GB`** (`2.0×`) | `355 GB` | `710 GB` | `1,415 GB` |
+| **`7`** | `1, 0, 5` | `4 / 7` | **`1,100 GB`** (`2.2×`) | `340 GB` | `680 GB` | `1,355 GB` |
+| **`8`** | `1, 0, 5` | `4 / 8` | **`1,200 GB`** (`2.4×`) | `330 GB` | `660 GB` | `1,315 GB` |
+| **`10`** *(exact multiple)* | `5, 0, 5` | **`0 / 10`** | **`1,000 GB`** (`2.0×`) | **`190 GB`** | **`375 GB`** | **`750 GB`** |
+
+#### Multi-Slot Contention Rules (`s >= 2`)
+- **Boundary-subtask pairing:** Flink's scheduler does not prevent up to $\min(s', r - g)$ straddling subtasks from sharing one TaskManager; enable `cluster.evenly-spread-out-slots: true`.
+- **IOPS & compaction overlap (`s >= 3`):** Each slot runs its own RocksDB instance per keyed operator; with `incremental-restore-async-compact-after-rescale: true`, all `s` instances compact simultaneously on one SSD, making the full $+s' \cdot S_{\text{live}}$ spike overlap in real time.
+- **Per-slot memory split (`FLINK-19238`) & NIC saturation:** Default `SLOT_SHARED_MANAGED` divides TM managed memory by `s` (risking `arenaBlockSize > mutableLimit` tiny-SST storms if memory isn't scaled with `s`), and `checkpoint.transfer.thread.num` multiplies concurrent download streams by `s×` per TM.
 
 ---
 
