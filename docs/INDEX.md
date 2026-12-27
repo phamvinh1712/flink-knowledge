@@ -33,6 +33,7 @@ One-line map of all curated Apache Flink research notes. Read this file first be
 ## Experiments
 - `experiments/README.md` — Structure and checklist for reproducible Flink benchmarks and config experiments.
 - `experiments/forst-2.4-correctness-repros.md` — `[verified]` `[2.4, 2.5-SNAPSHOT]` Executable Maven/JUnit 5 reproducer suite (5/5 reproduced in 0.090s) proving ForSt cache corruption, async `object-reuse` silent data loss, and `giveUpOwnership()` split-brain.
+- `experiments/rocksdb-census/RECEIPT.md` — `[verified]` `[1.8–2.5]` 100%-accounting subtractive git census (`671 / 671` RocksDB commits via `tools/git-miner/`) and 36 post-`2024-04-01` unported RocksDB→ForSt gaps.
 
 ## Research Log
 - `log/2026-12-26.md` — Repo init, ForSt FLIP roadmap, `release-2.4.0` source audits (`A–D`), executive critique, and knowledge-base lint.
