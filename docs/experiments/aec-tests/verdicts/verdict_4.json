@@ -1,0 +1,68 @@
+{
+  "items": [
+    {
+      "test_id": "AsyncIntervalJoinOperatorTest#testContextCorrectRightTimestamp",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "async-interval-join",
+        "context-timestamp",
+        "event-time",
+        "async-operator"
+      ],
+      "portability": "recommended",
+      "invariant_tested": "ProcessJoinFunction.Context.getRightTimestamp() preserves the exact timestamp of the joined right-side record during async interval join execution.",
+      "failure_prevented": "Incorrect or stale right-record timestamp exposed in join callback context under async state access.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(ctx.getRightTimestamp()).isEqualTo(right.ts);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AsyncIntervalJoinOperatorTest#testFailsWithNoTimestampsLeft",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "async-interval-join",
+        "missing-timestamp",
+        "error-handling",
+        "event-time"
+      ],
+      "portability": "recommended",
+      "invariant_tested": "AsyncIntervalJoinOperator rejects a left-input StreamRecord that lacks an assigned timestamp by throwing FlinkException.",
+      "failure_prevented": "Silent corruption of event-time join buffers or NullPointerException/undefined watermark cleanup when processing timestamp-less left records.",
+      "related_jira": "-",
+      "evidence_quote": "// note that the StreamRecord has no timestamp in constructor\n            assertThatThrownBy(\n                            () ->\n                                    newTestHarness.processElement1(\n                                            new StreamRecord<>(new TestElem(0, \"lhs\"))))\n                    .isInstanceOf(FlinkException.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AsyncIntervalJoinOperatorTest#testDiscardsLateData",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "async-interval-join",
+        "late-data",
+        "watermark",
+        "async-operator"
+      ],
+      "portability": "recommended",
+      "invariant_tested": "Records arriving behind the current watermark are silently discarded without joining or emitting late records when no late-data output tags are configured.",
+      "failure_prevented": "Late records erroneously joining against buffered state after watermark advancement or leaking into downstream output.",
+      "related_jira": "-",
+      "evidence_quote": ".processElement1(1) // this element is late and should not be joined again",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AsyncIntervalJoinOperatorTest#testLateData",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "async-interval-join",
+        "late-data",
+        "side-output",
+        "watermark"
+      ],
+      "portability": "recommended",
+      "invariant_tested": "Late left and right records arriving behind the watermark are routed to their respective leftLateTag and rightLateTag side outputs without being joined.",
+      "failure_prevented": "Dropped or misrouted late records, or spurious joins of late elements, when side-output tags are configured on AsyncIntervalJoinOperator.",
+      "related_jira": "-",
+      "evidence_quote": ".expectLateRecords(leftLateTag, createStreamRecord(1, \"lhs\"))",
+      "confidence": "high"
+    }
+  ]
+}

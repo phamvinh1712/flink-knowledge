@@ -35,6 +35,10 @@
   - [ForStDB 100% Subtractive Git Census Receipt (170 Commits)](experiments/forst-commits/RECEIPT.md)
 - [ForStDB Test Blueprint (135 Tests / 12 Must-Have)](experiments/forst-tests/TEST_BLUEPRINT.md)
   - [ForStDB Test Extraction Receipt](experiments/forst-tests/TEST_RECEIPT.md)
+- [AEC Runtime Commit Census (97 Commits / 14 Bugs = 14.4%)](experiments/aec-commits/CLUSTER_REPORT.md)
+  - [AEC 100% Subtractive Git Census Receipt (112 Commits)](experiments/aec-commits/RECEIPT.md)
+- [AEC Runtime Test Blueprint (64 Tests / 29 Must-Have)](experiments/aec-tests/TEST_BLUEPRINT.md)
+  - [AEC Test Extraction Receipt](experiments/aec-tests/TEST_RECEIPT.md)
 
 # Part III — Checkpointing Fundamentals, Guides & Log
 

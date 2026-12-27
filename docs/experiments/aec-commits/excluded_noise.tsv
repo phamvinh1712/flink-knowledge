@@ -1,0 +1,3 @@
+hash	date	jira	bucket	touches_compare	file_count	subject
+e8019511a80	2025-02-16	FLINK-37376	excluded_noise	false	308	[FLINK-37376] Upgrade to flink-shaded 20.0
+0feefe9a40b	2024-12-06	FLINK-36822	excluded_noise	false	449	[FLINK-36822][build] Enable spotless for java 21

@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "test_id": "AbstractStateIteratorTest#testPartialLoading",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["async_iterator", "partial_loading", "map_state"],
+      "portability": "must_have",
+      "invariant_tested": "Async StateIterator.onNext partial loading yields every state element sequentially across paginated batches without skipping or duplicating items.",
+      "failure_prevented": "Missing, duplicated, or out-of-order entries when iterating large state collections via partial async loads.",
+      "related_jira": "-",
+      "evidence_quote": "((StateIterator<Integer>) iter)\n                                    .onNext(\n                                            (item) -> {\n                                                assertThat(item)\n                                                        .isEqualTo(processed.getAndIncrement());\n                                            })",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractStateIteratorTest#testPartialLoadingWithReturnValue",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["async_iterator", "partial_loading", "future_chaining"],
+      "portability": "must_have",
+      "invariant_tested": "StateIterator.onNext callbacks that return StateFuture compose and complete sequentially across partial-loading batches.",
+      "failure_prevented": "Lost future completions, broken callback chaining, or out-of-order item processing when iterator callbacks perform nested async operations.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(item)\n                                                        .isEqualTo(processed.getAndIncrement());\n                                                return StateFutureUtils.completedFuture(",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractStateIteratorTest#testPartialLoadingWithConversionToIterable",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["async_iterator", "partial_loading", "iterable_conversion"],
+      "portability": "recommended",
+      "invariant_tested": "Converting a partial-loading async StateIterator via StateFutureUtils.toIterable materializes all elements in sequential order.",
+      "failure_prevented": "Truncated or misordered results when callers consume a partial-loading async iterator through a standard Java Iterable.",
+      "related_jira": "-",
+      "evidence_quote": "StateFutureUtils.toIterable(aec.handleRequest(null, StateRequestType.MAP_ITER, null))",
+      "confidence": "high"
+    },
+    {
+      "test_id": "CallbackRunnerWrapperTest#testSingleSubmit",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["mailbox", "callback_runner", "task_notification"],
+      "portability": "engine_specific",
+      "invariant_tested": "CallbackRunnerWrapper.submit marks pending mail, triggers the notification callback, and clears isHasMail once the mailbox executes the runnable.",
+      "failure_prevented": "Missed mailbox wakeups or stuck pending-mail flags causing async callbacks to stall or re-notify spuriously.",
+      "related_jira": "-",
+      "evidence_quote": "runner.submit(DUMMY);\n        assertThat(runner.isHasMail()).isTrue();\n        assertThat(notified.get()).isTrue();\n        executor.runOne();\n        assertThat(runner.isHasMail()).isFalse();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ContextStateFutureImplTest#testThenApply",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["future_lifecycle", "ref_counting", "exception_handling"],
+      "portability": "engine_specific",
+      "invariant_tested": "ContextAsyncFutureImpl.thenApply balances RecordContext reference counts to zero regardless of completion-vs-registration order and routes callback exceptions to the exception handler.",
+      "failure_prevented": "RecordContext reference leaks, premature context release, or silently swallowed exceptions in thenApply callbacks.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(recordContext.getReferenceCount()).isEqualTo(1);\n        future.thenApply((v) -> 1L);\n        future.complete(null);\n        assertThat(runner.runThrough()).isTrue();\n        assertThat(recordContext.getReferenceCount()).isEqualTo(0);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ContextStateFutureImplTest#testThenAccept",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["future_lifecycle", "ref_counting", "exception_handling"],
+      "portability": "engine_specific",
+      "invariant_tested": "ContextAsyncFutureImpl.thenAccept releases RecordContext references to zero across both completion orders and forwards exceptions to the async exception handler.",
+      "failure_prevented": "RecordContext reference count leaks or unhandled exceptions in terminal thenAccept callbacks.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(recordContext.getReferenceCount()).isEqualTo(1);\n        future.thenAccept((v) -> {});\n        future.complete(null);\n        assertThat(runner.runThrough()).isTrue();\n        assertThat(recordContext.getReferenceCount()).isEqualTo(0);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ContextStateFutureImplTest#testThenCompose",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["future_lifecycle", "ref_counting", "future_chaining", "exception_handling"],
+      "portability": "engine_specific",
+      "invariant_tested": "ContextAsyncFutureImpl.thenCompose maintains balanced RecordContext reference counts regardless of completion order and propagates composition exceptions.",
+      "failure_prevented": "RecordContext reference leaks or lost exceptions during chained thenCompose async state transitions.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(recordContext.getReferenceCount()).isEqualTo(1);\n        future.thenCompose((v) -> StateFutureUtils.completedFuture(1L));\n        future.complete(null);\n        assertThat(runner.runThrough()).isTrue();\n        assertThat(recordContext.getReferenceCount()).isEqualTo(0);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ContextStateFutureImplTest#testThenCombine",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["future_lifecycle", "ref_counting", "future_combining"],
+      "portability": "engine_specific",
+      "invariant_tested": "ContextAsyncFutureImpl.thenCombine keeps RecordContext retained while either combined future is incomplete and drops reference count to zero once both finish.",
+      "failure_prevented": "Premature RecordContext release while a combined future is still pending or leaked references blocking key release.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(recordContext.getReferenceCount()).isEqualTo(2);\n        future1.thenCombine(future2, (v1, v2) -> 1L);\n        future1.complete(null);\n        future2.complete(null);\n        assertThat(runner.runThrough()).isTrue();\n        assertThat(recordContext.getReferenceCount()).isEqualTo(0);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ContextStateFutureImplTest#testComplex",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["future_lifecycle", "ref_counting", "combinatorics", "future_combining"],
+      "portability": "engine_specific",
+      "invariant_tested": "Multi-future graphs combining combineAll and thenCombine preserve exact RecordContext reference accounting across all 32 pre/post completion permutations.",
+      "failure_prevented": "Race-dependent reference count leaks or underflows in deeply composed or fan-in async state callback graphs.",
+      "related_jira": "-",
+      "evidence_quote": "for (int i = 0; i < 32; i++) { // 2^5 for completion status combination",
+      "confidence": "high"
+    },
+    {
+      "test_id": "EpochManagerTest#testBasic",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["epoch_manager", "barrier_ordering", "epoch_drain"],
+      "portability": "must_have",
+      "invariant_tested": "A non-record action closes the active epoch, assigns subsequent records to a new epoch, and waits until all records in the closed epoch complete before executing.",
+      "failure_prevented": "Checkpoint barriers or watermarks overtaking in-flight async record mutations and corrupting snapshot consistency or event-time ordering.",
+      "related_jira": "-",
+      "evidence_quote": "// records in first epoch are not finished, so the non-record action is not executed\n        assertThat(output.get()).isEqualTo(0);\n        epochManager.completeOneRecord(epoch1);\n        epochManager.completeOneRecord(epoch2);\n        epochManager.completeOneRecord(epoch3);\n        // records in first epoch are finished, so the non-record action is executed\n        assertThat(output.get()).isEqualTo(1);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "EpochManagerTest#testTwoAction",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["epoch_manager", "two_phase_drain", "barrier_ordering"],
+      "portability": "must_have",
+      "invariant_tested": "When a non-record epoch trigger spawns additional async work on the closing epoch, the epoch transitions through FINISHING and delays final completion until that triggered work finishes.",
+      "failure_prevented": "Completing a checkpoint barrier or emitting a watermark before async work spawned during the epoch boundary (such as triggered timers) finishes.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(epoch1.status).isEqualTo(EpochStatus.FINISHING);\n        assertThat(output.get()).isEqualTo(0);\n        epochManager.completeOneRecord(epoch1);\n        assertThat(epoch1.status).isEqualTo(EpochStatus.FINISHED);\n        assertThat(output.get()).isEqualTo(1);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "KeyAccountingUnitTest#testBasic",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["key_accounting", "per_key_locking", "ordering"],
+      "portability": "must_have",
+      "invariant_tested": "KeyAccountingUnit enforces per-key mutual exclusion on occupy, allows re-occupation after release, and throws IllegalStateException on releasing an unoccupied key.",
+      "failure_prevented": "Concurrent in-flight execution on the same key causing state read-modify-write races, or silent corruption from double-release bugs.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(keyAccountingUnit.occupy(\"record1\", 1)).isTrue();\n        assertThat(keyAccountingUnit.occupy(\"record1\", 1)).isFalse();\n        assertThat(keyAccountingUnit.occupy(\"record2\", 2)).isTrue();\n        keyAccountingUnit.release(\"record1\", 1);\n        assertThat(keyAccountingUnit.occupy(\"record2\", 1)).isTrue();\n        assertThatThrownBy(() -> keyAccountingUnit.release(\"record1\", 1))\n                .isInstanceOf(IllegalStateException.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ReferenceCountedTest#testRefCountReachedZero",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["ref_counting", "lifecycle", "resource_cleanup"],
+      "portability": "engine_specific",
+      "invariant_tested": "ReferenceCounted increments on retain, decrements on release, and invokes its zero-count cleanup hook once the reference count reaches zero.",
+      "failure_prevented": "Missed context cleanup/key release or premature disposal while references remain active.",
+      "related_jira": "-",
+      "evidence_quote": "referenceCounted.retain();\n        assertThat(referenceCounted.getReferenceCount()).isEqualTo(1);\n        referenceCounted.release();\n        assertThat(referenceCounted.getReferenceCount()).isEqualTo(0);\n        assertThat(referenceCounted.reachedZero).isTrue();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "ReferenceCountedTest#testConcurrency",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["ref_counting", "thread_safety", "concurrency"],
+      "portability": "engine_specific",
+      "invariant_tested": "Concurrent retain and release calls on ReferenceCounted are atomic and thread-safe, converging to zero when balanced.",
+      "failure_prevented": "Lost atomic reference-count updates causing context leaks or premature cleanup under multi-threaded state executor callbacks.",
+      "related_jira": "-",
+      "evidence_quote": "for (int i = 0; i < 5; i++) {\n            Thread thread = new Thread(referenceCounted::retain);\n            thread.start();\n            threads.add(thread);\n        }",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateExecutionControllerTest#testBasicRun",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["async_execution", "metrics", "buffer_queues"],
+      "portability": "engine_specific",
+      "invariant_tested": "StateExecutionController tracks active buffer size, blocking buffer size, occupied key count, in-flight record count, and registered gauges accurately across a single-record async state execution lifecycle.",
+      "failure_prevented": "Incorrect internal queue accounting or stale async state processing metrics during record execution.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(aec.asyncRequestsBuffer.activeQueueSize()).isEqualTo(1);\n        assertThat(aec.keyAccountingUnit.occupiedCount()).isEqualTo(1);\n        assertThat(aec.inFlightRecordNum.get()).isEqualTo(1);\n        assertThat(registeredGauges.get(\"asyncStateProcessing.numInFlightRecords\").getValue())\n                .isEqualTo(1);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateExecutionControllerTest#testNamespace",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["namespace_isolation", "async_value_state", "context_propagation"],
+      "portability": "must_have",
+      "invariant_tested": "The state namespace set on RecordContext is preserved across asynchronous asyncValue and chained asyncUpdate operations.",
+      "failure_prevented": "Cross-namespace or cross-window state corruption when async operations for multiple records interleave.",
+      "related_jira": "-",
+      "evidence_quote": "valueState.setCurrentNamespace(r);\n                    valueState\n                            .asyncValue()\n                            .thenCompose(\n                                    val -> {",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateExecutionControllerTest#testRecordsRunInOrder",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["per_key_ordering", "non_blocking_cross_key", "blocking_buffer"],
+      "portability": "must_have",
+      "invariant_tested": "Records sharing a key are serialized in arrival order while records with distinct keys proceed concurrently without head-of-line blocking.",
+      "failure_prevented": "Out-of-order state mutations on the same key or unnecessary head-of-line blocking across independent keys.",
+      "related_jira": "-",
+      "evidence_quote": "// Record1 and record3 have the same key, record2 has a different key.\n        // Record2 should be processed before record3.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateExecutionControllerTest#testInFlightRecordControl",
+      "primary_cluster": "memory_and_resource_management",
+      "labels": ["backpressure", "in_flight_limit", "batch_size"],
+      "portability": "recommended",
+      "invariant_tested": "StateExecutionController bounds and drains in-flight records according to batchSize for distinct keys and maxInFlight for same-key records.",
+      "failure_prevented": "Unbounded accumulation of in-flight records leading to OOM or excessive memory pressure under key skew or high load.",
+      "related_jira": "-",
+      "evidence_quote": "// For records with different keys, the in-flight records is controlled by batch size.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateExecutionControllerTest#testSyncPoint",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["sync_point", "key_synchronization", "callback_ordering"],
+      "portability": "recommended",
+      "invariant_tested": "A sync point request executes immediately when its key is unoccupied and waits in the blocking buffer until the occupying in-flight record releases the key when contended.",
+      "failure_prevented": "Data races or ordering violations between synchronous callbacks and in-flight async operations on the same key.",
+      "related_jira": "-",
+      "evidence_quote": "// Test the sync point processing without a key occupied.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateExecutionControllerTest#testSyncPointWithOverdraft",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["sync_point", "overdraft", "deadlock_prevention"],
+      "portability": "recommended",
+      "invariant_tested": "Overdraft-enabled sync point requests bypass the maxInFlight limit to queue behind an occupied key and execute as soon as the occupying record releases.",
+      "failure_prevented": "Deadlock when a sync point arrives while maxInFlight is saturated and requires the occupying key to finish.",
+      "related_jira": "-",
+      "evidence_quote": "aec.syncPointRequestWithCallback(counter::incrementAndGet, true);\n        recordContext2.retain();\n        assertThat(counter.get()).isEqualTo(0);\n        assertThat(recordContext2.getReferenceCount()).isGreaterThan(1);\n        assertThat(aec.asyncRequestsBuffer.activeQueueSize()).isEqualTo(0);\n        assertThat(aec.asyncRequestsBuffer.blockingQueueSize()).isEqualTo(1);",
+      "confidence": "high"
+    }
+  ]
+}

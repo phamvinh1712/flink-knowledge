@@ -1,0 +1,323 @@
+{
+  "items": [
+    {
+      "sha": "fc57f0daa42",
+      "jira": "FLINK-37017",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "async-processing",
+        "buffer-overdraft",
+        "backpressure"
+      ],
+      "severity": "none",
+      "root_cause": "Enhancement in AsyncExecutionController#triggerIfNeeded and #seizeCapacity to perform best-effort non-blocking draining (drainInflightRecords(maxInFlightRecordNum, !allowOverdraft)) when overdraft is allowed instead of skipping drain completely.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "// We perform a drain to keep the buffer limit. But when allowing overdraft, we won't wait\n+        // here.\n+        drainInflightRecords(maxInFlightRecordNum, !allowOverdraft);",
+      "confidence": "medium"
+    },
+    {
+      "sha": "e9d9cb2278e",
+      "jira": "FLINK-37017",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "async-processing",
+        "buffer-overdraft"
+      ],
+      "severity": "none",
+      "root_cause": "Feature addition adding an explicit allowOverdraft parameter to AsyncExecutionController#handleRequest and #seizeCapacity to skip blocking drain when overdraft is permitted.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "* @param allowOverdraft whether to allow overdraft.\n+     * @return the state future.\n+     */\n+    public <IN, OUT> InternalStateFuture<OUT> handleRequest(",
+      "confidence": "medium"
+    },
+    {
+      "sha": "e3c28414a75",
+      "jira": "FLINK-35412",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "async-processing",
+        "callback-runner",
+        "refactor"
+      ],
+      "severity": "none",
+      "root_cause": "Refactor replacing BatchCallbackRunner with CallbackRunnerWrapper in AsyncExecutionController and deleting BatchCallbackRunner.java.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "-    private final BatchCallbackRunner callbackRunner;\n+    private final CallbackRunnerWrapper callbackRunner;",
+      "confidence": "high"
+    },
+    {
+      "sha": "2f2018f30e3",
+      "jira": "FLINK-37130",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "state-v2",
+        "state-iterator",
+        "api"
+      ],
+      "severity": "none",
+      "root_cause": "API enhancement making AbstractStateIterator implement InternalStateIterator and exposing hasNextLoading() and getCurrentCache() to support converting StateFuture<StateIterator> to Iterable.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "Therefore, we will provide a utility to convert the future of `StateIterator` to `Iterable` for the convenience of the user.",
+      "confidence": "high"
+    },
+    {
+      "sha": "4ae4b871c08",
+      "jira": "FLINK-36957",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "async-processing",
+        "datastream",
+        "operator"
+      ],
+      "severity": "none",
+      "root_cause": "Feature implementation adding AsyncStreamFlatMap extending AbstractAsyncStateUdfStreamOperator to execute FlatMapFunction with async state.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "public class AsyncStreamFlatMap<IN, OUT>\n+        extends AbstractAsyncStateUdfStreamOperator<OUT, FlatMapFunction<IN, OUT>>",
+      "confidence": "high"
+    },
+    {
+      "sha": "5df3e4a8abb",
+      "jira": "FLINK-37003",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "async-processing",
+        "datastream",
+        "interval-join"
+      ],
+      "severity": "none",
+      "root_cause": "Feature implementation introducing AsyncIntervalJoinOperator along with supporting ContextVariable initialization tracking and operator finish/close drain guards.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "[FLINK-37003][DS] Implement async state version of Datastream Interval join",
+      "confidence": "high"
+    },
+    {
+      "sha": "250f0db7716",
+      "jira": "FLINK-37003",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "state-v2",
+        "state-iterator",
+        "api"
+      ],
+      "severity": "none",
+      "root_cause": "API update in AbstractStateIterator#onNext to accept FunctionWithException and ThrowingConsumer instead of Function and Consumer so callbacks may throw checked exceptions.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "+    public <U> StateFuture<Collection<U>> onNext(\n+            FunctionWithException<T, StateFuture<? extends U>, Exception> iterating)",
+      "confidence": "high"
+    },
+    {
+      "sha": "04802953a1e",
+      "jira": "FLINK-37045",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "state-v2",
+        "keyed-state-store",
+        "flip-488"
+      ],
+      "severity": "none",
+      "root_cause": "API unification merging KeyedStateStore v1 and v2 retrieval in AbstractAsyncStateStreamOperator and AbstractAsyncStateStreamOperatorV2 via DefaultKeyedStateStore#setSupportKeyedStateApiSetV2.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "Currently, the state v2 is limited for internal use. We should expose APIs for DSv1 as the FLIP-488 discussed.",
+      "confidence": "high"
+    },
+    {
+      "sha": "4fce102f844",
+      "jira": "FLINK-37045",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "state-v2",
+        "refactor",
+        "flip-488"
+      ],
+      "severity": "none",
+      "root_cause": "Refactor updating StateDescriptor imports in AbstractAsyncStateStreamOperator and AbstractAsyncStateStreamOperatorV2 after moving state v2 descriptors to flink-core.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "-import org.apache.flink.runtime.state.v2.StateDescriptor;\n+import org.apache.flink.api.common.state.v2.StateDescriptor;",
+      "confidence": "high"
+    },
+    {
+      "sha": "78ea6ecfca2",
+      "jira": "FLINK-37089",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "async-processing",
+        "scheduling",
+        "priority-queue"
+      ],
+      "severity": "none",
+      "root_cause": "Scheduling enhancement adding priority to RecordContext (incremented for inherited contexts) and prioritizing StateRequestBuffer ordering so derived async processing runs ahead of normal queued records.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "Provide priority for the queuing processing and make derived one have greater priority.",
+      "confidence": "high"
+    },
+    {
+      "sha": "0bfbef664fc",
+      "jira": "FLINK-37089",
+      "is_bug": true,
+      "primary_cluster": "crash_or_recovery_failure",
+      "labels": [
+        "async-processing",
+        "deadlock",
+        "seize-capacity"
+      ],
+      "severity": "high",
+      "root_cause": "AsyncExecutionController#seizeCapacity unconditionally called drainInflightRecords(maxInFlightRecordNum) even for derived requests (EMPTY_RECORD) spawned mid-processing, causing a deadlock when the limit was reached because draining waited for the outer processing that was blocked in seizeCapacity.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "If we block here, there\n+            // might be a deadlock (current processing waiting here to drain while draining the\n+            // current processing).",
+      "confidence": "high"
+    },
+    {
+      "sha": "75d4230ca6d",
+      "jira": "FLINK-36960",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "async-processing",
+        "generalized-watermarks",
+        "flip-467"
+      ],
+      "severity": "none",
+      "root_cause": "Feature implementation adding WatermarkEvent handling (processWatermark/1/2) to AbstractAsyncStateStreamOperator via asyncExecutionController.processNonRecord for FLIP-467 Generalized Watermarks.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "[FLINK-36960][runtime] Introduce WatermarkEvent to propagate Generalized Watermarks within Stream",
+      "confidence": "high"
+    },
+    {
+      "sha": "9720dcccc9e",
+      "jira": "FLINK-37010",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "async-processing",
+        "refactor",
+        "api-unification"
+      ],
+      "severity": "none",
+      "root_cause": "Refactor unifying AsyncKeyedProcessFunction with KeyedProcessFunction and deleting redundant AsyncStatefulRichFunction and AbstractAsyncStatefulRichFunction classes.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "However for table runtime, all the functions will extend from `KeyedProcessFunction`, so it is better to unify the base class for function.",
+      "confidence": "high"
+    },
+    {
+      "sha": "4952b58d27b",
+      "jira": "FLINK-36120",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "async-processing",
+        "declare-api",
+        "context-variable"
+      ],
+      "severity": "none",
+      "root_cause": "Feature development introducing non-serializable ContextVariable and renaming declaredVariables to contextVariables in RecordContext.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "[FLINK-36120][Runtime] Declare context variables without the ability of serialization",
+      "confidence": "high"
+    },
+    {
+      "sha": "47cdb03494e",
+      "jira": "FLINK-36120",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "async-processing",
+        "keyed-process-function",
+        "declare-api"
+      ],
+      "severity": "none",
+      "root_cause": "Feature implementation introducing internal AsyncKeyedProcessFunction, AsyncKeyedProcessOperator, and supporting async stateful rich function classes.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "[FLINK-36120][Runtime] Introduce internal async version of KeyedProcessFunction",
+      "confidence": "high"
+    },
+    {
+      "sha": "61cabed4da8",
+      "jira": "FLINK-36120",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "async-processing",
+        "declare-api",
+        "declaration-chain"
+      ],
+      "severity": "none",
+      "root_cause": "Feature implementation adding DeclarationChain to allow declaring multiple async operations in a single chain.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "* A declaration chain allows to declare multiple async operations in a single chain.",
+      "confidence": "high"
+    },
+    {
+      "sha": "5513369d50a",
+      "jira": "FLINK-36120",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "async-processing",
+        "declare-api",
+        "declared-variable"
+      ],
+      "severity": "none",
+      "root_cause": "Feature implementation adding DeclaredVariable and integrating DeclarationManager into AsyncExecutionController and RecordContext.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "[FLINK-36120][Runtime/State] Declaring local variables in async processing",
+      "confidence": "high"
+    },
+    {
+      "sha": "b50a25f7fc4",
+      "jira": "FLINK-36120",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "async-processing",
+        "declare-api",
+        "named-callback"
+      ],
+      "severity": "none",
+      "root_cause": "Feature implementation introducing declarative named callbacks (DeclarationContext, DeclarationManager, NamedCallback variants) for async state processing.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "/** A context to declare parts of process in user-defined function/operator. */\n+public class DeclarationContext {",
+      "confidence": "high"
+    },
+    {
+      "sha": "19bc0b3721e",
+      "jira": "FLINK-36963",
+      "is_bug": true,
+      "primary_cluster": "silent_corruption_or_wrong_result",
+      "labels": [
+        "async-processing",
+        "key-context",
+        "context-corruption"
+      ],
+      "severity": "high",
+      "root_cause": "AbstractAsyncStateStreamOperator#asyncProcessWithKey saved and restored the cached currentProcessingContext field instead of asyncExecutionController.getCurrentContext(), and overwrote currentProcessingContext and called postProcessElement(), restoring the wrong active RecordContext when called inside async callbacks.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "Within `asyncProcessWithKey`, the key/record context is switched to the one for asynchronous procedure then switched back. However we picked the wrong old context and switched back with the wrong one.",
+      "confidence": "high"
+    },
+    {
+      "sha": "f8014b6cc7b",
+      "jira": "FLINK-36949",
+      "is_bug": true,
+      "primary_cluster": "silent_corruption_or_wrong_result",
+      "labels": [
+        "async-processing",
+        "key-context",
+        "wrong-key"
+      ],
+      "severity": "high",
+      "root_cause": "AbstractAsyncStateStreamOperator and AbstractAsyncStateStreamOperatorV2 returned currentProcessingContext.getKey() in getCurrentKey(), which could return a stale/wrong key during async callback execution instead of querying asyncExecutionController.getCurrentContext().",
+      "compare_status": "not_applicable",
+      "evidence_quote": "However, this context may not be the context of current processing callback. It is for the convenience of releasing record reference counting. We should fix that in case some user logic may call `getCurrentKey()`.",
+      "confidence": "high"
+    }
+  ]
+}

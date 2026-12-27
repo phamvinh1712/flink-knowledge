@@ -1,0 +1,98 @@
+hash	date	jira	bucket	touches_compare	file_count	subject
+1b01b521153	2025-10-13	FLINK-38364	uncategorized_main	false	9	[FLINK-38364][streaming-java] Implement async state version of ProcessingTimeoutTrigger (#27027)
+7b73fb5954e	2025-04-17	FLINK-37930	uncategorized_main	false	8	[FLINK-37930][Runtime] Introduce AbstractAsyncRunnableStreamOperator for non-keyed processing
+718bc90362c	2025-04-17	FLINK-37930	uncategorized_main	false	14	[FLINK-37930][Runtime] Parameterize Epoch option in constructor
+80a487b6601	2025-04-14	FLINK-37930	uncategorized_main	false	2	[FLINK-37930][Runtime] Extract the processNonRecord in async operators for override
+60fa0b4b4ec	2025-04-14	FLINK-37930	uncategorized_main	false	31	[FLINK-37930][Runtime] Generalize the async state processing related operator
+81aaff4581d	2025-04-14	FLINK-37930	uncategorized_main	false	71	[FLINK-37930][Runtime] Generalize the AsyncExecutionController and futures
+f7b5d00c453	2025-04-10	FLINK-37642	uncategorized_main	false	6	[FLINK-37642][runtime] Use the mailboxExecutor for operator in Async state processing (#26435)
+4a0c2e40506	2025-04-03	FLINK-37521	uncategorized_main	false	12	[FLINK-37521][runtime] Implement async state version of  KeyedCoProcessOperator (#26328)
+e8019511a80	2025-02-16	FLINK-37376	excluded_noise	false	308	[FLINK-37376] Upgrade to flink-shaded 20.0
+aa6a8db2def	2025-02-09	-	perf_memory	false	6	[hotfix] Rename the buffer config options for async state processing
+822ac6495bf	2025-01-30	FLINK-37206	perf_memory	false	7	[FLINK-37206][Runtime] Fix initialization of batching timer service in async state operators (#26071)
+99127740583	2025-01-24	FLINK-37208	uncategorized_main	false	16	[FLINK-37208][Runtime] Properly notify a new key is selected for async state operators (#26063)
+bcb03165adf	2025-01-18	FLINK-37028	uncategorized_main	false	20	[FLINK-37028][Runtime] Implement async state version of DataStream window for tumbling/sliding
+2503c67c845	2025-01-16	FLINK-37028	uncategorized_main	false	6	[FLINK-37028][State] Introduce namespace wrapped state for window operator.
+7964466016d	2025-01-20	FLINK-37045	uncategorized_main	false	13	[FLINK-37045] Remove useless StateDescriptor of state v2 (#26009)
+704b5c4b200	2025-01-19	FLINK-35405	uncategorized_main	false	14	[FLINK-35405][runtime] Add metrics for AsyncExecutionController (#25998)
+f2460c889dd	2025-01-18	FLINK-37136	uncategorized_main	false	32	[FLINK-37136][runtime] Implement Window extension for DataStream V2
+180d587717b	2025-01-18	FLINK-37164	perf_memory	false	13	[FLINK-37164][Runtime] Speed up state v2 synchronous methods execution (#26005)
+33de4ea7739	2025-01-17	FLINK-37140	perf_memory	false	10	[FLINK-37140][runtime] Create async timer service when restore async operator (#25993)
+9da368d6cb1	2025-01-15	FLINK-37017	uncategorized_main	false	2	[FLINK-37017][Runtime] Prevent stack overflow when draining in-flight records
+fc57f0daa42	2025-01-14	FLINK-37017	uncategorized_main	false	1	[FLINK-37017][Runtime] Drain in best efforts when allowing overdraft
+e9d9cb2278e	2025-01-13	FLINK-37017	perf_memory	false	5	[FLINK-37017][Runtime] Allow buffer overdraft in async state processing
+e3c28414a75	2025-01-13	FLINK-35412	perf_memory	false	5	[FLINK-35412][Runtime] Remove `BatchCallbackRunner`
+2f2018f30e3	2025-01-15	FLINK-37130	data_loss_correctness	false	7	[FLINK-37130][State] An util converting future of StateIterator to Iterable
+4ae4b871c08	2025-01-14	FLINK-36957	uncategorized_main	false	3	[FLINK-36957][Datastream] Implement asyc state version of stream flatmap (#25848)
+5df3e4a8abb	2025-01-03	FLINK-37003	uncategorized_main	false	14	[FLINK-37003][DS] Implement async state version of Datastream Interval join
+250f0db7716	2025-01-09	FLINK-37003	data_loss_correctness	false	5	[FLINK-37003][State] Allow exception in the signature of StateIterator
+04802953a1e	2025-01-08	FLINK-37045	uncategorized_main	false	10	[FLINK-37045][Runtime] Merge two versions of KeyedStateStore
+4fce102f844	2025-01-08	FLINK-37045	uncategorized_main	false	62	[FLINK-37045][Runtime] Move state descriptor v2 to flink-core
+78ea6ecfca2	2025-01-10	FLINK-37089	uncategorized_main	false	4	[FLINK-37089][Runtime] Prioritize the record context and queue in order
+0bfbef664fc	2025-01-10	FLINK-37089	perf_memory	false	3	[FLINK-37089][Runtime] Avoid deadlock draining for derived async processing
+75d4230ca6d	2024-12-04	FLINK-36960	uncategorized_main	false	48	[FLINK-36960][runtime] Introduce WatermarkEvent to propagate Generalized Watermarks within Stream
+9720dcccc9e	2025-01-08	FLINK-37010	uncategorized_main	false	5	[FLINK-37010][Runtime] Unify KeyedProcessFunction and the async one (#25901)
+4952b58d27b	2024-12-25	FLINK-36120	uncategorized_main	false	6	[FLINK-36120][Runtime] Declare context variables without the ability of serialization
+47cdb03494e	2024-12-25	FLINK-36120	uncategorized_main	false	6	[FLINK-36120][Runtime] Introduce internal async version of KeyedProcessFunction
+61cabed4da8	2024-12-25	FLINK-36120	uncategorized_main	false	2	[FLINK-36120][Runtime] Declaring basic processing by chain
+5513369d50a	2024-12-24	FLINK-36120	uncategorized_main	false	19	[FLINK-36120][Runtime/State] Declaring local variables in async processing
+b50a25f7fc4	2024-12-24	FLINK-36120	uncategorized_main	false	10	[FLINK-36120][Runtime] Declarative callbacks for async state processing
+19bc0b3721e	2024-12-26	FLINK-36963	data_loss_correctness	false	5	[FLINK-36963][Runtime] Fix wrong context maintain around `asyncProcessWithKey` (#25855)
+f8014b6cc7b	2024-12-23	FLINK-36949	uncategorized_main	false	5	[FLINK-36949][Runtime] Make getCurrentKey of async state operators return the ground truth (#25841)
+7fa4f78e43b	2024-12-20	FLINK-36938	uncategorized_main	false	5	[FLINK-36938][Runtime] Provide hooks before and after the watermark processing (#25824)
+9e38f32889e	2024-12-19	FLINK-36928	uncategorized_main	false	15	[FLINK-36928] Split the action of Epoch into two parts (trigger & final) (#25816)
+8aeb2ff8dae	2024-12-16	FLINK-36892	uncategorized_main	false	4	[FLINK-36892][Runtime] Properly handle the watermark status within async state processing (#25792)
+43c50b91418	2024-12-12	FLINK-36875	perf_memory	false	10	[FLINK-36875][runtime] Complete timer before emiting watermark (#25773)
+e016051e2c1	2024-12-07	FLINK-36860	uncategorized_main	false	17	[FLINK-36860][State/v2] Make internal list state inherit the internal merging state
+d62dc68c383	2024-12-09	FLINK-36859	data_loss_correctness	false	2	[FLINK-36859][Runtime] Fix wrong epoch/watermark firing in async state processing (#25761)
+0feefe9a40b	2024-12-06	FLINK-36822	excluded_noise	false	449	[FLINK-36822][build] Enable spotless for java 21
+1360064d747	2024-12-03	FLINK-35156	uncategorized_main	false	22	[FLINK-35156][Runtime] Rework: Make operators of DataStream V2 integrate with async state processing framework
+7c03e9383ec	2024-12-02	-	uncategorized_main	false	2	[hotfix][Runtime/State] Consider `isAsyncStateProcessingEnabled` during `initializeState`
+82031921de0	2024-12-03	FLINK-36823	perf_memory	false	2	[FLINK-36823][Checkpointing] Drain state requests after the user function perform snapshotState (#25715)
+dbfc83d1cfd	2024-10-30	FLINK-35268	perf_memory	false	38	[FLINK-35268][state] Add ttl interface for Async State API && implement TtlListStateV2/TtlValueStateV2 (#25515)
+8161fbd273f	2024-10-28	FLINK-36589	uncategorized_main	false	14	[FLINK-36589][state/runtime] Decouple the initialization of sync and async keyed statebackend (#25560)
+039a07d09cf	2024-10-23	FLINK-35029	perf_memory	false	25	[FLINK-35029][state/forst] Store timer in JVM heap when use async state backend (#25501)
+ecb41150dab	2024-10-17	FLINK-35031	uncategorized_main	false	6	[FLINK-35031][runtime] LatencyMarker/RecordAttribute emitting under async execution model (#25503)
+3b2a96854c4	2024-10-01	FLINK-36355	uncategorized_main	false	122	[FLINK-36355][runtime] Remove deprecated SetupableStreamOperator
+b09ab6a0630	2024-09-27	FLINK-36325	uncategorized_main	false	6	[FLINK-36325][statebackend] Only trigger checkpoints for keyed state backends that are actually used
+f2d6b5753db	2024-09-30	FLINK-36245	uncategorized_main	false	379	[FLINK-36245] Relocate deprecated SourceFunction / SinkFunction and remove deprecated Sink V1 in 2.0 (#25331)
+8391cfe4fdd	2024-09-30	-	uncategorized_main	false	2	[hotfix][runtime] Fix concurrency issue in callback runner of async state processing (#25426)
+54813b65790	2024-09-29	FLINK-36395	uncategorized_main	false	2	[FLINK-36395][runtime] Drain async state processing when operator finish
+773ea76e046	2024-09-30	FLINK-34975	uncategorized_main	false	8	[FLINK-34975][state/forst] Implement Aggregating Async State API for ForStStateBackend (#25125)
+ca11cb94c8a	2024-09-29	FLINK-36376	uncategorized_main	false	4	[FLINK-36376][state] More friendly error or warn message for misconfigured statebackend with async state processing (#25403)
+73a02855caf	2024-09-29	FLINK-36373	uncategorized_main	false	7	[FLINK-36373][state/forst] Support distribute state requests in task thread (#25408)
+f5e0b416e14	2024-09-20	FLINK-35411	uncategorized_main	false	3	[FLINK-35411][Runtime] Use wait/notify instead of frequent sleep in AsyncExecutionController
+a2cd64c7ea5	2024-09-19	FLINK-35411	perf_memory	false	5	[FLINK-35411][Runtime] Introduce periodic timeout check for state requests buffer
+475a751e4de	2024-09-17	FLINK-35411	perf_memory	false	13	[FLINK-35411][Runtime] Optimize drain of async state requests
+b14ab764a0a	2024-09-23	FLINK-36338	uncategorized_main	false	22	[FLINK-36338][State] Properly handle KeyContext when using AsyncKeyedStateBackendAdaptor (#25367)
+433794b565d	2024-09-13	FLINK-36117	uncategorized_main	false	33	[FLINK-36117] Setup internal interface hierarchy for state v2
+9a831ebfec6	2024-09-19	FLINK-35412	perf_memory	false	2	[FLINK-35412][State/Runtime] Batch execution of async state request callback (#24832)
+d8b3243eaa5	2024-09-14	FLINK-35667	uncategorized_main	false	12	[FLINK-35667][state/forst] Implement Reducing Async State API for ForStStateBackend (#25308)
+e94d433dd0b	2024-09-13	FLINK-35027	uncategorized_main	false	4	[FLINK-35027][Runtime/Checkpoint] Drain async state request before snapshot barrier (#25317)
+25969c9de1e	2024-09-11	FLINK-36243	uncategorized_main	false	15	[FLINK-36243][state/forst] Store namespace in state request and  contextKey (#25300)
+1d5b214eb68	2024-09-11	FLINK-36246	uncategorized_main	false	5	[FLINK-36246] Move async state related operators flink-runtime (#25306)
+8ea55e1eb05	2024-09-10	FLINK-35972	uncategorized_main	false	5	[FLINK-35972][state/runtime] Async process a runnable with a key provided (#25289)
+51f1684be02	2024-08-27	FLINK-36063	data_loss_correctness	false	920	[FLINK-36063][runtime] Migrate StreamGraph and its related classes from flink-streaming-java to flink-runtime.
+825ed857efb	2024-08-20	FLINK-36096	uncategorized_main	false	28	[FLINK-36096] Add synchronous interfaces for State V2 API
+b07b0b4d994	2024-07-17	FLINK-35858	uncategorized_main	false	22	[FLINK-35858][Runtime/State] Add namespace in internal async states
+467f94f9ece	2024-05-23	FLINK-35355	uncategorized_main	false	10	[FLINK-35355][State] Internal async aggregating state and corresponding state descriptor
+d43aeafa5a5	2024-05-10	FLINK-35047	perf_memory	false	5	[FLINK-35047][state] Shutdown StateExecutors when ForStKeyedStateBackend is disposed (#24768)
+f1ecb9e4701	2024-05-17	FLINK-35030	uncategorized_main	false	11	[FLINK-35030][runtime] Introduce Epoch Manager for under async execution (#24748)
+cc21eec066b	2024-05-17	FLINK-35356	uncategorized_main	false	13	[FLINK-35356][State] State descriptor and implementation for async reducing state (#24798)
+56b92b95395	2024-05-14	FLINK-35153	uncategorized_main	false	4	[FLINK-35153][State] Introduce v2 value state and descriptor test
+015867803ff	2024-05-13	FLINK-35168	data_loss_correctness	false	3	[FLINK-35168][State] Basic State Iterator for async processing (#24690)
+bb0f4429598	2024-04-22	FLINK-35158	uncategorized_main	false	19	[FLINK-35158][runtime] Error handling in StateFuture's callback
+3e6842261b0	2024-04-29	FLINK-35262	uncategorized_main	false	21	[FLINK-35262][state] Bridge between AsyncKeyedStateBackend and AsyncExecutionController
+ea4112aefa7	2024-04-29	FLINK-35161	uncategorized_main	false	16	[FLINK-35161][state] Implement StateExecutor for ForStStateBackend
+3ff2ba43720	2024-04-22	FLINK-35026	perf_memory	false	4	[FLINK-35026][runtime] Implement buffer timeout of AEC
+713c30f76d5	2024-04-12	FLINK-35026	uncategorized_main	false	7	[FLINK-35026][runtime][config] Introduce async execution configurations
+fb5838042cd	2024-04-23	FLINK-35162	uncategorized_main	false	12	[FLINK-35162][state] Attach the keyGroup and payload into RecordContext
+e05701029d5	2024-04-18	FLINK-35125	uncategorized_main	false	8	[FLINK-35125][state] Implement ValueState for ForStStateBackend
+797cb9cd843	2024-04-25	-	uncategorized_main	false	5	[hotfix][runtime] Make sure run RecordContext#release() in Task thread. (#24705)
+0b2e9880354	2024-04-16	FLINK-35028	perf_memory	false	15	[FLINK-35028][runtime] Timer firing under async execution model
+9336760ace7	2024-04-18	FLINK-35027	uncategorized_main	false	8	[FLINK-35027][runtime/checkpoint] Implement checkpoint drain in AsyncExecutionController
+fe8dde4ea48	2024-04-15	FLINK-35025	uncategorized_main	false	10	[FLINK-35025][Runtime/State] Introduce element order for async state processing
+c7be45d0ba9	2024-04-12	FLINK-35025	uncategorized_main	false	10	[FLINK-35025][Runtime/State] Erase the type parameter of record within AEC and related components.
+6d139a19c80	2024-04-15	FLINK-35024	perf_memory	false	3	[FLINK-35024][Runtime/State] Implement the record buffer of AsyncExecutionController (#24633)
+ec2a140daed	2024-04-07	FLINK-34986	uncategorized_main	false	4	[FLINK-34986][Runtime/State] More tests for reference counting of ContextStateFutureImpl
+29408487260	2024-04-03	FLINK-34986	uncategorized_main	false	20	[FLINK-34986][Runtime/State] Basic implementation of AEC, RecordContext and reference counting

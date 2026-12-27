@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "test_id": "AbstractAsyncStateStreamOperatorTest#testAsyncProcessWithKey",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["async_process_with_key", "reference_counting", "context_lifecycle"],
+      "portability": "engine_specific",
+      "invariant_tested": "A record context created via asyncProcessWithKey retains reference count > 1 while blocked at SYNC_POINT and drops to 0 once async processing completes.",
+      "failure_prevented": "Premature RecordContext disposal or leaked context references during blocked async key processing.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(testOperator.getCurrentProcessingContext().getReferenceCount()).isEqualTo(0);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncStateStreamOperatorTest#testManyAsyncProcessWithKey",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["deadlock_avoidance", "derived_requests", "buffer_limit", "drain"],
+      "portability": "must_have",
+      "invariant_tested": "Derived async processing requests exceeding ASYNC_STATE_TOTAL_BUFFER_SIZE complete without deadlock when drained.",
+      "failure_prevented": "Deadlock or indefinite timeout when nested/derived async state requests exceed the in-flight buffer capacity.",
+      "related_jira": "-",
+      "evidence_quote": "// This test is for verifying StateExecutionController could avoid deadlock for derived",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncStateStreamOperatorTest#testCheckpointDrain",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["checkpoint_drain", "in_flight_records", "state_requests"],
+      "portability": "must_have",
+      "invariant_tested": "Draining state requests before checkpointing flushes all in-flight async records and reduces getInFlightRecordNum() to 0.",
+      "failure_prevented": "Taking a checkpoint snapshot while async state mutations are still in flight, which would cause state loss or inconsistency.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(asyncExecutionController.getInFlightRecordNum()).isEqualTo(0);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncStateStreamOperatorTest#testTimerServiceIsAsync",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["timer_service", "async_operator_wiring"],
+      "portability": "engine_specific",
+      "invariant_tested": "An AbstractAsyncStateStreamOperator provides an InternalTimerServiceAsyncImpl from getInternalTimerService().",
+      "failure_prevented": "Async state operator falling back to a synchronous timer service that fails to coordinate with async state execution.",
+      "related_jira": "-",
+      "evidence_quote": ".isInstanceOf(InternalTimerServiceAsyncImpl.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncStateStreamOperatorTest#testNonRecordProcess",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["non_record_processing", "latency_marker", "ordering", "reference_counting"],
+      "portability": "recommended",
+      "invariant_tested": "Non-record LatencyMarker processing waits behind an active in-flight record context and completes once the preceding record proceeds.",
+      "failure_prevented": "Out-of-order execution of control/latency markers ahead of still-pending async record state operations.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(testOperator.getLatencyProcessed()).isEqualTo(1);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncStateStreamOperatorTest#testWatermark",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["watermark_ordering", "async_timer", "event_time"],
+      "portability": "must_have",
+      "invariant_tested": "Event-time timers triggered via async processing emit their outputs before the advancing Watermark is emitted downstream.",
+      "failure_prevented": "Watermark overtaking async timer callbacks and producing late or misordered event-time outputs.",
+      "related_jira": "-",
+      "evidence_quote": "testHarness.processWatermark(10L);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncStateStreamOperatorTest#testWatermarkHooks",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["watermark_hooks", "async_process_with_key", "two_input_operator"],
+      "portability": "recommended",
+      "invariant_tested": "Pre-process and post-process watermark hooks on an async two-input operator execute with proper keyed context when invoking asyncProcessWithKey.",
+      "failure_prevented": "Lost key context or dropped/corrupted watermark hook outputs during async watermark processing.",
+      "related_jira": "-",
+      "evidence_quote": "testOperator.setPreProcessFunction(",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncStateStreamOperatorTest#testWatermarkStatus",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["watermark_status", "non_record_processing", "idle_status", "reference_counting"],
+      "portability": "recommended",
+      "invariant_tested": "WatermarkStatus.IDLE transitions coordinate with in-flight records and watermarks so buffered outputs flush and context refcounts drop to 0 upon completion.",
+      "failure_prevented": "WatermarkStatus changes bypassing pending async record/watermark work or leaving dangling context references.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(testOperator.watermarkStatus.isIdle()).isTrue();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncStateStreamOperatorTest#testIdleWatermarkHandling",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["idle_watermark", "two_input_operator", "watermark_advancement"],
+      "portability": "must_have",
+      "invariant_tested": "Marking one input idle via WatermarkStatus.IDLE allows watermarks from the active input to advance combined event time and emit buffered outputs.",
+      "failure_prevented": "Stalled event-time progress and blocked downstream emissions in async two-input operators when one input becomes idle.",
+      "related_jira": "-",
+      "evidence_quote": "testHarness.processWatermarkStatus2(WatermarkStatus.IDLE);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AsyncIntervalJoinOperatorTest#testImplementationMirrorsCorrectly",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["interval_join", "symmetry", "join_bounds"],
+      "portability": "must_have",
+      "invariant_tested": "AsyncIntervalJoinOperator produces mirrored left/right join pairs when lower and upper bounds and inclusivity flags are negated and swapped.",
+      "failure_prevented": "Asymmetric join evaluation bugs between left and right input buffers in async interval join.",
+      "related_jira": "-",
+      "evidence_quote": "setupHarness(-1 * upperBound, upperBoundInclusive, -1 * lowerBound, lowerBoundInclusive)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AsyncIntervalJoinOperatorTest#testNegativeExclusiveAndNegativeExlusive",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["interval_join", "join_bounds", "exclusive_bounds"],
+      "portability": "recommended",
+      "invariant_tested": "AsyncIntervalJoinOperator matches only pairs satisfying strictly negative exclusive bounds (-3, -1).",
+      "failure_prevented": "Off-by-one boundary matching errors on negative exclusive interval join bounds.",
+      "related_jira": "-",
+      "evidence_quote": "setupHarness(-3, false, -1, false)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AsyncIntervalJoinOperatorTest#testNegativeExclusiveAndPositiveExlusive",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["interval_join", "join_bounds", "exclusive_bounds"],
+      "portability": "recommended",
+      "invariant_tested": "AsyncIntervalJoinOperator matches exact-timestamp pairs under negative-to-positive exclusive bounds (-1, 1).",
+      "failure_prevented": "Boundary condition errors when interval bounds span zero exclusively.",
+      "related_jira": "-",
+      "evidence_quote": "setupHarness(-1, false, 1, false)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AsyncIntervalJoinOperatorTest#testPositiveExclusiveAndPositiveExlusive",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["interval_join", "join_bounds", "exclusive_bounds"],
+      "portability": "recommended",
+      "invariant_tested": "AsyncIntervalJoinOperator matches only pairs satisfying strictly positive exclusive bounds (1, 3).",
+      "failure_prevented": "Off-by-one boundary matching errors on positive exclusive interval join bounds.",
+      "related_jira": "-",
+      "evidence_quote": "setupHarness(1, false, 3, false)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AsyncIntervalJoinOperatorTest#testStateCleanupNegativeInclusiveNegativeInclusive",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["interval_join", "state_cleanup", "watermark_timer", "inclusive_bounds"],
+      "portability": "recommended",
+      "invariant_tested": "Advancing watermarks cleans expired entries from left and right async state buffers according to [-1, 0] inclusive bounds until both buffers are empty.",
+      "failure_prevented": "Premature eviction of joinable records or state leaks after watermarks pass negative inclusive bounds.",
+      "related_jira": "-",
+      "evidence_quote": ".assertLeftBufferContainsOnly(2, 3, 4, 5)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AsyncIntervalJoinOperatorTest#testStateCleanupNegativePositiveNegativeExlusive",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["interval_join", "state_cleanup", "watermark_timer", "exclusive_bounds"],
+      "portability": "recommended",
+      "invariant_tested": "Advancing watermarks cleans expired entries from left and right async state buffers according to (-2, 1) exclusive bounds until both buffers are empty.",
+      "failure_prevented": "Premature eviction or unbounded state retention under mixed-sign exclusive interval join bounds.",
+      "related_jira": "-",
+      "evidence_quote": ".assertLeftBufferContainsOnly(2, 3, 4, 5)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AsyncIntervalJoinOperatorTest#testStateCleanupPositiveInclusivePositiveInclusive",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["interval_join", "state_cleanup", "watermark_timer", "inclusive_bounds"],
+      "portability": "recommended",
+      "invariant_tested": "Advancing watermarks cleans expired entries from left and right async state buffers according to [0, 1] inclusive bounds until both buffers are empty.",
+      "failure_prevented": "Premature eviction or unbounded state retention under positive inclusive interval join bounds.",
+      "related_jira": "-",
+      "evidence_quote": ".assertLeftBufferContainsOnly(1, 2, 3, 4, 5)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AsyncIntervalJoinOperatorTest#testStateCleanupPositiveExlusivePositiveExclusive",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["interval_join", "state_cleanup", "watermark_timer", "exclusive_bounds"],
+      "portability": "recommended",
+      "invariant_tested": "Advancing watermarks cleans expired entries from left and right async state buffers according to (-1, 2) exclusive bounds until both buffers are empty.",
+      "failure_prevented": "Premature eviction or unbounded state retention under (-1, 2) exclusive interval join bounds.",
+      "related_jira": "-",
+      "evidence_quote": ".assertLeftBufferContainsOnly(1, 2, 3, 4, 5)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AsyncIntervalJoinOperatorTest#testRestoreFromSnapshot",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["snapshot_restore", "checkpoint_recovery", "interval_join"],
+      "portability": "must_have",
+      "invariant_tested": "AsyncIntervalJoinOperator preserves buffered async join state across snapshot and restore without losing or duplicating join outputs.",
+      "failure_prevented": "State loss or inconsistent interval join state after checkpoint snapshot and restore.",
+      "related_jira": "-",
+      "evidence_quote": "handles = testHarness.snapshot(0, 0);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AsyncIntervalJoinOperatorTest#testContextCorrectLeftTimestamp",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["interval_join", "join_context", "timestamp"],
+      "portability": "recommended",
+      "invariant_tested": "ProcessJoinFunction Context.getLeftTimestamp() returns the exact timestamp of the matched left element.",
+      "failure_prevented": "Incorrect left element timestamp propagation into user ProcessJoinFunction context.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(ctx.getLeftTimestamp()).isEqualTo(left.ts);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AsyncIntervalJoinOperatorTest#testReturnsCorrectTimestamp",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["interval_join", "join_context", "timestamp"],
+      "portability": "recommended",
+      "invariant_tested": "ProcessJoinFunction Context.getTimestamp() returns Math.max(left.ts, right.ts) for joined pairs.",
+      "failure_prevented": "Wrong output record timestamp assigned to joined pairs emitted by AsyncIntervalJoinOperator.",
+      "related_jira": "-",
+      "evidence_quote": ".isEqualTo(Math.max(left.ts, right.ts));",
+      "confidence": "high"
+    }
+  ]
+}

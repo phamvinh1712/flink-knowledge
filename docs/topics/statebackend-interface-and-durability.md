@@ -19,7 +19,7 @@ tags: [state-backend, custom-state-backend, checkpointing, durability, data-loss
 
 # Flink `StateBackend` Interface, Integration & Data-Loss Prevention
 
-Canonical engineering blueprint for building a custom Apache Flink `StateBackend`: required interfaces, `StreamTask` lifecycle wiring, the 5 protocol invariants that prevent data loss, and the **99 `must_have` conformance/regression tests** mined from `apache/flink`.
+Canonical engineering blueprint for building a custom Apache Flink `StateBackend`: required interfaces, `StreamTask` lifecycle wiring, the 5 protocol invariants that prevent data loss, and the **128 `must_have` conformance/regression tests** mined from `apache/flink`.
 
 > **Version Boundary (`1.20` vs. `2.0+`):**
 > - **Flink `1.20` & `2.0+`:** `StateBackend`, `StateBackendFactory`, `ConfigurableStateBackend`, `AbstractKeyedStateBackend`, `SnapshotStrategy`, `SnapshotStrategyRunner`, `CheckpointStateOutputStream`, `SharedStateRegistry`, and `RecoveryClaimMode` (`NO_CLAIM` / `CLAIM`).
@@ -88,17 +88,18 @@ Shutdown ordering (`StreamOperatorStateHandler.dispose()`): Flink uses Guava `Cl
 
 ---
 
-## 4. Conformance & Regression Test Blueprint (`372` Mined Tests → `99` `must_have`)
+## 4. Conformance & Regression Test Blueprint (`436` Mined Tests → `128` `must_have`)
 
-Any new `StateBackend` must pass **four complementary test suites** mined 100% from `apache/flink` (`tools/repo-miner/`, queryable via LanceDB `search_tests`):
+Any new `StateBackend` must pass **five complementary test suites** mined 100% from `apache/flink` (`tools/repo-miner/`, queryable via LanceDB `search_tests`):
 
 | Test Suite | Total Tests | `must_have` | `recommended` | `engine_specific` | What It Enforces |
 |---|---:|---:|---:|---:|---|
 | **[`StateBackendTestBase`](../experiments/statebackend-conformance-tests/TEST_BLUEPRINT.md)** (`flink-runtime`, V1) | 73 | **57** | 15 | 1 | Core sync State V1 contract: all 5 state types, null/default/merging semantics, Kryo/POJO schema evolution, uneven key-group rescaling (`15↔77`), unaccessed state snapshots, and concurrent access races. |
 | **[`StateBackendTestV2Base`](../experiments/statebackend-v2-conformance-tests/TEST_BLUEPRINT.md)** (`flink-runtime`, V2) | 6 | **6** | 0 | 0 | **Thin shared async State V2 harness (only 6 tests vs. 73 in V1!):** async snapshot, scale-up (`2→5`), scale-down (`4→3`), priority queues, and `ValueState` TTL. **Missing:** async `Map`/`List`/`Reducing`/`Aggregating` semantics, schema evolution, unaccessed state, cancellation, and `object-reuse`. |
+| **[`flink-runtime/asyncprocessing`](../experiments/aec-tests/TEST_BLUEPRINT.md)** (`AEC` runtime) | 64 | **29** | 21 | 14 | Async execution ordering invariants: `EpochManager` watermark/checkpoint drain, `KeyAccountingUnit` per-key locking, `AbstractStateIterator` partial loading, derived-request deadlock prevention (`testManyAsyncProcessWithKey`), and async exception propagation. *(Still has `0` `pipeline.object-reuse` tests.)* |
 | **[`flink-statebackend-rocksdb`](../experiments/rocksdb-tests/TEST_BLUEPRINT.md)** (`src/test/java`) | 158 | **24** | 39 | 95 | Hard-won production regression guards: `CLAIM` savepoint→checkpoint round-trip (`FLINK-39964`), neighbor tombstone isolation on empty/cleared `MapState` (`FLINK-40584`), async snapshot cancellation & pre-start disposal (`FLINK-5146`), and non-multiple rescaling (`2↔7`, `2↔3`). |
 | **[`flink-statebackend-forst`](../experiments/forst-tests/TEST_BLUEPRINT.md)** (`src/test/java`) | 135 | **12** | 33 | 90 | Async State V2 batch execution (`ForStStateExecutorTest`), async `ListState` merge/TTL (`ForStListStateTest`), async/sync schema migration (`ForStStateMigrationTest`), and late-notification incremental snapshots. *(Exposes `0` `must_have` lifecycle/cancellation tests — see [ForSt Gap Audit](../sources/forst-vs-rocksdb-bug-gap-audit.md).)* |
-| **TOTAL** | **372** | **99** | **87** | **186** | Extend `StateBackendTestBase` + `StateBackendTestV2Base` (note V2's 6-test gap!), port the `24` RocksDB regression guards, and write custom V2 concurrency/cancellation/schema tests. |
+| **TOTAL** | **436** | **128** | **108** | **200** | Extend `StateBackendTestBase` + `StateBackendTestV2Base` (note V2's 6-test gap!), port the `24` RocksDB regression guards, and verify async ordering + `object-reuse` invariants. |
 
 ### Priority Verification Matrix (Invariant → Required Tests)
 

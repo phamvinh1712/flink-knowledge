@@ -12,7 +12,7 @@ tags: [index, navigation]
 One-line map of all curated Apache Flink research notes, organized by research pillar. Read this file and `OPEN_QUESTIONS.md` first before opening deeper documents.
 
 ## Part I — Building a Custom StateBackend (Interfaces, RocksDB Blueprints & Tests)
-- `topics/statebackend-interface-and-durability.md` — `[verified]` `[1.20, 2.0–2.5]` Canonical custom `StateBackend` blueprint: interface checklist, `StreamTask` lifecycle, 5 durability invariants, and 99 `must_have` conformance/regression tests.
+- `topics/statebackend-interface-and-durability.md` — `[verified]` `[1.20, 2.0–2.5]` Canonical custom `StateBackend` blueprint: interface checklist, `StreamTask` lifecycle, 5 durability invariants, and 128 `must_have` conformance/regression tests.
 - `sources/flink-statebackend-interface-audit.md` — `[verified]` `[1.20, 2.0–2.5]` Direct `apache/flink` `master` (`f3753791160`) audit of 22 `StateBackend`, `SnapshotStrategy`, `SharedStateRegistry`, and `StreamTask` checkpoint integration classes.
 - `sources/flink-rocksdb-dataloss-history.md` — `[verified]` `[1.4–2.5]` Census-backed (`499/499` commits) 9-year audit of RocksDB data-loss, unrestorable-checkpoint, and silent corruption bugs (`FLINK-38574`, `39964`, `35570`, `29913`, `26985`, `25395`, `9373`, `36338`, `40584`, `12296`, `11280`, `11273`, `11094`) + 6 design rules.
 - `sources/flink-rocksdb-perf-history.md` — `[verified]` `[1.4–2.5]` Census-backed (`499/499` commits) 10-year catalog of RocksDB memory, native leak (`FLINK-5146`, `39753`, `39923`, `35556`), compaction, JNI, and rescale fixes + 5 design principles.
@@ -41,6 +41,10 @@ One-line map of all curated Apache Flink research notes, organized by research p
 - `experiments/forst-commits/RECEIPT.md` — `[verified]` `[2.0–2.5]` 100%-accounting subtractive git census (`170/170` ForSt commits; `139` `src/main`).
 - `experiments/forst-tests/TEST_BLUEPRINT.md` — `[verified]` `[2.5-SNAPSHOT]` Full `flink-statebackend-forst` test blueprint (`135/135` `@Test` methods: `12` `must_have`, `33` `recommended`, `90` `engine_specific`; `372` total tests indexed in LanceDB `search_tests`).
 - `experiments/forst-tests/TEST_RECEIPT.md` — `[verified]` `[2.5-SNAPSHOT]` Pure-Rust extraction receipt for `flink-statebackend-forst/src/test/java` (`135` tests across `31` classes).
+- `experiments/aec-commits/CLUSTER_REPORT.md` — `[verified]` `[2.0–2.5]` Full `flink-runtime/asyncprocessing` `src/main` diff+Jira LLM census (`97/97` accounted, `93/97` Jira-enriched, **`14` real bugs = `14.4%` bug density** vs. `41.7%` in ForSt — zero bugs since Jan 2025; `702` unique commits indexed in LanceDB `search_commits`).
+- `experiments/aec-commits/RECEIPT.md` — `[verified]` `[2.0–2.5]` 100%-accounting subtractive git census (`112/112` AEC commits; `97` `src/main`).
+- `experiments/aec-tests/TEST_BLUEPRINT.md` — `[verified]` `[2.5-SNAPSHOT]` Full `flink-runtime/asyncprocessing` test blueprint (`64/64` `@Test` methods: `29` `must_have`, `21` `recommended`, `14` `engine_specific`, `0` `pipeline.object-reuse` tests; `436` total tests indexed in LanceDB `search_tests`).
+- `experiments/aec-tests/TEST_RECEIPT.md` — `[verified]` `[2.5-SNAPSHOT]` Pure-Rust extraction receipt for `flink-runtime/asyncprocessing` (`64` tests across `10` classes).
 
 ## Part III — Checkpointing Fundamentals, Guides & Research Log
 - `topics/checkpointing-and-state-overview.md` — `[verified]` `[1.20, 2.0–2.4]` Aligned/unaligned checkpoints, `FLIP-455` pre-barrier async drain (`drainInflightRecords(0)`), and Heap vs. RocksDB vs. ForSt comparison.

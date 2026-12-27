@@ -1,0 +1,311 @@
+{
+  "items": [
+    {
+      "test_id": "StateExecutionControllerTest#testBufferTimeout",
+      "primary_cluster": "performance_and_config",
+      "labels": [
+        "batching",
+        "buffer_timeout",
+        "request_buffer"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Async requests below batchSize are automatically triggered when the configured buffer timeout elapses, advancing the buffer sequence.",
+      "failure_prevented": "Stalled partial request batches waiting indefinitely in the active buffer under low traffic.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(aec.asyncRequestsBuffer.currentScheduledFuture.isDone()).isFalse();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateExecutionControllerTest#testUserCodeException",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": [
+        "exception_handling",
+        "user_callback",
+        "mailbox"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Exceptions thrown inside user async state callbacks are surfaced via the mailbox/exception handler upon execution rather than being silently swallowed.",
+      "failure_prevented": "Silent failure or task hang when user callback code throws a runtime exception asynchronously.",
+      "related_jira": "-",
+      "evidence_quote": "throw new FlinkRuntimeException(",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateExecutionControllerTest#testFrameworkException",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": [
+        "exception_handling",
+        "framework_error",
+        "mailbox_submission"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Failures when submitting AsyncFuture callbacks to the mailbox executor are caught and forwarded to the AsyncFrameworkExceptionHandler.",
+      "failure_prevented": "Unreported task-thread submission failures leaving async futures and in-flight records stuck.",
+      "related_jira": "-",
+      "evidence_quote": "\"Caught exception when submitting AsyncFuture's callback.\"",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateExecutionControllerTest#testEpochManager",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "epoch_manager",
+        "serial_between_epoch",
+        "non_record_drain"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Records in the same epoch share an Epoch and are completely drained before a non-record action executes in SERIAL_BETWEEN_EPOCH mode.",
+      "failure_prevented": "Non-record barriers (e.g., watermarks or checkpoints) overtaking in-flight async record callbacks and corrupting ordering semantics.",
+      "related_jira": "-",
+      "evidence_quote": "// SERIAL_BETWEEN_EPOCH mode would drain in-flight records on non-record arriving.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateExecutionControllerTest#testMixEpochMode",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "epoch_manager",
+        "parallel_between_epoch",
+        "serial_between_epoch",
+        "drain"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Epochs closed in PARALLEL_BETWEEN_EPOCH mode allow earlier epochs to remain in-flight, while closing an epoch in serial mode drains all preceding in-flight epochs.",
+      "failure_prevented": "Premature barrier completion or lost in-flight callbacks when mixing parallel and serial epoch barriers.",
+      "related_jira": "-",
+      "evidence_quote": "// when epoch3 close, all in-flight records should drain, epoch1 and epoch2 should finish.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncRunnableStreamOperatorTest#testCreateAsyncExecutionController",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": [
+        "operator_init",
+        "mailbox_priority",
+        "aec_wiring"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Opening AbstractAsyncRunnableStreamOperator initializes an AsyncExecutionController with a valid asyncExecutor and a MailboxExecutor priority above MIN_PRIORITY.",
+      "failure_prevented": "Missing async executor wiring or mailbox priority starvation on operator startup.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(((MailboxExecutorImpl) aec.getMailboxExecutor()).getPriority())",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncRunnableStreamOperatorTest#testRecordProcessorWithFirstRequestOrder",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "element_order",
+        "first_request_order",
+        "reference_counting",
+        "drain"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Under ElementOrder.FIRST_REQUEST_ORDER, an in-flight record holds a single processing context reference while blocked and releases it to zero after completion and drain.",
+      "failure_prevented": "Leaked record contexts or premature context release under FIRST_REQUEST_ORDER.",
+      "related_jira": "-",
+      "evidence_quote": "createTestHarness(128, 1, 0, ElementOrder.FIRST_REQUEST_ORDER))",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncRunnableStreamOperatorTest#testRecordProcessorWithRecordOrder",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "element_order",
+        "record_order",
+        "reference_counting",
+        "drain"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Under ElementOrder.RECORD_ORDER, the record processing context tracks sync-point and processor references while blocked and drops to zero upon completion and drain.",
+      "failure_prevented": "Context premature disposal or reference-count leaks during RECORD_ORDER async processing.",
+      "related_jira": "-",
+      "evidence_quote": "// Why greater than 1:  +1 when enter the processor; +1 when handle the SYNC_POINT",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncRunnableStreamOperatorTest#testAsyncProcessWithKey",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "async_process_with_key",
+        "record_order",
+        "key_context"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Operator-initiated asyncProcessWithKey inherits and maintains context reference counting under RECORD_ORDER until the async work completes.",
+      "failure_prevented": "Derived keyed async work losing its record context or executing out of order.",
+      "related_jira": "-",
+      "evidence_quote": "// Why greater than 1:  +1 when handle the SYNC_POINT; then accept +1",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncRunnableStreamOperatorTest#testDirectAsyncProcess",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "direct_async_process",
+        "record_order",
+        "drain"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Direct asyncProcess invocations complete cleanly and release all context references when draining async requests.",
+      "failure_prevented": "Dangling reference counts or unexecuted callbacks for direct asyncProcess calls.",
+      "related_jira": "-",
+      "evidence_quote": "testHarness.drainAsyncRequests();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncRunnableStreamOperatorTest#testManyAsyncProcessWithKey",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": [
+        "deadlock_avoidance",
+        "backpressure",
+        "derived_requests",
+        "priority_ordering"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Deriving more asyncProcessWithKey requests than ASYNC_STATE_TOTAL_BUFFER_SIZE completes without deadlock and preserves AEC priority ordering.",
+      "failure_prevented": "Buffer-full deadlock when in-flight records spawn nested/derived async requests.",
+      "related_jira": "-",
+      "evidence_quote": "// This test is for verifying StateExecutionController could avoid deadlock for derived",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncRunnableStreamOperatorTest#testCheckpointDrain",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": [
+        "checkpoint_drain",
+        "in_flight_records",
+        "durability"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Draining async requests waits until all in-flight async operations finish and brings inFlightRecordNum to zero.",
+      "failure_prevented": "Snapshotting incomplete async state mutations during a checkpoint, causing state loss or corruption.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(asyncExecutionController.getInFlightRecordNum()).isEqualTo(1);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncRunnableStreamOperatorTest#testNonRecordProcess",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "non_record",
+        "latency_marker",
+        "ordering_barrier"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Non-record events (LatencyMarker) are held behind in-flight async records and execute only after prior records complete.",
+      "failure_prevented": "Latency markers or control events bypassing in-flight records and breaking stream ordering.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(testOperator.getLatencyProcessed()).isEqualTo(0);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncRunnableStreamOperatorTest#testWatermark",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "watermark",
+        "async_timer",
+        "event_time"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "Watermarks trigger async timer processing and emit downstream in order after preceding async element processing.",
+      "failure_prevented": "Lost or misordered watermarks and timers under async state/timer execution.",
+      "related_jira": "-",
+      "evidence_quote": "testHarness.processWatermark(10L);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncRunnableStreamOperatorTest#testWatermarkHooks",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "watermark_hooks",
+        "async_process_with_key",
+        "two_input"
+      ],
+      "portability": "recommended",
+      "invariant_tested": "Pre-process and post-process watermark hooks can dispatch keyed async work with proper key context and filter or transform emitted watermarks.",
+      "failure_prevented": "Wrong key context or broken watermark hook invocation in two-input async operators.",
+      "related_jira": "-",
+      "evidence_quote": "testOperator.setPreProcessFunction(",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncRunnableStreamOperatorTest#testWatermarkStatus",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "watermark_status",
+        "idle_status",
+        "ordering_barrier"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "WatermarkStatus.IDLE waits behind in-flight records and watermarks and emits downstream strictly in order after completion.",
+      "failure_prevented": "IDLE status overtaking in-flight records or watermarks and causing premature downstream watermark advancement.",
+      "related_jira": "-",
+      "evidence_quote": "containsExactly(new Watermark(205L), WatermarkStatus.IDLE);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncRunnableStreamOperatorTest#testIdleWatermarkHandling",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "watermark_status",
+        "two_input",
+        "idle_channel",
+        "watermark_alignment"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "In a two-input async operator, marking one input IDLE advances the combined watermark and releases buffered records and watermarks from the active input in order.",
+      "failure_prevented": "Combined watermark stalling forever when one input channel becomes idle during async execution.",
+      "related_jira": "-",
+      "evidence_quote": "testHarness.processWatermarkStatus2(WatermarkStatus.IDLE);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncStateStreamOperatorTest#testCreateAsyncExecutionController",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": [
+        "operator_init",
+        "mailbox_priority",
+        "aec_wiring"
+      ],
+      "portability": "engine_specific",
+      "invariant_tested": "Opening AbstractAsyncStateStreamOperator initializes an AsyncExecutionController with an asyncExecutor and a MailboxExecutor priority above MIN_PRIORITY.",
+      "failure_prevented": "Missing AEC or asyncExecutor initialization and mailbox priority misconfiguration on AbstractAsyncStateStreamOperator.",
+      "related_jira": "-",
+      "evidence_quote": ".isInstanceOf(AbstractAsyncStateStreamOperator.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncStateStreamOperatorTest#testRecordProcessorWithFirstRequestOrder",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "element_order",
+        "first_request_order",
+        "reference_counting",
+        "drain"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "On AbstractAsyncStateStreamOperator under FIRST_REQUEST_ORDER, an in-flight record holds one context reference while blocked and drops to zero after drainStateRequests.",
+      "failure_prevented": "Leaked record contexts or premature context release on keyed async state operators.",
+      "related_jira": "-",
+      "evidence_quote": "testHarness.drainStateRequests();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "AbstractAsyncStateStreamOperatorTest#testRecordProcessorWithRecordOrder",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": [
+        "element_order",
+        "record_order",
+        "reference_counting",
+        "drain"
+      ],
+      "portability": "must_have",
+      "invariant_tested": "On AbstractAsyncStateStreamOperator under RECORD_ORDER, the context reference count reflects processor and sync-point holds while blocked and drops to zero after drainStateRequests.",
+      "failure_prevented": "Reference-count leaks or premature context release under RECORD_ORDER on keyed async state operators.",
+      "related_jira": "-",
+      "evidence_quote": "// Why greater than 1:  +1 when enter the processor; +1 when handle the SYNC_POINT",
+      "confidence": "high"
+    }
+  ]
+}

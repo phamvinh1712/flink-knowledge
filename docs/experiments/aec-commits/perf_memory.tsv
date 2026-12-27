@@ -1,0 +1,19 @@
+hash	date	jira	bucket	touches_compare	file_count	subject
+aa6a8db2def	2025-02-09	-	perf_memory	false	6	[hotfix] Rename the buffer config options for async state processing
+822ac6495bf	2025-01-30	FLINK-37206	perf_memory	false	7	[FLINK-37206][Runtime] Fix initialization of batching timer service in async state operators (#26071)
+180d587717b	2025-01-18	FLINK-37164	perf_memory	false	13	[FLINK-37164][Runtime] Speed up state v2 synchronous methods execution (#26005)
+33de4ea7739	2025-01-17	FLINK-37140	perf_memory	false	10	[FLINK-37140][runtime] Create async timer service when restore async operator (#25993)
+e9d9cb2278e	2025-01-13	FLINK-37017	perf_memory	false	5	[FLINK-37017][Runtime] Allow buffer overdraft in async state processing
+e3c28414a75	2025-01-13	FLINK-35412	perf_memory	false	5	[FLINK-35412][Runtime] Remove `BatchCallbackRunner`
+0bfbef664fc	2025-01-10	FLINK-37089	perf_memory	false	3	[FLINK-37089][Runtime] Avoid deadlock draining for derived async processing
+43c50b91418	2024-12-12	FLINK-36875	perf_memory	false	10	[FLINK-36875][runtime] Complete timer before emiting watermark (#25773)
+82031921de0	2024-12-03	FLINK-36823	perf_memory	false	2	[FLINK-36823][Checkpointing] Drain state requests after the user function perform snapshotState (#25715)
+dbfc83d1cfd	2024-10-30	FLINK-35268	perf_memory	false	38	[FLINK-35268][state] Add ttl interface for Async State API && implement TtlListStateV2/TtlValueStateV2 (#25515)
+039a07d09cf	2024-10-23	FLINK-35029	perf_memory	false	25	[FLINK-35029][state/forst] Store timer in JVM heap when use async state backend (#25501)
+a2cd64c7ea5	2024-09-19	FLINK-35411	perf_memory	false	5	[FLINK-35411][Runtime] Introduce periodic timeout check for state requests buffer
+475a751e4de	2024-09-17	FLINK-35411	perf_memory	false	13	[FLINK-35411][Runtime] Optimize drain of async state requests
+9a831ebfec6	2024-09-19	FLINK-35412	perf_memory	false	2	[FLINK-35412][State/Runtime] Batch execution of async state request callback (#24832)
+d43aeafa5a5	2024-05-10	FLINK-35047	perf_memory	false	5	[FLINK-35047][state] Shutdown StateExecutors when ForStKeyedStateBackend is disposed (#24768)
+3ff2ba43720	2024-04-22	FLINK-35026	perf_memory	false	4	[FLINK-35026][runtime] Implement buffer timeout of AEC
+0b2e9880354	2024-04-16	FLINK-35028	perf_memory	false	15	[FLINK-35028][runtime] Timer firing under async execution model
+6d139a19c80	2024-04-15	FLINK-35024	perf_memory	false	3	[FLINK-35024][Runtime/State] Implement the record buffer of AsyncExecutionController (#24633)
