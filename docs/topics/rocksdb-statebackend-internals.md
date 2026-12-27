@@ -104,6 +104,21 @@ Because RocksDB allocates memory in C++ off-heap (outside JVM GC), Flink shares 
   2. **Key-group clipping (`RocksDBIncrementalCheckpointUtils.java:134`):** Runs `clipDBWithKeyGroupRange()` via `deleteRange` (and optionally `deleteFilesInRange`, `FLINK-34050`) on `[0, startKG)` and `(endKG, maxKG]`.
   3. **Zero-deserialization `IngestDB` merge (`FLINK-31238`, `L414`):** Opens each remaining handle in a temp DB with `setDisableAutoCompactions(true)` (`FLINK-38415`), exports clean SSTs via `checkpoint.exportColumnFamily()`, and ingests them directly via `ingestExternalFile()`. Only handles containing mixed out-of-range keys fall back to key-by-key `RocksIteratorWrapper` + `WriteBatch` copying.
 
+### Why SST Files Are Not Cleaned Up During Rescale (`1.20–2.5`)
+
+By default, `clipDBWithKeyGroupRange()` **deletes zero SST files** because **both** reclamation options in `RocksDBConfigurableOptions.java` default to **`false`**:
+
+1. **Logical range tombstones only (`RocksDBIncrementalCheckpointUtils.java:205-218`):** With `state.backend.rocksdb.rescaling.use-delete-files-in-range` (`L330–L335`) set to `false`, `db.deleteFilesInRanges()` is skipped and only `db.deleteRange()` executes—writing range tombstones into the memtable/L0 while **100% of pre-rescale SSTs remain on local disk**. Because out-of-range key-groups receive zero new writes, cold bottom-level SSTs (L3–L6) do not compact naturally.
+2. **Boundary-straddling SSTs survive even with `use-delete-files-in-range = true` (`FLINK-34050`):** `db.deleteFilesInRanges(..., false)` only drops an SST whose entire `[smallestKey, largestKey]` lies strictly inside a deleted range; any L0 or bottom-level SST overlapping even one owned key-group cannot be dropped and stays until compacted.
+3. **Remote checkpoint S3/DFS pinning (`SharedStateRegistryImpl`):** On `P = 1 → N` scale-out, all `N` subtasks re-reference the same pre-rescale `PhysicalStateHandleID` SSTs. JM deletes a shared SST only when `lastUsedCheckpointID < lowestCheckpointID` across **every** subtask—so one cold subtask pins the entire pre-rescale dataset on remote storage alongside post-rescale SSTs.
+4. **Back-to-back rescale cliff (`allInRange() == false`):** If a second rescale runs before stale SSTs compact out, `checkSstDataAgainstKeyGroupRange()` fails `allInRange()` and forces fallback from `IngestDB` to slow key-by-key `RocksIteratorWrapper` + `WriteBatch` copying.
+
+| Config Key (`RocksDBConfigurableOptions`) | Default | Effect & Trade-Off |
+|---|---|---|
+| `state.backend.rocksdb.rescaling.use-delete-files-in-range` | `false` (`L333`) | Drops strictly out-of-range non-overlapping SSTs during clipping (`FLINK-34050`); still leaves L0/boundary-straddling SSTs. |
+| `state.backend.rocksdb.incremental-restore-async-compact-after-rescale` | `false` (`L326`) | Runs background `createAsyncRangeCompactionTask()` (`RocksDBIncrementalCheckpointUtils.java:240-310`, `compactRange(kForceOptimized)`) over out-of-range intervals; reclaims straddling SSTs at the cost of post-rescale TM CPU/SSD IOPS spikes. *(Not implemented in `flink-statebackend-forst` on `master` `f3753791160`.)* |
+| `state.backend.rocksdb.compaction.filter.periodic-compaction-time` | `30d` | Forces periodic compaction of cold SSTs even without new writes. |
+
 ---
 
 ## 7. Known Operational Limits & Mined History Links
