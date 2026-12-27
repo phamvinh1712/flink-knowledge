@@ -1,15 +1,16 @@
 ---
 title: "ForStDB Architectural Critique (Flink 2.0–2.4.0)"
 category: topic
-flink_versions: ["2.0", "2.1", "2.2", "2.3", "2.4"]
+flink_versions: ["2.0", "2.1", "2.2", "2.3", "2.4", "2.5-SNAPSHOT"]
 status: verified
 confidence: high
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 sources:
   - sources/flink-2.4-forst-source-audit.md
   - sources/flink-2.4-aec-and-forstfs-audit.md
   - sources/flink-2.4-checkpoint-and-transfer-audit.md
   - sources/flink-2.4-correctness-and-dataloss-audit.md
+  - sources/forst-vs-rocksdb-bug-gap-audit.md
   - sources/flip-473-async-sql-operators.md
   - sources/vldb-2025-flink-disaggregated-state.md
 related:
@@ -57,6 +58,7 @@ tags: [forst, critique, rocksdb, disaggregated-state, compaction, savepoints, re
 2. **Irreversible `giveUpOwnership()` split-brain (`ReusableDataTransferStrategy.java:56-70`, `ForStIncrementalSnapshotStrategy.java:181-185`, `MappingEntry.java:147-150`):** Ownership flips to `NOT_OWNED` with no abort rollback—leaking remote SSTs on checkpoint failure and allowing JM to delete live SSTs out from under ForSt (`FLINK-37686`).
 3. **Silent record overwrite & key-lock corruption under `pipeline.object-reuse` (`AsyncKeyOrderedProcessing.java:63-68`, `OperatorChain.java:721, 966`, `KeyAccountingUnit.java:46-58`):** Deferred `RECORD_ORDER` callbacks capture uncopied mutable records/keys when chained via `ChainingOutput`.
 4. **High historical correctness bug density:** Confirmed fixes include remote directory deletion (`FLINK-38433`), broken `MapState` serialization (`FLINK-40157`, `FLINK-37419`), duplicate snapshot keys (`FLINK-41810`), premature watermark emission before timers (`FLINK-36875`), and wrong-key context in `asyncProcessWithKey` (`FLINK-36963`). See [Correctness & Data-Loss Audit](../sources/flink-2.4-correctness-and-dataloss-audit.md).
+5. **Copy-paste fork drift leaves post-2024 RocksDB fixes unported (`master` `f3753791160`):** Because `flink-statebackend-forst` duplicates 100+ RocksDB Java files, 4 confirmed RocksDB data-loss/corruption fixes never reached ForSt: `FLINK-38415` (auto-compaction still enabled on temp IngestDB restore instances), `FLINK-40584` (`ForStSyncMapState` advances invalid iterator after `remove()` and never clears inherited `ReadOptions` seek bounds), `FLINK-35580` (`ForStDBWriteBatchWrapper.cancelled` is dead code + migration registers wrong wrapper), and `FLINK-40297` (lossy TTL migration; async ForSt lacks migration entirely). See [ForSt vs. RocksDB Bug Gap Audit](../sources/forst-vs-rocksdb-bug-gap-audit.md).
 
 ## 6. Primary Source Citation Index (`release-2.4.0`)
 
@@ -72,3 +74,4 @@ tags: [forst, critique, rocksdb, disaggregated-state, compaction, savepoints, re
 | Hot-key serialization & +100ms timeout check | `AsyncExecutionController.java:56, 75-81, 260-306` |
 | Stalled 6-operator SQL coverage & silent fallbacks | `StreamExecGroupAggregate/WindowAggregate/Join/Deduplicate/Rank.java`, `AggregateUtil.scala:1190-1203`, `WindowUtil.scala:378-391` |
 | `FLIP-430` absent & late-2026 leaks | `apache/flink` `release-2.4.0` tree; `master` commits `0edbffc5`, `8fc9538b`, `44bdd917`, `89265005` |
+| Unported post-fork RocksDB fixes (`FLINK-38415`, `40584`, `35580`, `40297`) | `ForStIncrementalRestoreOperation.java:944-980`, `ForStSyncMapState.java:664-674`, `ForStDBWriteBatchWrapper.java:65-170`, `ForStSyncKeyedStateBackend.java:893-917` (`master` `f3753791160`) |
