@@ -186,18 +186,18 @@ Size each TaskManager's local RocksDB disk to $\max(M_{\text{normal}} \cdot B_{\
 | **Scale-Down (exact divisor)** e.g. `10 → 5` ($d=2$) | $r = 0$, `0` out-of-range waste | **`2.5×` $B_{\text{new}}$** | **`5.0×` $B_{\text{old}}$** | **Zero rescale waste** — matches normal ops on the larger $B_{\text{new}}$. |
 | **Scale-Down (non-divisor)** e.g. `8 → 5` | $r > g$, up to $q+2$ handles/slot | **`3.3× – 3.6×` $B_{\text{new}}$** | **`5.3× – 5.8×` $B_{\text{old}}$** | **Rescale peak wins** — `8 → 5` downloads `3` full handles per boundary subtask (`1.88×` live state pre-compaction). |
 
-#### Quick Cheat Sheet (Even Keys, Standard Incremental Checkpoints, `local-recovery: false`)
+#### Quick Cheat Sheet (`P = 6`, Even Keys, Standard Incremental Checkpoints, `local-recovery: false`)
 
 | Scenario | Full Checkpoint | Slots per TM | Number of TMs | Disk per TM | Total Disk (All TMs) |
 |---|---:|---:|---:|---:|---:|
-| **Normal ops** (`P = 5`, no rescale) | `500 GB` | `2` | `3` | **`500 GB`** | **`1,500 GB`** (`3.0×` CP) |
-| **Clean scale-up** (`5 → 10`, exact `×2`) | `500 GB` | `2` | `5` | **`375 GB`** | **`1,875 GB`** (`3.75×` CP) |
-| **Messy scale-up** (`5 → 6`, non-multiple) | `500 GB` | `2` | `3` | **`710 GB`** | **`2,130 GB`** (`4.26×` CP) |
-| **Clean scale-down** (`10 → 5`, exact `÷2`) | `500 GB` | `2` | `3` | **`500 GB`** | **`1,500 GB`** (`3.0×` CP) |
-| **Messy scale-down** (`8 → 5`, non-divisor) | `500 GB` | `2` | `3` | **`720 GB`** | **`2,160 GB`** (`4.32×` CP) |
+| **Normal ops** (`P = 6`, no rescale) | `500 GB` | `2` | `3` | **`420 GB`** | **`1,260 GB`** (`2.5×` CP) |
+| **Clean scale-up** (`6 → 12`, exact `×2`) | `500 GB` | `2` | `6` | **`315 GB`** | **`1,890 GB`** (`3.8×` CP) |
+| **Messy scale-up** (`6 → 8`, `+1` TM) | `500 GB` | `2` | `4` | **`575 GB`** | **`2,300 GB`** (`4.6×` CP) |
+| **Clean scale-down** (`12 → 6`, exact `÷2`) | `500 GB` | `2` | `3` | **`420 GB`** | **`1,260 GB`** (`2.5×` CP) |
+| **Messy scale-down** (`8 → 6`, `-1` TM) | `500 GB` | `2` | `3` | **`525 GB`** | **`1,575 GB`** (`3.2×` CP) |
 
 - **How `Disk per TM` is built:** `(Live Data on 1 TM + Dead Rescale SSTs + Compaction Room) × 1.25` (25% free buffer). Every TM gets the same uniform volume size, so `Total Disk (All TMs) = Number of TMs × Disk per TM`.
-- **If using frequent savepoints or `local-recovery: true`:** Add **`+200 GB` / TM** for `P = 5` normal ops (`700 GB` / TM, `2,100 GB` total), or **`+1.25×`** one TM's post-rescale live state (`+125 GB` to `+250 GB` / TM) for rescale rows.
+- **If using frequent savepoints or `local-recovery: true`:** Add **`+165 GB` / TM** for `P = 6` normal ops (`585 GB` / TM, `1,755 GB` total), or **`+105` to `+210 GB` / TM** for rescale rows.
 
 ---
 
