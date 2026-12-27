@@ -1,3 +1,12 @@
+---
+title: "RocksDB Full 10-Year LLM Cluster Report (499 Commits)"
+category: experiment
+flink_versions: ["1.2", "1.8", "1.14", "1.18", "1.20", "2.0", "2.4", "2.5-SNAPSHOT"]
+status: verified
+last_verified: 2026-12-27
+tags: [experiment, rocksdb, forst, llm-classification, lancedb, repo-miner]
+---
+
 # LLM-Classified Cluster Report (100% Rust Pipeline)
 
 - **Scope:** repo=`apache/flink`, module=`flink-statebackend-rocksdb`, compare_target=`flink-statebackend-forst`

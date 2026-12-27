@@ -498,6 +498,12 @@ pub fn run_mine_tests(cfg: &MineTestsConfig) -> Result<(), String> {
     let with_jira = extracted.iter().filter(|t| !t.jira_refs.is_empty()).count();
     let receipt_path = cfg.out_dir.join("TEST_RECEIPT.md");
     let mut r = fs::File::create(&receipt_path).map_err(|e| e.to_string())?;
+    writeln!(
+        r,
+        "---\ntitle: \"Test Case Census Receipt ({})\"\ncategory: experiment\nflink_versions: [\"2.5-SNAPSHOT\"]\nstatus: verified\nlast_verified: 2026-12-27\ntags: [experiment, test-census, repo-miner]\n---\n",
+        cfg.module_name
+    )
+    .map_err(|e| e.to_string())?;
     writeln!(r, "# Test Case Census Receipt (100% Pure Rust)\n").map_err(|e| e.to_string())?;
     writeln!(
         r,
@@ -666,6 +672,12 @@ pub fn run_aggregate_tests(cfg: &AggregateTestsConfig) -> Result<(), String> {
 
     let report_path = cfg.out_dir.join("TEST_BLUEPRINT.md");
     let mut r = fs::File::create(&report_path).map_err(|e| e.to_string())?;
+    writeln!(
+        r,
+        "---\ntitle: \"StateBackend Conformance & Regression Test Blueprint ({} Tests)\"\ncategory: experiment\nflink_versions: [\"2.5-SNAPSHOT\"]\nstatus: verified\nlast_verified: 2026-12-27\ntags: [experiment, test-blueprint, lancedb, repo-miner]\n---\n",
+        merged.len()
+    )
+    .map_err(|e| e.to_string())?;
     writeln!(r, "# StateBackend Conformance & Regression Test Blueprint\n")
         .map_err(|e| e.to_string())?;
     writeln!(

@@ -1,3 +1,12 @@
+---
+title: "StateBackendTestBase Conformance Blueprint (73 Tests)"
+category: experiment
+flink_versions: ["1.20", "2.0", "2.4", "2.5-SNAPSHOT"]
+status: verified
+last_verified: 2026-12-27
+tags: [experiment, state-backend, conformance-tests, lancedb, repo-miner]
+---
+
 # StateBackend Conformance & Regression Test Blueprint
 
 - **Tests classified:** **73 / 73 (100.0% accounted)**

@@ -1,3 +1,12 @@
+---
+title: "StateBackendTestBase Conformance Test Receipt (73 Tests)"
+category: experiment
+flink_versions: ["1.20", "2.0", "2.4", "2.5-SNAPSHOT"]
+status: verified
+last_verified: 2026-12-27
+tags: [experiment, state-backend, conformance-tests, repo-miner]
+---
+
 # Test Case Census Receipt (100% Pure Rust)
 
 - **Scope:** repo=`apache/flink`, module=`flink-runtime-statebackend-conformance`

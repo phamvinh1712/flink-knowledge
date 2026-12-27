@@ -1,3 +1,12 @@
+---
+title: "RocksDB StateBackend Regression Test Blueprint (158 Tests)"
+category: experiment
+flink_versions: ["2.5-SNAPSHOT"]
+status: verified
+last_verified: 2026-12-27
+tags: [experiment, rocksdb, test-blueprint, lancedb, repo-miner]
+---
+
 # StateBackend Conformance & Regression Test Blueprint
 
 - **Tests classified:** **158 / 158 (100.0% accounted)**

@@ -8,56 +8,42 @@ sources:
   - ../sources/flink-statebackend-interface-audit.md
   - ../sources/flink-rocksdb-dataloss-history.md
   - ../sources/flink-rocksdb-perf-history.md
-  - ../sources/flink-2.4-correctness-and-dataloss-audit.md
+  - ../experiments/statebackend-conformance-tests/TEST_BLUEPRINT.md
+  - ../experiments/rocksdb-tests/TEST_BLUEPRINT.md
 related:
   - checkpointing-and-state-overview.md
   - disaggregated-state-and-forst.md
   - forstdb-architectural-critique.md
-tags: [state-backend, custom-state-backend, checkpointing, durability, data-loss, architecture]
+tags: [state-backend, custom-state-backend, checkpointing, durability, data-loss, conformance-tests, architecture]
 ---
 
 # Flink `StateBackend` Interface, Integration & Data-Loss Prevention
 
-Canonical blueprint for understanding how Apache Flink's `StateBackend` abstraction integrates with `StreamTask` execution, what is required to implement a custom `StateBackend`, and which protocol invariants prevent silent data loss or checkpoint corruption.
+Canonical engineering blueprint for building a custom Apache Flink `StateBackend`: required interfaces, `StreamTask` lifecycle wiring, the 5 protocol invariants that prevent data loss, and the **81 `must_have` conformance/regression tests** mined from `apache/flink`.
 
 > **Version Boundary (`1.20` vs. `2.0+`):**
 > - **Flink `1.20` & `2.0+`:** `StateBackend`, `StateBackendFactory`, `ConfigurableStateBackend`, `AbstractKeyedStateBackend`, `SnapshotStrategy`, `SnapshotStrategyRunner`, `CheckpointStateOutputStream`, `SharedStateRegistry`, and `RecoveryClaimMode` (`NO_CLAIM` / `CLAIM`).
-> - **Flink `2.0+` only:** `AsyncKeyedStateBackend` (`State V2` / AEC), `AsyncKeyedStateBackendAdaptor` fallback, and removal of application-defined `StateBackend` configuration in favor of `StateBackendFactory` via `state.backend.type`.
+> - **Flink `2.0+` only:** `AsyncKeyedStateBackend` (`State V2` / AEC), `AsyncKeyedStateBackendAdaptor` fallback, and removal of application-defined `StateBackend` config in favor of `StateBackendFactory` via `state.backend.type`.
 
 ---
 
-## 1. Requirements to Implement a Custom `StateBackend`
+## 1. Minimum Checklist to Implement a Custom `StateBackend`
 
-Flink separates the **serializable factory** (`StateBackend`) from the **per-subtask runtime engines** (`CheckpointableKeyedStateBackend`, `AsyncKeyedStateBackend`, and `OperatorStateBackend`).
-
-### Minimum Checklist for a Production Custom Backend
+Flink separates the **serializable factory** (`StateBackend`) from the **per-subtask runtime engines** (`CheckpointableKeyedStateBackend`, `AsyncKeyedStateBackend`, and `OperatorStateBackend`). Full 22-class line citations: [StateBackend Interface Audit](../sources/flink-statebackend-interface-audit.md).
 
 1. **Factory & Configuration (`StateBackend` + `StateBackendFactory`)**
-   - Implement `StateBackend` (`Serializable`, thread-safe) declaring:
-     - `useManagedMemory()` — whether Flink reserves TaskManager managed memory for native buffers/caches.
-     - `supportsNoClaimRestoreMode()` — must return `true` only if your backend guarantees it never mutates or deletes restored external snapshot files.
-     - `supportsSavepointFormat(SavepointFormatType)` — `CANONICAL` (portable cross-backend format) and/or `NATIVE`.
-     - `supportsAsyncKeyedStateBackend()` — `true` only if you implement `AsyncKeyedStateBackend<K>`.
-   - Implement `StateBackendFactory<MyBackend>` with a **public zero-argument constructor** so `StateBackendLoader` can instantiate it from `state.backend.type: com.example.MyStateBackendFactory`.
-   - Optionally implement `ConfigurableStateBackend` to merge cluster/job `ReadableConfig` options.
-
+   - Implement `StateBackend` (`Serializable`, thread-safe): declare `useManagedMemory()`, `supportsNoClaimRestoreMode()` (`true` *only* if restored external files are strictly immutable), `supportsSavepointFormat(SavepointFormatType)`, and `supportsAsyncKeyedStateBackend()`.
+   - Implement `StateBackendFactory<MyBackend>` with a **public zero-arg constructor** for `state.backend.type: com.example.MyStateBackendFactory`; optionally implement `ConfigurableStateBackend`.
 2. **Operator State Backend (Reuse Built-In)**
-   - Do **not** reimplement operator list/broadcast state from scratch. Delegate `createOperatorStateBackend(...)` to Flink's `DefaultOperatorStateBackendBuilder` (the same pattern used by `HashMapStateBackend`, `EmbeddedRocksDBStateBackend`, and `ForStStateBackend`).
-
+   - Delegate `createOperatorStateBackend(...)` to `DefaultOperatorStateBackendBuilder` (same pattern used by Heap, RocksDB, and ForSt).
 3. **Sync Keyed State Engine (`AbstractKeyedStateBackend<K>`)**
-   - Extend `AbstractKeyedStateBackend<K>` to inherit `InternalKeyContext`, `TtlStateFactory` wrapping, latency/size metrics wrapping, `cancelStreamRegistry`, and `InternalCheckpointListener`.
-   - Implement `KeyedStateFactory.createOrUpdateInternalState(...)` returning `InternalKvState` implementations for all 5 Flink state types (`ValueState`, `ListState`, `MapState`, `ReducingState`, `AggregatingState`).
-   - Partition all stored entries by **KeyGroup** (`[0..maxParallelism)` sliced to `keyGroupRange`) so rescaling works via key-group redistribution.
-   - Implement key/namespace iterators (`getKeys`, `getKeysAndKeyGroups`, `getKeysAndNamespaces`), `PriorityQueueSetFactory.create(...)` for timers (either heap-backed or backend-backed), `snapshot(...)`, and `savepoint()` (`FullSnapshotResources` for `CANONICAL` savepoints).
-   - Persist `StateMetaInfoSnapshot` (key, namespace, and value `TypeSerializerSnapshot`s) inside checkpoint metadata so schema evolution and serializer compatibility checks run on restore.
-
+   - Extend `AbstractKeyedStateBackend<K>` to inherit `InternalKeyContext`, `TtlStateFactory`, latency/size tracking, `cancelStreamRegistry`, and `InternalCheckpointListener`.
+   - Implement `createOrUpdateInternalState(...)` for all 5 state types (`Value`, `List`, `Map`, `Reducing`, `Aggregating`), partition entries by **KeyGroup** (`[0..maxParallelism)`), implement key/namespace iterators (`getKeys`, `getKeysAndKeyGroups`, `getKeysAndNamespaces`), `PriorityQueueSetFactory` (timers), `snapshot(...)`, `savepoint()` (`FullSnapshotResources`), and `StateMetaInfoSnapshot` persistence.
+   - Override `setCurrentKeyAndKeyGroup()` if your backend caches serialized key prefixes (`FLINK-36338`).
 4. **Async Keyed State Engine (`AsyncKeyedStateBackend<K>`, Optional in `2.0+`)**
-   - Only required if you want native non-blocking execution under State V2 / `AsyncExecutionController`.
-   - Otherwise return `supportsAsyncKeyedStateBackend() = false`; `StreamTaskStateInitializerImpl` automatically wraps your sync backend in `AsyncKeyedStateBackendAdaptor`.
-   - If implementing natively, you must implement `setup(StateRequestHandler)`, `createStateExecutor()`, `switchContext(RecordContext)`, and `snapshot(...)`. Note that as of `2.5-SNAPSHOT`, `StreamOperatorStateHandler` still throws `UnsupportedOperationException` for `CANONICAL` savepoints on `AsyncKeyedStateBackend`.
-
+   - Return `supportsAsyncKeyedStateBackend() = false` to get automatic wrapping via `AsyncKeyedStateBackendAdaptor`, or implement `setup(StateRequestHandler)`, `createStateExecutor()`, `switchContext(RecordContext)`, and `snapshot(...)`. Note: `StreamOperatorStateHandler` still throws `UnsupportedOperationException` for `CANONICAL` savepoints on `AsyncKeyedStateBackend` in `2.5-SNAPSHOT`.
 5. **Snapshot Execution (`SnapshotStrategy` + `SnapshotStrategyRunner`)**
-   - Implement `SnapshotStrategy<KeyedStateHandle, SR>` and run it through `SnapshotStrategyRunner` so Flink manages async execution, `AsyncSnapshotCallable` cancellation, `CloseableRegistry` stream unblocking, and guaranteed `SnapshotResources.release()` cleanup.
+   - Run snapshots through `SnapshotStrategyRunner` so Flink manages async execution, `AsyncSnapshotCallable` cancellation, `CloseableRegistry` stream unblocking, and guaranteed `SnapshotResources.release()` cleanup (including pre-start cancellation — `FLINK-5146`).
 
 ---
 
@@ -86,47 +72,43 @@ StreamOperatorStateHandler  ◄──►  SubtaskCheckpointCoordinatorImpl (Task
   6. dispose()                              [close() cancels I/O -> dispose() frees memory]
 ```
 
-Key integration detail on shutdown (`StreamOperatorStateHandler.dispose()`): Flink uses Guava `Closer` in reverse registration order to guarantee `close()` runs **before** `dispose()`. This ensures blocked checkpoint uploads abort before native memory or file handles are destroyed.
+Shutdown ordering (`StreamOperatorStateHandler.dispose()`): Flink uses Guava `Closer` in reverse registration order so `close()` aborts blocked checkpoint I/O **before** `dispose()` frees native memory or file handles.
 
 ---
 
 ## 3. Five Protocol Invariants That Prevent Data Loss
 
-Flink's `StateBackend` contract prevents data loss **only when both Flink and the custom backend uphold these five invariants**:
-
-| # | Invariant | Flink Mechanism | What a Custom Backend Must Guarantee |
-|---|---|---|---|
-| **1** | **Point-in-time snapshot isolation** | `SnapshotStrategy.syncPrepareResources(chkId)` runs on the task mailbox thread between barrier alignment and post-barrier record processing; `asyncSnapshot(...)` runs off-thread. | Post-barrier writes must **never** mutate the frozen `SnapshotResources` view (use COW maps, LSM hardlinks/snapshots, or immutable MVCC epochs). |
-| **2** | **Atomic output materialization** | `CheckpointStateOutputStream` separates `closeAndGetHandle()` (commit/retain) from `close()` (delete partial artifact on error/cancel). `AsyncSnapshotCallable` closes `snapshotCloseableRegistry` on abort. | Always register open streams with `snapshotCloseableRegistry`, call `closeAndGetHandle()` strictly on complete writes, and never publish partial files into a live cache or manifest before durable close. |
-| **3** | **JM-authoritative shared file ownership** | `IncrementalRemoteKeyedStateHandle.discardState()` deletes shared files **only if `!isRegistered`** (TM-side pre-ACK failure). Once JM registers handles in `SharedStateRegistryImpl`, only JM deletes files when `lastUsedCheckpointID < lowestCheckpointID`. `AsyncCheckpointRunnable` calls `declineWithoutDiscard()` if the ACK RPC throws. | **Never** let a TaskManager delete remote files that may already be referenced by a completed or in-flight JM checkpoint. Transfer ownership cleanly and wait for JM subsumption/GC. |
-| **4** | **`RecoveryClaimMode.NO_CLAIM` immutability** | `SharedStateRegistryImpl` tracks `highestNotClaimedCheckpointID` so JM never deletes files belonging to the restored external snapshot. | Never overwrite, compact-in-place, or delete restored remote files on startup or restore; write new files (or claim via full copy) so the original snapshot remains restorable. |
-| **5** | **Lossless rescaling & schema evolution** | `KeyedStateHandle.getIntersection(KeyGroupRange)` + stable `StateHandleID` + persisted `StateMetaInfoSnapshot` (`TypeSerializerSnapshot`). | Key-group intersections must be exact (no dropped/duplicated keys across subtasks), `StateHandleID` must survive serialization unchanged, and serializer metadata must be validated on restore. |
+| # | Invariant | Flink Mechanism | Custom Backend Contract | Primary Historical Evidence |
+|---|---|---|---|---|
+| **1** | **Point-in-time snapshot isolation** | `syncPrepareResources(chkId)` runs on the mailbox thread before post-barrier records; `asyncSnapshot(...)` runs off-thread. | Post-barrier writes must **never** mutate the frozen `SnapshotResources` view (COW maps, LSM snapshots, or MVCC epochs); copy state metadata maps during sync phase (`FLINK-8699`). | [RocksDB Data-Loss History](../sources/flink-rocksdb-dataloss-history.md) |
+| **2** | **Atomic output materialization** | `CheckpointStateOutputStream` separates `closeAndGetHandle()` (commit) from `close()` (delete partial artifact). `AsyncSnapshotCallable` closes `snapshotCloseableRegistry` on abort. | Register open streams with `snapshotCloseableRegistry`, commit strictly on complete write, and never publish partial files into live caches/manifests before durable close (`CachedDataOutputStream` bug in ForSt `2.4.0`). | [ForSt 2.4 Reproducers](../experiments/forst-2.4-correctness-repros.md) |
+| **3** | **JM-authoritative shared file ownership** | `IncrementalRemoteKeyedStateHandle.discardState()` deletes shared files **only if `!isRegistered`**. Once JM registers in `SharedStateRegistryImpl`, only JM deletes files. `AsyncCheckpointRunnable` calls `declineWithoutDiscard()` if ACK RPC fails. | Never key shared files by local filename (`FLINK-29913`), never reuse unconfirmed files (`FLINK-25395`), prune re-uploaded files from older confirmed bases (`FLINK-38574`), and never split deletion authority across TM and JM (`FileMappingManager.giveUpOwnership()`). | [RocksDB Data-Loss History](../sources/flink-rocksdb-dataloss-history.md) · [ForSt Bug Gap Audit](../sources/forst-vs-rocksdb-bug-gap-audit.md) |
+| **4** | **`RecoveryClaimMode.NO_CLAIM` immutability** | `SharedStateRegistryImpl` tracks `highestNotClaimedCheckpointID` so JM never deletes external snapshot files. | Never mutate, compact-in-place, or delete restored external files (`FLINK-26985`); serialize external handles as absolute paths (`FLINK-39964`); freeze compaction on temp restore DBs (`FLINK-38415`). | [RocksDB Data-Loss History](../sources/flink-rocksdb-dataloss-history.md) |
+| **5** | **Lossless rescaling, iteration & schema evolution** | `KeyedStateHandle.getIntersection(KeyGroupRange)` + stable `StateHandleID` + `StateMetaInfoSnapshot` (`TypeSerializerSnapshot`). | Partition keys by `[keyGroup \| key \| namespace \| userKey]`; check native iterator `status()` (`FLINK-9373`); bound prefix scans to `[prefix, nextPrefix)` without inherited seek restrictions (`FLINK-40584`); initialize unaccessed state metadata (`FLINK-11094`). | [RocksDB Perf & Design Learnings](../sources/flink-rocksdb-perf-history.md) |
 
 ---
 
-## 4. Lessons from Verified ForStDB Violations (`release-2.4.0`)
+## 4. Conformance & Regression Test Blueprint (`231` Mined Tests → `81` `must_have`)
 
-Several verified correctness and data-loss bugs in Flink `2.4.0`'s `ForStStateBackend` (see [Correctness & Data-Loss Audit](../sources/flink-2.4-correctness-and-dataloss-audit.md) and [Correctness Reproducers](../experiments/forst-2.4-correctness-repros.md)) happen specifically where the implementation bypasses these core `StateBackend` invariants:
+Any new `StateBackend` must pass **two complementary test suites** mined 100% from `apache/flink` (`tools/repo-miner/`, queryable via LanceDB `search_tests`):
 
-- **Invariant 2 violation (`CachedDataOutputStream`):** Publishes a cache entry to `FileBasedCache` during construction/write *before* `close()` succeeds, serving truncated/corrupt bytes to subsequent readers on failed writes.
-- **Invariant 3 violation (`FileMappingManager.giveUpOwnership()`):** Splits file-deletion authority between TM-side reference counting (`FileMappingManager`) and JM-side `SharedStateRegistry`, causing either orphaned remote files on rollback or `FileNotFoundException` read crashes when ownership flips irreversibly.
-- **Async boundary violation (`pipeline.object-reuse`):** Deferring record/key access into `AsyncExecutionController` without copying mutable reused objects silently overwrites queued records before the state callback executes.
+| Test Suite | Total Tests | `must_have` | `recommended` | `engine_specific` | What It Enforces |
+|---|---:|---:|---:|---:|---|
+| **[`StateBackendTestBase`](../experiments/statebackend-conformance-tests/TEST_BLUEPRINT.md)** (`flink-runtime`) | 73 | **57** | 15 | 1 | Core contract for all 5 state types, null/default/merging semantics, Kryo/POJO schema evolution, uneven key-group rescaling (`15↔77`), unaccessed state snapshots, and concurrent access races. |
+| **[`flink-statebackend-rocksdb`](../experiments/rocksdb-tests/TEST_BLUEPRINT.md)** (`src/test/java`) | 158 | **24** | 39 | 95 | Hard-won production regression guards: `CLAIM` savepoint→checkpoint round-trip (`FLINK-39964`), neighbor tombstone isolation on empty/cleared `MapState` (`FLINK-40584`), async snapshot cancellation & pre-start disposal (`FLINK-5146`), and non-multiple rescaling (`2↔7`, `2↔3`). |
+| **TOTAL** | **231** | **81** | **54** | **96** | Extend `StateBackendTestBase` first (`57` free conformance tests), then port the `24` `must_have` regression tests. |
 
-### Historical RocksDB Failure Modes Across These Exact Boundaries (`2017–2026`)
+### Priority Verification Matrix (Invariant → Required Tests)
 
-Nine years of `apache/flink` git history confirm that **~70% of RocksDB's data-loss bugs occurred at the TM↔JM incremental SST ownership boundary** rather than inside RocksDB C++ (see [RocksDB Historical Data-Loss Audit](../sources/flink-rocksdb-dataloss-history.md)):
-
-- **Delayed notification vs. JM subsumption (`FLINK-38574`):** Reusing a confirmed CP1 SST that CP2 re-uploaded and JM later deleted when subsuming CP1 → unrestorable checkpoint.
-- **Relative path corruption on `CLAIM` restore (`FLINK-39964`):** Reused native savepoint SSTs serialized as relative handles resolved against the wrong checkpoint directory.
-- **Registry key collision (`FLINK-29913`) & `NO_CLAIM` deletion (`FLINK-26985`):** Keying `SharedStateRegistry` by local filename or failing to guard `highestNotClaimedCheckpointID` caused JM to delete live or external-backup SSTs.
-- **Local directory collision (`FLINK-12296`) & iterator/serializer bugs (`FLINK-40584`, `FLINK-17800`, `FLINK-12064`):** Missing `operatorId` scoping wiped chained operators' local state; inherited `ReadOptions` seek bounds or stale key serializers silently dropped or corrupted keys.
+- **Snapshot Isolation & Durability (5 `must_have`):** `StateBackendTestBase#testSnapshotNonAccessedState`, `testEmptyStateCheckpointing`, `EmbeddedRocksDBStateBackendTest#testCompletingSnapshot`, `RocksDBAsyncSnapshotTest#testCleanupOfSnapshotsInFailureCase`, `RocksDBClaimSavepointThenCheckpointRestoreTest#testFirstCheckpointSurvivesMetadataRoundTrip`.
+- **State & Iterator Semantics (50 `must_have`):** All `Value`/`List`/`Map`/`Reducing`/`Aggregating` CRUD, null-guard, `mergeNamespaces`, `applyToAllKeys`, `getKeys*`, and priority-queue tests in `StateBackendTestBase` + neighbor-tombstone guards (`RocksDBMapStateTest#testEmptyMapDoesNotScanDeletedEntriesOfNextKey`, `testClearDoesNotScanDeletedEntriesOfNextKey`, `testIteratorCacheReloadDoesNotScanDeletedEntriesOfNextKey`) + 1-/2-byte key-group prefix decoding (`RocksDBRocksStateKeysIteratorTest#testIterator`).
+- **Rescaling & Schema Evolution (18 `must_have`):** `StateBackendTestBase` Kryo/POJO registration-order resilience + uneven `15↔77` key-group rescale tests + `RocksDBRecoveryTest` (`1→2`, `2↔8`, `2↔7`, `2↔3`, `2→1`) + `RocksIncrementalCheckpointRescalingTest` (`testScalingUp`, `testScalingDown`).
+- **Concurrency, Cancellation & Disposal (8 `must_have`):** `StateBackendTestBase#testValueStateRace`, `testCheckConcurrencyProblemWhenPerformingCheckpointAsync`, `RocksDBAsyncSnapshotTest#testFullyAsyncSnapshot`, `testCancelFullyAsyncCheckpoints`, and `EmbeddedRocksDBStateBackendTest` snapshot cancel/dispose suite (`testDismissingSnapshot`, `testDismissingSnapshotNotRunnable`, `testCancelRunningSnapshot`, `testReleasingSnapshotAfterBackendClosed`).
 
 ---
 
-## 5. Related Notes
+## 5. Deep-Dive References
 
-- [Source Audit: Flink `StateBackend` Interface, Integration & Durability Protocol](../sources/flink-statebackend-interface-audit.md) — Class-by-class line citations from `apache/flink` `master` (`f3753791160`).
-- [Source Audit: Flink RocksDB StateBackend Historical Data-Loss Bugs (2017–2026)](../sources/flink-rocksdb-dataloss-history.md) — 13 commit-verified RocksDB data-loss and unrestorable-checkpoint bugs.
-- [Source Audit: Flink RocksDB Performance Issues & Fixes (2017–2026)](../sources/flink-rocksdb-perf-history.md) — 10-year catalog of RocksDB memory, compaction, JNI/serialization, and rescale bottlenecks + 5 design principles for new StateBackends.
-- [Checkpointing & State Backends Overview](checkpointing-and-state-overview.md) — Aligned/unaligned checkpoints and Heap vs. RocksDB vs. ForSt comparison.
-- [ForStDB Architectural Critique (2.0–2.4.0)](forstdb-architectural-critique.md) — Full synthesis of ForStDB's design flaws.
+- **Interface & Runtime Wiring:** [StateBackend Interface Audit](../sources/flink-statebackend-interface-audit.md) (22 classes)
+- **Bug & Performance Blueprints (499-Commit Census):** [RocksDB Data-Loss History](../sources/flink-rocksdb-dataloss-history.md) · [RocksDB Perf & Resource Learnings](../sources/flink-rocksdb-perf-history.md) · [499-Commit Cluster Report](../experiments/rocksdb-full-499/CLUSTER_REPORT.md)
+- **What NOT to Repeat (ForStDB):** [ForStDB Architectural Critique](forstdb-architectural-critique.md) · [ForSt vs. RocksDB Bug Gap Audit](../sources/forst-vs-rocksdb-bug-gap-audit.md)

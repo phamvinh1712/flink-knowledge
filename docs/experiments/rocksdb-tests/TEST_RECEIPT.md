@@ -1,3 +1,12 @@
+---
+title: "RocksDB StateBackend Test Census Receipt (158 Tests)"
+category: experiment
+flink_versions: ["2.5-SNAPSHOT"]
+status: verified
+last_verified: 2026-12-27
+tags: [experiment, rocksdb, test-census, repo-miner]
+---
+
 # Test Case Census Receipt (100% Pure Rust)
 
 - **Scope:** repo=`apache/flink`, module=`flink-statebackend-rocksdb`

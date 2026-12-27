@@ -1,3 +1,12 @@
+---
+title: "RocksDB 100% Git Commit Census Receipt (671 Commits / 36 Unported)"
+category: experiment
+flink_versions: ["1.2", "1.8", "1.14", "1.18", "1.20", "2.0", "2.4", "2.5-SNAPSHOT"]
+status: verified
+last_verified: 2026-12-27
+tags: [experiment, rocksdb, forst, git-census, repo-miner]
+---
+
 # Git Commit Census Receipt
 
 - **Repository:** `/Users/vinhpham/Documents/GitHub/flink`

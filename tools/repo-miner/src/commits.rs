@@ -701,6 +701,12 @@ pub fn run_harvest(cfg: &HarvestConfig) -> Result<(), String> {
     };
     let non_main_count = *counts.get(Bucket::ExcludedNonMain.label()).unwrap_or(&0);
 
+    writeln!(
+        r,
+        "---\ntitle: \"Git Commit Census Receipt ({})\"\ncategory: experiment\nflink_versions: [\"2.5-SNAPSHOT\"]\nstatus: verified\nlast_verified: 2026-12-27\ntags: [experiment, git-census, repo-miner]\n---\n",
+        head_sha
+    )
+    .map_err(|e| e.to_string())?;
     writeln!(r, "# Git Commit Census Receipt\n").map_err(|e| e.to_string())?;
     writeln!(r, "- **Repository:** `{}`", cfg.repo.display()).map_err(|e| e.to_string())?;
     writeln!(r, "- **HEAD SHA:** `{}`", head_sha).map_err(|e| e.to_string())?;
@@ -938,6 +944,16 @@ pub fn run_aggregate(cfg: &AggregateConfig) -> Result<(), String> {
     let report_path = cfg.out_dir.join("CLUSTER_REPORT.md");
     let mut r = fs::File::create(&report_path).map_err(|e| e.to_string())?;
 
+    writeln!(
+        r,
+        "---\ntitle: \"LLM-Classified Commit Cluster Report ({})\"\ncategory: experiment\nflink_versions: [\"2.5-SNAPSHOT\"]\nstatus: verified\nlast_verified: 2026-12-27\ntags: [experiment, llm-classification, lancedb, repo-miner]\n---\n",
+        if cfg.module_name.is_empty() {
+            "commits"
+        } else {
+            cfg.module_name.as_str()
+        }
+    )
+    .map_err(|e| e.to_string())?;
     writeln!(r, "# LLM-Classified Cluster Report (100% Rust Pipeline)\n")
         .map_err(|e| e.to_string())?;
     if !cfg.repo_name.is_empty() || !cfg.module_name.is_empty() {
