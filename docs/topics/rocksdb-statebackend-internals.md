@@ -119,6 +119,32 @@ By default, `clipDBWithKeyGroupRange()` **deletes zero SST files** because **bot
 | `state.backend.rocksdb.incremental-restore-async-compact-after-rescale` | `false` (`L326`) | Runs background `createAsyncRangeCompactionTask()` (`RocksDBIncrementalCheckpointUtils.java:240-310`, `compactRange(kForceOptimized)`) over out-of-range intervals; reclaims straddling SSTs at the cost of post-rescale TM CPU/SSD IOPS spikes. *(Not implemented in `flink-statebackend-forst` on `master` `f3753791160`.)* |
 | `state.backend.rocksdb.compaction.filter.periodic-compaction-time` | `30d` | Forces periodic compaction of cold SSTs even without new writes. |
 
+### Estimating Local Disk Allocation When Rescaling (`KeyGroupRangeAssignment` + `RocksDBIncrementalRestoreOperation`)
+
+Because Flink downloads every intersecting old subtask handle in **full** before clipping—and leaves 100% of SSTs on disk under default flags—naive `S_total / P_new` sizing under-provisions disk by **2.4×–3.2×** on non-multiple rescales.
+
+#### Exact Formulas (for $M \gg P$, uniform or max-subtask state $S_{\max} = \alpha \cdot S_{\text{total}} / P_{\text{old}}$)
+1. **Cluster-wide old handles downloaded (`KeyGroupRangeAssignment.java:105-106`):**
+   $$H_{\text{total}} = P_{\text{old}} + P_{\text{new}} - \gcd(P_{\text{old}}, P_{\text{new}}), \qquad D_{\text{cluster,download}} = H_{\text{total}} \cdot \frac{S_{\text{total}}}{P_{\text{old}}}$$
+2. **Worst-case intersecting handles per single new subtask ($k_{\max}$):**
+   - Exact scale-out multiple ($P_{\text{new}} \bmod P_{\text{old}} = 0$): $k_{\max} = 1$
+   - Non-multiple scale-out ($P_{\text{new}} > P_{\text{old}}$): $k_{\max} = 2$
+   - Scale-in ($P_{\text{new}} < P_{\text{old}}$): $k_{\max} = \lceil P_{\text{old}} / P_{\text{new}} \rceil + 1$ (non-divisor) or $P_{\text{old}} / P_{\text{new}}$ (exact divisor)
+3. **Worst-case TaskManager disk budget (`s` slots/TM, owned live state $S_{\text{live}} = \alpha \cdot S_{\text{total}} / P_{\text{new}}$):**
+   - Immediate post-rescale disk (default flags): $D_{\text{default}} = k_{\max} \cdot S_{\max}$
+   - Peak during compaction or back-to-back key-by-key fallback: $D_{\text{peak}} = D_{\text{default}} + S_{\text{live}}$
+   - Recommended safe TM volume (+25% margin; add `+0.5×–1.0× S_live` if `state.backend.local-recovery: true`):
+     $$D_{\text{TM,safe}} = s \cdot (D_{\text{default}} + S_{\text{live}}) \cdot 1.25$$
+
+#### Worked Example: `500 GB` State (`P = 5`, `100 GB`/subtask, `maxParallelism = 128`, `1` slot/TM)
+
+| Target `P` | Subtasks Straddling 2 Handles | Cluster Download (`H_total × 100 GB`) | Naive `500/P` | Worst Subtask (Default) | Worst Subtask Peak (Compaction / Fallback) | Safe Volume (+25%) |
+|---:|---:|---:|---:|---:|---:|---:|
+| **`6`** | `4 / 6` | **`1,000 GB`** (`2.0×`) | `83 GB` | **`200 GB`** (`2.4×` naive) | **`283 GB`** | **`355 GB`** |
+| **`7`** | `4 / 7` | **`1,100 GB`** (`2.2×`) | `71 GB` | **`200 GB`** (`2.8×` naive) | **`271 GB`** | **`340 GB`** |
+| **`8`** | `4 / 8` | **`1,200 GB`** (`2.4×`) | `63 GB` | **`200 GB`** (`3.2×` naive) | **`263 GB`** | **`330 GB`** |
+| **`10`** *(exact multiple)* | **`0 / 10`** | **`1,000 GB`** (`2.0×`) | `50 GB` | **`100 GB`** *(half!)* | **`150 GB`** | **`190 GB`** |
+
 ---
 
 ## 7. Known Operational Limits & Mined History Links
