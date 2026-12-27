@@ -7,6 +7,7 @@ last_verified: 2026-12-27
 sources:
   - ../sources/flink-statebackend-interface-audit.md
   - ../sources/flink-rocksdb-dataloss-history.md
+  - ../sources/flink-rocksdb-perf-history.md
   - ../sources/flink-2.4-correctness-and-dataloss-audit.md
 related:
   - checkpointing-and-state-overview.md
@@ -126,5 +127,6 @@ Nine years of `apache/flink` git history confirm that **~70% of RocksDB's data-l
 
 - [Source Audit: Flink `StateBackend` Interface, Integration & Durability Protocol](../sources/flink-statebackend-interface-audit.md) — Class-by-class line citations from `apache/flink` `master` (`f3753791160`).
 - [Source Audit: Flink RocksDB StateBackend Historical Data-Loss Bugs (2017–2026)](../sources/flink-rocksdb-dataloss-history.md) — 13 commit-verified RocksDB data-loss and unrestorable-checkpoint bugs.
+- [Source Audit: Flink RocksDB Performance Issues & Fixes (2017–2026)](../sources/flink-rocksdb-perf-history.md) — 10-year catalog of RocksDB memory, compaction, JNI/serialization, and rescale bottlenecks + 5 design principles for new StateBackends.
 - [Checkpointing & State Backends Overview](checkpointing-and-state-overview.md) — Aligned/unaligned checkpoints and Heap vs. RocksDB vs. ForSt comparison.
 - [ForStDB Architectural Critique (2.0–2.4.0)](forstdb-architectural-critique.md) — Full synthesis of ForStDB's design flaws.
