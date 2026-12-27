@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "test_id": "StateBackendTestBase#testMultipleValueStates",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["value-state", "state-isolation", "multi-state"],
+      "portability": "must_have",
+      "invariant_tested": "Multiple ValueState descriptors registered on the same keyed backend remain isolated from each other for the same key.",
+      "failure_prevented": "Prevents cross-state corruption or value overwrites when multiple ValueState instances share a backend and key.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(state2.value()).isEqualTo(13);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testValueStateNullUpdate",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["value-state", "null-handling", "clear-semantics"],
+      "portability": "must_have",
+      "invariant_tested": "Passing null to ValueState.update behaves identically to ValueState.clear rather than serializing or storing null.",
+      "failure_prevented": "Prevents NullPointerException during serialization or stale state retention when user code clears ValueState via update(null).",
+      "related_jira": "-",
+      "evidence_quote": "This test verifies that passing {@code null} to {@link ValueState#update(Object)} acts the",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testListState",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["list-state", "serialization", "crud-semantics"],
+      "portability": "must_have",
+      "invariant_tested": "ListState returns null when unset and accurately stores, retrieves, and serializes per-key list elements.",
+      "failure_prevented": "Prevents data corruption, wrong empty-state representation, or serialization mismatches in ListState implementations.",
+      "related_jira": "-",
+      "evidence_quote": "InternalKvState<Integer, VoidNamespace, String> kvState =",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testListStateAddNull",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["list-state", "null-handling", "validation"],
+      "portability": "must_have",
+      "invariant_tested": "Calling ListState.add(null) consistently throws NullPointerException across all state backend implementations.",
+      "failure_prevented": "Prevents inconsistent backend behavior or deferred serialization failures caused by inserting null elements into ListState.",
+      "related_jira": "-",
+      "evidence_quote": "assertThatThrownBy(() -> state.add(null)).isInstanceOf(NullPointerException.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testListStateAddAllNullEntries",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["list-state", "null-handling", "validation"],
+      "portability": "must_have",
+      "invariant_tested": "Calling ListState.addAll with a list containing null entries consistently throws NullPointerException.",
+      "failure_prevented": "Prevents partial writes or corrupted serialized lists when addAll receives a collection containing null elements.",
+      "related_jira": "-",
+      "evidence_quote": "assertThatThrownBy(() -> state.addAll(adding)).isInstanceOf(NullPointerException.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testListStateAddAllNull",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["list-state", "null-handling", "validation"],
+      "portability": "must_have",
+      "invariant_tested": "Calling ListState.addAll(null) consistently throws NullPointerException across all state backend implementations.",
+      "failure_prevented": "Prevents backend-specific crashes or silent no-ops when a null list is passed to ListState.addAll.",
+      "related_jira": "-",
+      "evidence_quote": "assertThatThrownBy(() -> state.addAll(null)).isInstanceOf(NullPointerException.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testListStateUpdateNullEntries",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["list-state", "null-handling", "validation"],
+      "portability": "must_have",
+      "invariant_tested": "Calling ListState.update with a list containing null entries consistently throws NullPointerException.",
+      "failure_prevented": "Prevents corrupting or partially overwriting existing list state when update receives a list with null elements.",
+      "related_jira": "-",
+      "evidence_quote": "assertThatThrownBy(() -> state.update(adding)).isInstanceOf(NullPointerException.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testListStateUpdateNull",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["list-state", "null-handling", "validation"],
+      "portability": "must_have",
+      "invariant_tested": "Calling ListState.update(null) consistently throws NullPointerException across all state backend implementations.",
+      "failure_prevented": "Prevents backend-specific semantic divergence such as unintended clearing versus crashing when update receives null.",
+      "related_jira": "-",
+      "evidence_quote": "assertThatThrownBy(() -> state.update(null)).isInstanceOf(NullPointerException.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testListStateAPIs",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["list-state", "api-semantics", "empty-collection"],
+      "portability": "must_have",
+      "invariant_tested": "ListState get, add, addAll, and update preserve per-key isolation and keep state null on empty list updates or additions.",
+      "failure_prevented": "Prevents subtle API bugs such as returning empty lists instead of null after empty updates or leaking entries across keys.",
+      "related_jira": "-",
+      "evidence_quote": "// update(emptyList) should remain the value null",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testListStateMerging",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["list-state", "namespace-merging", "window-state"],
+      "portability": "must_have",
+      "invariant_tested": "InternalListState.mergeNamespaces accurately combines list elements from source namespaces into the target namespace across empty and populated cases.",
+      "failure_prevented": "Prevents lost, duplicated, or stranded window elements during session window merging.",
+      "related_jira": "-",
+      "evidence_quote": "//  - abc spreads the values over three namespaces",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testReducingState",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["reducing-state", "serialization", "crud-semantics"],
+      "portability": "must_have",
+      "invariant_tested": "ReducingState applies the configured ReduceFunction per key and maintains consistent deserialized and serialized state values.",
+      "failure_prevented": "Prevents incorrect incremental reduction results or serialization corruption in ReducingState implementations.",
+      "related_jira": "-",
+      "evidence_quote": "new ReducingStateDescriptor<>(\"id\", new AppendingReduce(), String.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testReducingStateAddAndGet",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["reducing-state", "crud-semantics", "key-isolation"],
+      "portability": "must_have",
+      "invariant_tested": "ReducingState add, get, and clear compute and isolate reduced aggregate values independently for each key.",
+      "failure_prevented": "Prevents wrong aggregate values, ineffective clear calls, or cross-key state leakage in ReducingState.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(state.get().longValue()).isEqualTo(28L);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testReducingStateMerging",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["reducing-state", "namespace-merging", "window-state"],
+      "portability": "must_have",
+      "invariant_tested": "InternalReducingState.mergeNamespaces reduces values from all source namespaces into the target namespace across empty and non-empty inputs.",
+      "failure_prevented": "Prevents dropped or mis-aggregated window values when merging session or dynamic windows backed by ReducingState.",
+      "related_jira": "-",
+      "evidence_quote": "final InternalReducingState<String, Integer, Long> state =",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testAggregatingStateAddAndGetWithMutableAccumulator",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["aggregating-state", "mutable-accumulator", "key-isolation"],
+      "portability": "must_have",
+      "invariant_tested": "AggregatingState with a mutable accumulator persists in-place accumulator updates, supports clear, and isolates state per key.",
+      "failure_prevented": "Prevents lost updates when a serialized or copy-on-write backend drops in-place mutations to mutable accumulators.",
+      "related_jira": "-",
+      "evidence_quote": "\"my-state\", new MutableAggregatingAddingFunction(), MutableLong.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testAggregatingStateMergingWithMutableAccumulator",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["aggregating-state", "namespace-merging", "mutable-accumulator"],
+      "portability": "must_have",
+      "invariant_tested": "InternalAggregatingState.mergeNamespaces accurately merges mutable accumulators across source and target namespaces.",
+      "failure_prevented": "Prevents corrupted or lost window aggregates during namespace merging when AggregateFunction mutates accumulators in place.",
+      "related_jira": "-",
+      "evidence_quote": "\"my-state\", new MutableAggregatingAddingFunction(), MutableLong.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testAggregatingStateAddAndGetWithImmutableAccumulator",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["aggregating-state", "immutable-accumulator", "key-isolation"],
+      "portability": "must_have",
+      "invariant_tested": "AggregatingState with an immutable accumulator replaces and retrieves updated accumulator values per key and clears cleanly.",
+      "failure_prevented": "Prevents stale accumulator reads when AggregateFunction returns new accumulator instances instead of mutating in place.",
+      "related_jira": "-",
+      "evidence_quote": "\"my-state\", new ImmutableAggregatingAddingFunction(), Long.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testAggregatingStateMergingWithImmutableAccumulator",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["aggregating-state", "namespace-merging", "immutable-accumulator"],
+      "portability": "must_have",
+      "invariant_tested": "InternalAggregatingState.mergeNamespaces accurately merges immutable accumulators across empty, single-source, and multi-source namespaces.",
+      "failure_prevented": "Prevents lost or overwritten window aggregates during namespace merging when accumulators are immutable.",
+      "related_jira": "-",
+      "evidence_quote": "\"my-state\", new ImmutableAggregatingAddingFunction(), Long.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testMapState",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["map-state", "serialization", "crud-semantics"],
+      "portability": "must_have",
+      "invariant_tested": "MapState accurately stores, reads, updates, and serializes per-key map entries without cross-key interference.",
+      "failure_prevented": "Prevents map entry loss, wrong lookups, or serialization inconsistencies in MapState implementations.",
+      "related_jira": "-",
+      "evidence_quote": "InternalKvState<String, VoidNamespace, Map<Integer, String>> kvState =",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testMapStateReadOnlyKeyContext",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["map-state", "key-context", "key-selection-listener"],
+      "portability": "must_have",
+      "invariant_tested": "setCurrentKeyForStateAccess switches the active key for read-only state lookups without invoking registered KeySelectionListeners.",
+      "failure_prevented": "Prevents spurious key-selection listener notifications or wrong-key reads during internal read-only state accesses.",
+      "related_jira": "-",
+      "evidence_quote": "backend.setCurrentKeyForStateAccess(key);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testMapStateIsEmpty",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["map-state", "is-empty", "boundary-condition"],
+      "portability": "must_have",
+      "invariant_tested": "MapState.isEmpty returns true initially and after all entries are removed, and false whenever at least one entry exists.",
+      "failure_prevented": "Prevents stale emptiness tracking or off-by-one bugs in MapState.isEmpty across insertions and deletions.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(state.isEmpty()).isTrue();",
+      "confidence": "high"
+    }
+  ]
+}

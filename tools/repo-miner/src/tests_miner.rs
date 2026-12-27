@@ -390,6 +390,12 @@ fn collect_java_files(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> 
     if !dir.exists() {
         return Ok(());
     }
+    if dir.is_file() {
+        if dir.extension().and_then(|s| s.to_str()) == Some("java") {
+            out.push(dir.to_path_buf());
+        }
+        return Ok(());
+    }
     let entries = fs::read_dir(dir)
         .map_err(|e| format!("Cannot read directory {}: {e}", dir.display()))?;
     for entry in entries {

@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "test_id": "StateBackendTestBase#testEnableStateLatencyTracking",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "latency-tracking", "metrics"],
+      "portability": "recommended",
+      "invariant_tested": "Configuring LATENCY_TRACK_ENABLED=true on a ConfigurableStateBackend produces a keyed state backend that initializes and operates with state latency tracking enabled.",
+      "failure_prevented": "Misconfigured or ignored state latency tracking options failing to instrument keyed state operations or throwing errors during backend initialization.",
+      "related_jira": "-",
+      "evidence_quote": "config.set(StateLatencyTrackOptions.LATENCY_TRACK_ENABLED, true);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testEnableStateSizeTracking",
+      "primary_cluster": "performance_and_config",
+      "labels": ["config", "size-tracking", "metrics"],
+      "portability": "recommended",
+      "invariant_tested": "Configuring SIZE_TRACK_ENABLED=true on a ConfigurableStateBackend produces a keyed state backend that initializes and operates with state size tracking enabled.",
+      "failure_prevented": "Misconfigured or ignored state size tracking options failing to track state size metrics or breaking backend creation.",
+      "related_jira": "-",
+      "evidence_quote": "config.set(StateSizeTrackOptions.SIZE_TRACK_ENABLED, true);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testIsSafeToReuseState",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["state-reuse", "backend-contract"],
+      "portability": "engine_specific",
+      "invariant_tested": "The created CheckpointableKeyedStateBackend reports an isSafeToReuseKVState() capability matching the backend implementation's declared contract.",
+      "failure_prevented": "Runtime operators unsafely reusing mutable state objects across keys or snapshots when the backend stores direct object references.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(backend.isSafeToReuseKVState()).isEqualTo(isSafeToReuseKVState());",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testKeyGroupedInternalPriorityQueue",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["priority-queue", "timers", "key-grouped"],
+      "portability": "must_have",
+      "invariant_tested": "KeyGroupedInternalPriorityQueue correctly supports element insertion, ordering, polling, and key-group partitioning when populated element-by-element.",
+      "failure_prevented": "Corrupted timer ordering, lost timers, or key-group partition leaks in Flink windowing and process-function timers.",
+      "related_jira": "-",
+      "evidence_quote": "testKeyGroupedInternalPriorityQueue(false);",
+      "confidence": "medium"
+    },
+    {
+      "test_id": "StateBackendTestBase#testKeyGroupedInternalPriorityQueueAddAll",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["priority-queue", "batch-insert", "key-grouped"],
+      "portability": "must_have",
+      "invariant_tested": "KeyGroupedInternalPriorityQueue preserves ordering, deduplication, and key-group partitioning invariants when elements are bulk-inserted via addAll.",
+      "failure_prevented": "Timer loss, ordering violations, or corrupted queue state during batch restore or bulk priority-queue insertion.",
+      "related_jira": "-",
+      "evidence_quote": "testKeyGroupedInternalPriorityQueue(true);",
+      "confidence": "medium"
+    },
+    {
+      "test_id": "StateBackendTestBase#testGetKeys",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["key-iteration", "namespace-isolation", "value-state"],
+      "portability": "must_have",
+      "invariant_tested": "backend.getKeys(stateName, namespace) returns a stream containing exactly the keys stored under the requested state name and namespace.",
+      "failure_prevented": "Key enumeration leaking keys from unrelated namespaces or omitting active keys during window/state cleanup and State Processor API reads.",
+      "related_jira": "-",
+      "evidence_quote": "try (Stream<Integer> keysStream = backend.getKeys(fieldName, ns1).sorted()) {",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testGetKeysAndKeyGroups",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["key-iteration", "key-group", "value-state"],
+      "portability": "must_have",
+      "invariant_tested": "backend.getKeysAndKeyGroups returns every active key in the namespace once paired with its exact KeyGroupRangeAssignment key-group ID.",
+      "failure_prevented": "Duplicate keys or misassigned key-group IDs during key-group-aware state inspection or migration.",
+      "related_jira": "-",
+      "evidence_quote": "backend.getKeysAndKeyGroups(Collections.singletonList(fieldName), ns)) {",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testGetKeysAndNamespaces",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["key-iteration", "namespace", "value-state"],
+      "portability": "must_have",
+      "invariant_tested": "backend.getKeysAndNamespaces(stateName) enumerates all active (key, namespace) pairs for a state descriptor without extraneous or missing entries.",
+      "failure_prevented": "Incomplete or cross-contaminated key-namespace iteration breaking multi-namespace window cleanup or state inspection.",
+      "related_jira": "-",
+      "evidence_quote": "try (Stream<Tuple2<Integer, String>> stream = backend.getKeysAndNamespaces(fieldName)) {",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testBackendUsesRegisteredKryoDefaultSerializer",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["serialization", "kryo", "value-state"],
+      "portability": "must_have",
+      "invariant_tested": "A keyed state backend using getPartitionedState honors default Kryo serializers registered on ExecutionConfig/SerializerConfig.",
+      "failure_prevented": "State backend silently falling back to Kryo's default FieldSerializer instead of user-configured default Kryo serializers.",
+      "related_jira": "-",
+      "evidence_quote": "// because the ExceptionThrowingTestSerializer should be used",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testBackendUsesRegisteredKryoDefaultSerializerUsingGetOrCreate",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["serialization", "kryo", "getOrCreateKeyedState"],
+      "portability": "must_have",
+      "invariant_tested": "A keyed state backend using getOrCreateKeyedState honors default Kryo serializers registered on ExecutionConfig/SerializerConfig.",
+      "failure_prevented": "Internal state creation via getOrCreateKeyedState bypassing user-registered default Kryo serializers and corrupting or slowing state serialization.",
+      "related_jira": "-",
+      "evidence_quote": "backend.getOrCreateKeyedState(VoidNamespaceSerializer.INSTANCE, kvId);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testBackendUsesRegisteredKryoSerializer",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["serialization", "kryo", "value-state"],
+      "portability": "must_have",
+      "invariant_tested": "A keyed state backend using getPartitionedState invokes type-specific Kryo serializers registered via registerTypeWithKryoSerializer.",
+      "failure_prevented": "User-registered type-specific Kryo serializers being ignored on state updates or snapshots, causing serialization incompatibilities.",
+      "related_jira": "-",
+      "evidence_quote": "// backends that eagerly serializes (such as RocksDB) will fail here",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testBackendUsesRegisteredKryoSerializerUsingGetOrCreate",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["serialization", "kryo", "getOrCreateKeyedState"],
+      "portability": "must_have",
+      "invariant_tested": "A keyed state backend using getOrCreateKeyedState invokes type-specific Kryo serializers registered via registerTypeWithKryoSerializer.",
+      "failure_prevented": "Type-specific Kryo serializers being skipped when state is obtained via getOrCreateKeyedState rather than getPartitionedState.",
+      "related_jira": "-",
+      "evidence_quote": "backend.getOrCreateKeyedState(VoidNamespaceSerializer.INSTANCE, kvId);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testKryoRegisteringRestoreResilienceWithRegisteredType",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["restore-resilience", "kryo", "serializer-evolution"],
+      "portability": "must_have",
+      "invariant_tested": "State snapshotted without Kryo type registrations can be restored without error when the state type is newly registered with Kryo.",
+      "failure_prevented": "Job upgrade or savepoint restore failures when users add Kryo type registrations after taking a checkpoint.",
+      "related_jira": "-",
+      "evidence_quote": "Verify state restore resilience when: - snapshot was taken without any Kryo registrations,",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testKryoRegisteringRestoreResilienceWithDefaultSerializer",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["restore-resilience", "kryo", "serializer-evolution"],
+      "portability": "recommended",
+      "invariant_tested": "State snapshotted without Kryo registrations restores consistently using snapshot serializer metadata when a default Kryo serializer is added on restore.",
+      "failure_prevented": "Silent state corruption or unexpected deserialization failure when a default Kryo serializer is added between checkpoint and restore.",
+      "related_jira": "-",
+      "evidence_quote": "assumeThat(supportsMetaInfoVerification()).isTrue();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testKryoRegisteringRestoreResilienceWithRegisteredSerializer",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["restore-resilience", "kryo", "serializer-evolution"],
+      "portability": "recommended",
+      "invariant_tested": "State snapshotted without Kryo registrations restores consistently using snapshot serializer metadata when a type-specific Kryo serializer is registered on restore.",
+      "failure_prevented": "Silent state corruption or deserialization mismatch when a specific Kryo serializer is newly registered upon job recovery.",
+      "related_jira": "-",
+      "evidence_quote": "assumeThat(supportsMetaInfoVerification()).isTrue();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testKryoRestoreResilienceWithDifferentRegistrationOrder",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["restore-resilience", "kryo", "registration-order"],
+      "portability": "must_have",
+      "invariant_tested": "Restoring Kryo-serialized state reconfigures Kryo registration IDs to match the snapshot even when types are registered in a different order on restore.",
+      "failure_prevented": "Checkpoint restore decoding wrong types or crashing when code refactoring alters Kryo type registration order.",
+      "related_jira": "-",
+      "evidence_quote": "// these will be later used to check that on restore, the new Kryo serializer has",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testPojoRestoreResilienceWithDifferentRegistrationOrder",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["restore-resilience", "pojo-serializer", "registration-order"],
+      "portability": "must_have",
+      "invariant_tested": "Restoring POJO-serialized state succeeds and preserves values even when POJO subclass types are registered in a different order on restore.",
+      "failure_prevented": "PojoSerializer failing to deserialize checkpointed state or misidentifying subclasses after POJO registration order changes.",
+      "related_jira": "-",
+      "evidence_quote": "// make sure that we are in fact using the PojoSerializer",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testValueState",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["value-state", "crud", "serialized-access"],
+      "portability": "must_have",
+      "invariant_tested": "ValueState supports null-on-empty, update, read, clear, serialized value lookup, and snapshot/restore across keys without cross-key contamination.",
+      "failure_prevented": "Basic ValueState data corruption, stale reads after clear, or broken serialized-state queries.",
+      "related_jira": "-",
+      "evidence_quote": "ValueStateDescriptor<String> kvId = new ValueStateDescriptor<>(\"id\", String.class);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testValueStateWorkWithTtl",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["value-state", "ttl", "state-ttl-config"],
+      "portability": "must_have",
+      "invariant_tested": "ValueState configured with StateTtlConfig can be created, updated, read, and disposed cleanly without serializer or wrapper failures.",
+      "failure_prevented": "Enabling state TTL on ValueState crashing state updates/reads or leaking resources on disposal.",
+      "related_jira": "-",
+      "evidence_quote": "kvId.enableTimeToLive(StateTtlConfig.newBuilder(Duration.ofSeconds(1)).build());",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testValueStateRace",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["concurrency", "value-state", "queryable-state"],
+      "portability": "must_have",
+      "invariant_tested": "Concurrent calls to ValueState#value() and InternalKvState#getSerializedValue() on different keys/namespaces do not corrupt each other's active key/namespace context or returned values.",
+      "failure_prevented": "Race conditions or shared cursor corruption between normal operator state access and queryable-state serialized lookups.",
+      "related_jira": "-",
+      "evidence_quote": "Test that ValueState#value() before and after KvState#getSerializedValue(byte[])",
+      "confidence": "high"
+    }
+  ]
+}

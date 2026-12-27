@@ -1,0 +1,147 @@
+{
+  "items": [
+    {
+      "test_id": "StateBackendTestBase#testQueryableStateRegistration",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["queryable-state", "kv-state-registry", "lifecycle"],
+      "portability": "recommended",
+      "invariant_tested": "A state descriptor marked queryable is registered with the KvStateRegistry for the backend's job, vertex, and key-group range upon state creation.",
+      "failure_prevented": "Queryable state lookups failing in production because backends omit or misreport KvStateRegistry registration metadata.",
+      "related_jira": "-",
+      "evidence_quote": "Tests registration with the KvStateRegistry.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testEmptyStateCheckpointing",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["checkpointing", "empty-state", "restore"],
+      "portability": "must_have",
+      "invariant_tested": "Snapshotting a keyed state backend with no state returns a null KeyedStateHandle and restoring from that null handle succeeds cleanly.",
+      "failure_prevented": "NullPointerExceptions or checkpoint/recovery failures when jobs checkpoint before any keyed state is written or after all state is cleared.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(snapshot).isNull();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testNumStateEntries",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["entry-count", "clear", "cardinality"],
+      "portability": "recommended",
+      "invariant_tested": "TestableKeyedStateBackend.numKeyValueStateEntries accurately reflects unique key entries across inserts, overwrites, and clears down to zero.",
+      "failure_prevented": "Orphaned state entries after clear() or duplicate key counting that causes memory leaks and incorrect state size metrics.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(((TestableKeyedStateBackend) backend).numKeyValueStateEntries()).isZero();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testParallelAsyncSnapshots",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["async-snapshot", "concurrency", "overlapping-checkpoints"],
+      "portability": "recommended",
+      "invariant_tested": "Backends supporting asynchronous snapshots can initiate and execute a second snapshot concurrently while an earlier snapshot is still blocked.",
+      "failure_prevented": "Deadlocks or checkpoint failures when concurrent/overlapping checkpoints are triggered under slow checkpoint storage I/O.",
+      "related_jira": "-",
+      "evidence_quote": "The purpose of this test is to check that parallel snapshots are possible,",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testNonConcurrentSnapshotTransformerAccess",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["snapshot-transformer", "thread-safety", "async-snapshot"],
+      "portability": "recommended",
+      "invariant_tested": "StateSnapshotTransformer instances are never invoked concurrently across threads during asynchronous snapshot execution.",
+      "failure_prevented": "Data corruption or race conditions in non-thread-safe StateSnapshotTransformer implementations (such as TTL filters) during async checkpoints.",
+      "related_jira": "-",
+      "evidence_quote": "new StateSnapshotTransformerTest(backend, streamFactory)",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testAsyncSnapshot",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["async-snapshot", "concurrent-mutation", "snapshot-isolation"],
+      "portability": "recommended",
+      "invariant_tested": "Concurrent foreground state updates while an asynchronous snapshot is running do not corrupt or bleed into the in-flight snapshot.",
+      "failure_prevented": "Torn or inconsistent checkpoint state caused by mutating keyed state concurrently with background snapshot serialization.",
+      "related_jira": "-",
+      "evidence_quote": "Thread runner = new Thread(snapshot);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testConcurrentModificationWithApplyToAllKeys",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["apply-to-all-keys", "iteration", "concurrent-modification"],
+      "portability": "must_have",
+      "invariant_tested": "Calling applyToAllKeys allows the KeyedStateFunction to inspect and clear/modify each key's state during traversal without throwing ConcurrentModificationException.",
+      "failure_prevented": "ConcurrentModificationException crashes during bulk state traversal or state cleanup callbacks such as window eviction or TTL purge.",
+      "related_jira": "-",
+      "evidence_quote": "// clear state via applyToAllKeys().",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testApplyToAllKeysLambdaFunction",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["apply-to-all-keys", "lambda", "list-state"],
+      "portability": "must_have",
+      "invariant_tested": "applyToAllKeys correctly accepts and executes a Java lambda KeyedStateFunction over all populated keys in a ListState.",
+      "failure_prevented": "Runtime failures or type/signature incompatibilities when callers pass lambda expressions as KeyedStateFunction to applyToAllKeys.",
+      "related_jira": "-",
+      "evidence_quote": "(Integer key, ListState<String> state) ->",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testAsyncSnapshotCancellation",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["async-snapshot", "cancellation", "cleanup"],
+      "portability": "recommended",
+      "invariant_tested": "An in-flight asynchronous snapshot blocked on checkpoint stream I/O can be cancelled cleanly without hanging or leaking resources.",
+      "failure_prevented": "Task cancellation hangs, leaked checkpoint streams, or stuck async snapshot threads when a checkpoint is aborted or a task fails.",
+      "related_jira": "-",
+      "evidence_quote": "RunnableFuture<SnapshotResult<KeyedStateHandle>> snapshot =",
+      "confidence": "medium"
+    },
+    {
+      "test_id": "StateBackendTestBase#testMapStateGetKeys",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["map-state", "get-keys", "namespace-isolation"],
+      "portability": "must_have",
+      "invariant_tested": "KeyedStateBackend.getKeys returns the exact keys stored in a MapState for a given namespace without cross-namespace leakage.",
+      "failure_prevented": "Missing keys or cross-namespace key leakage during keyed state iteration (such as window triggers or state processor queries).",
+      "related_jira": "-",
+      "evidence_quote": "MapState<String, Integer> keyedState1 =",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testMapStateGetKeysAndNamespaces",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["map-state", "get-keys-and-namespaces", "namespace-isolation"],
+      "portability": "must_have",
+      "invariant_tested": "KeyedStateBackend.getKeysAndNamespaces streams every (key, namespace) pair populated in a MapState accurately across multiple namespaces.",
+      "failure_prevented": "Dropped or misattributed (key, namespace) pairs when scanning keyed MapState across namespaces.",
+      "related_jira": "-",
+      "evidence_quote": "try (Stream<Tuple2<Integer, String>> stream = backend.getKeysAndNamespaces(fieldName)) {",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testCheckConcurrencyProblemWhenPerformingCheckpointAsync",
+      "primary_cluster": "concurrency_cancellation_and_lifecycle",
+      "labels": ["async-checkpoint", "concurrency", "state-registration"],
+      "portability": "must_have",
+      "invariant_tested": "Repeatedly registering new state descriptors, updating keys, and launching async snapshots concurrently completes without concurrency exceptions or races.",
+      "failure_prevented": "ConcurrentModificationException or race conditions in internal state-descriptor maps when new states are created concurrently with async checkpointing.",
+      "related_jira": "-",
+      "evidence_quote": "future.get(20, TimeUnit.SECONDS);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testMapStateWithNullValue",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["map-state", "null-value", "serialization"],
+      "portability": "must_have",
+      "invariant_tested": "MapState.put(userKey, null) succeeds even with a null-unsafe value serializer, and MapState.contains(userKey) returns true while get(userKey) returns null.",
+      "failure_prevented": "NullPointerException during serialization or false negatives from MapState.contains when storing null values in MapState.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(state.contains(userKey)).isTrue();",
+      "confidence": "high"
+    }
+  ]
+}

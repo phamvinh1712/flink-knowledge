@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "test_id": "StateBackendTestBase#testMapStateIteratorArbitraryAccess",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["map_state", "iterator", "semantics"],
+      "portability": "must_have",
+      "invariant_tested": "MapState.iterator() supports arbitrary interleaving of hasNext(), next(), and remove() across entries, throwing IllegalStateException on duplicate remove().",
+      "failure_prevented": "Iterator corruption, missed or duplicated entries, or silent no-ops when user functions interleave hasNext() and remove() on MapState.",
+      "related_jira": "FLINK-10267",
+      "evidence_quote": "Verify iterator of {@link MapState} supporting arbitrary access, see [FLINK-10267]",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testMapStateEntryCompare",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["map_state", "iterator", "equality"],
+      "portability": "must_have",
+      "invariant_tested": "Map.Entry instances returned by MapState.entries().iterator() compare equal by key-value content against standard Map.Entry instances and across states.",
+      "failure_prevented": "Map.Entry equality checks failing due to backend-specific entry wrapper identity or mismatched equals() implementations.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(state1.entries().iterator().next()).isEqualTo(expectedEntry);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testValueStateNullAsDefaultValue",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["value_state", "default_value", "null_handling"],
+      "portability": "must_have",
+      "invariant_tested": "ValueStateDescriptor with an explicit null default yields null when uninitialized or after clear(), and returns updated values after update().",
+      "failure_prevented": "NullPointerException or stale value returned when ValueState is configured with null as its default value.",
+      "related_jira": "-",
+      "evidence_quote": "Verify that {@link ValueStateDescriptor} allows {@code null} as default.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testValueStateDefaultValue",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["value_state", "default_value", "snapshot_restore"],
+      "portability": "must_have",
+      "invariant_tested": "An empty or cleared ValueState returns the descriptor's configured non-null default value both before and after checkpoint snapshot/restore.",
+      "failure_prevented": "Missing or lost default value semantics on ValueState initialization, clear(), or post-restore read.",
+      "related_jira": "-",
+      "evidence_quote": "Verify that an empty {@code ValueState} will yield the default value.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testReducingStateDefaultValue",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["reducing_state", "default_value", "clear"],
+      "portability": "must_have",
+      "invariant_tested": "An empty or cleared ReducingState returns null from get(), and returns the accumulated value after add().",
+      "failure_prevented": "Returning uninitialized garbage or stale reduced values when reading an empty or cleared ReducingState.",
+      "related_jira": "-",
+      "evidence_quote": "Verify that an empty {@code ReduceState} yields {@code null}.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testListStateDefaultValue",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["list_state", "default_value", "clear"],
+      "portability": "must_have",
+      "invariant_tested": "An empty or cleared ListState returns null from get(), and returns updated elements after update().",
+      "failure_prevented": "Returning an unexpected empty iterable or stale list entries after ListState initialization or clear().",
+      "related_jira": "-",
+      "evidence_quote": "Verify that an empty {@code ListState} yields {@code null}.",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testMapStateDefaultValue",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["map_state", "default_value", "clear"],
+      "portability": "must_have",
+      "invariant_tested": "An empty or cleared MapState returns a non-null exhausted entries() iterable rather than null or leftover entries.",
+      "failure_prevented": "NullPointerException on MapState.entries() or leftover entries remaining visible after MapState.clear().",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(state.entries().iterator()).isExhausted();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testSnapshotNonAccessedState",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["snapshot", "restore", "unaccessed_state"],
+      "portability": "must_have",
+      "invariant_tested": "Restored keyed state that is not re-accessed via getPartitionedState() before subsequent checkpoints is preserved across snapshots without data loss.",
+      "failure_prevented": "Silent state loss on subsequent checkpoints when an operator restores state but does not re-open a state descriptor before snapshotting.",
+      "related_jira": "-",
+      "evidence_quote": "void testSnapshotNonAccessedState() throws Exception",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testKeyGroupSnapshotRestoreScaleDown",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["key_group", "rescale", "scale_down"],
+      "portability": "must_have",
+      "invariant_tested": "State is partitioned by key group on snapshot and accurately restored to target key-group ranges when scaling down from 4 to 2 backends across 128 key groups.",
+      "failure_prevented": "State loss, misrouted keys, or cross-key-group corruption when decreasing operator parallelism.",
+      "related_jira": "-",
+      "evidence_quote": "testKeyGroupSnapshotRestore(4, 2, 128);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testKeyGroupSnapshotRestoreScaleUp",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["key_group", "rescale", "scale_up"],
+      "portability": "must_have",
+      "invariant_tested": "State is partitioned by key group on snapshot and accurately restored to target key-group ranges when scaling up from 2 to 4 backends across 128 key groups.",
+      "failure_prevented": "State loss or duplicate key-group ownership when increasing operator parallelism.",
+      "related_jira": "-",
+      "evidence_quote": "testKeyGroupSnapshotRestore(2, 4, 128);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testKeyGroupsSnapshotRestoreNoRescale",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["key_group", "restore", "no_rescale"],
+      "portability": "must_have",
+      "invariant_tested": "State across 2 backends and 128 key groups is correctly snapshotted and restored to each backend's key-group range when parallelism is unchanged.",
+      "failure_prevented": "Key-group mismatch or state corruption during normal recovery without parallelism change.",
+      "related_jira": "-",
+      "evidence_quote": "testKeyGroupSnapshotRestore(2, 2, 128);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testKeyGroupsSnapshotRestoreScaleUpUnEvenDistribute",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["key_group", "rescale", "uneven_distribution"],
+      "portability": "must_have",
+      "invariant_tested": "Key-group snapshot and restore remains exact when scaling up from 15 to 77 backends with unevenly distributed key-group ranges.",
+      "failure_prevented": "Off-by-one key-group range assignment bugs or missing keys under non-power-of-two scale-up.",
+      "related_jira": "-",
+      "evidence_quote": "testKeyGroupSnapshotRestore(15, 77, 128);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testKeyGroupsSnapshotRestoreScaleDownUnEvenDistribute",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["key_group", "rescale", "uneven_distribution"],
+      "portability": "must_have",
+      "invariant_tested": "Key-group snapshot and restore remains exact when scaling down from 77 to 15 backends with unevenly distributed key-group ranges.",
+      "failure_prevented": "Off-by-one key-group range assignment bugs or state loss under non-power-of-two scale-down.",
+      "related_jira": "-",
+      "evidence_quote": "testKeyGroupSnapshotRestore(77, 15, 128);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testRestoreWithWrongKeySerializer",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["restore", "serializer_compatibility", "key_serializer"],
+      "portability": "recommended",
+      "invariant_tested": "When meta-info verification is supported, restoring a keyed state snapshot with an incompatible key serializer fails with an exception.",
+      "failure_prevented": "Silent key deserialization corruption or runtime crashes when restoring a checkpoint with an incompatible key serializer.",
+      "related_jira": "-",
+      "evidence_quote": "assertThatThrownBy(() -> restoreKeyedBackend(DoubleSerializer.INSTANCE,",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testValueStateRestoreWithWrongSerializers",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["restore", "serializer_compatibility", "value_state"],
+      "portability": "recommended",
+      "invariant_tested": "When meta-info verification is supported, restoring ValueState with incompatible value or namespace serializers fails verification.",
+      "failure_prevented": "Silent state corruption or deserialization failures on ValueState restore after incompatible serializer changes.",
+      "related_jira": "-",
+      "evidence_quote": "assumeThat(supportsMetaInfoVerification()).isTrue();",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testListStateRestoreWithWrongSerializers",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["restore", "serializer_compatibility", "list_state"],
+      "portability": "recommended",
+      "invariant_tested": "When meta-info verification is supported, restoring ListState with incompatible element or namespace serializers fails verification.",
+      "failure_prevented": "Silent state corruption or runtime deserialization crashes on ListState restore after incompatible serializer changes.",
+      "related_jira": "-",
+      "evidence_quote": "void testListStateRestoreWithWrongSerializers() throws Exception",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testReducingStateRestoreWithWrongSerializers",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["restore", "serializer_compatibility", "reducing_state"],
+      "portability": "recommended",
+      "invariant_tested": "When meta-info verification is supported, restoring ReducingState with incompatible value or namespace serializers fails verification.",
+      "failure_prevented": "Silent state corruption or runtime deserialization crashes on ReducingState restore after incompatible serializer changes.",
+      "related_jira": "-",
+      "evidence_quote": "void testReducingStateRestoreWithWrongSerializers() throws Exception",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testMapStateRestoreWithWrongSerializers",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["restore", "serializer_compatibility", "map_state"],
+      "portability": "recommended",
+      "invariant_tested": "When meta-info verification is supported, restoring MapState with incompatible entry or namespace serializers fails verification.",
+      "failure_prevented": "Silent state corruption or runtime deserialization crashes on MapState restore after incompatible serializer changes.",
+      "related_jira": "-",
+      "evidence_quote": "void testMapStateRestoreWithWrongSerializers() throws Exception",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testCopyDefaultValue",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["value_state", "default_value", "isolation"],
+      "portability": "must_have",
+      "invariant_tested": "Reading the default value of a mutable ValueState type across different keys returns equal but distinct copied instances.",
+      "failure_prevented": "Cross-key state aliasing and silent mutation of a shared default value object across keys.",
+      "related_jira": "-",
+      "evidence_quote": "assertThat(default2).isNotSameAs(default1);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestBase#testRequireNonNullNamespace",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["namespace", "null_check", "api_contract"],
+      "portability": "must_have",
+      "invariant_tested": "Calling getPartitionedState() with a null namespace or null namespace serializer throws NullPointerException.",
+      "failure_prevented": "Silent acceptance of null namespaces leading to downstream NPEs, checkpoint serialization errors, or state collisions.",
+      "related_jira": "-",
+      "evidence_quote": "This test makes sure that this is prohibited now.",
+      "confidence": "high"
+    }
+  ]
+}
