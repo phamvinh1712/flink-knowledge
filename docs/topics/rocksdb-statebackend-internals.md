@@ -145,6 +145,14 @@ Because Flink downloads every intersecting old subtask handle in **full** before
 | **`8`** | `4 / 8` | **`1,200 GB`** (`2.4×`) | `63 GB` | **`200 GB`** (`3.2×` naive) | **`263 GB`** | **`330 GB`** |
 | **`10`** *(exact multiple)* | **`0 / 10`** | **`1,000 GB`** (`2.0×`) | `50 GB` | **`100 GB`** *(half!)* | **`150 GB`** | **`190 GB`** |
 
+#### Multi-Slot TaskManager Pairing (`taskmanager.numberOfTaskSlots: 2`)
+
+Fixing `slots/TM = 2` makes the worst-case TM upper bound predictable, **but Flink's scheduler does not prevent two straddling subtasks from landing on the same TaskManager** (for `P = 5 → 6`, `4` straddling subtasks across `3` TMs guarantees at least one TM gets `2` straddling subtasks by pigeonhole):
+
+- **Non-multiple scale-out (`5 → 6, 7, 8`, $k_{\max} = 2$):** $D_{\text{TM,default}} = 4 \cdot S_{\max}$, $D_{\text{TM,safe}} = 2 \cdot (2 \cdot S_{\max} + S_{\text{live}}) \cdot 1.25$ → **`710 GB` (`P=6`)**, **`680 GB` (`P=7`)**, **`660 GB` (`P=8`)** per TM.
+- **Exact-multiple scale-out (`5 → 10`, $k_{\max} = 1$):** $D_{\text{TM,default}} = 2 \cdot S_{\max}$, $D_{\text{TM,safe}} = 2 \cdot (S_{\max} + S_{\text{live}}) \cdot 1.25$ → **`375 GB` / TM** (`5` TMs, 100% slot utilization, nearly half the disk).
+- **Operational inputs to lock down:** plug the **hottest subtask's `rocksdb.total-sst-files-size` summed across all stateful operators in the slot** as $S_{\max}$, enable `cluster.evenly-spread-out-slots: true`, and add up to `+2 × S_live` per TM if `state.backend.local-recovery: true`.
+
 ---
 
 ## 7. Known Operational Limits & Mined History Links
