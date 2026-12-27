@@ -59,3 +59,10 @@ if (cacheOutputStream != null) {
 | `FLINK-36963` (`19bc0b37`) | 2024-12-26 | **Wrong-Key State Write** | Wrong key context maintained around `asyncProcessWithKey`. |
 | `FLINK-37628` (`9cfd7ca5`) | 2025-04-09 | **Cache Safety** | Broken reference counting in `FileBasedCache`. |
 | `FLINK-37089` / `FLINK-37017` | 2025-01 | **Deadlock / StackOverflow** | Draining deadlocks and recursive stack overflows in `AsyncExecutionController`. |
+| `FLINK-37552` (`707bae0f`) & `FLINK-37524` (`b0ad87a7`) | 2025-04/05 | **Unrestorable Checkpoint** | Inconsistent `StateMetaInfo` between sync/async ForSt (`37552`); restored serializer (`KryoSerializer` registration order) ignored on restore (`37524`). |
+| `FLINK-37553` (`40ffc158`) & `FLINK-37569` (`39aa79ed`) | 2025-04 | **Silent Corruption** | Missing namespace & `MapState` `userKey` schema compatibility validation on restore. |
+| `FLINK-37463` (`1c5a295e`) & `5a2c1e07` | 2024–2025 | **Concurrent Corruption** | Shared non-thread-safe serializers (`Kryo`) across async execution threads / `SerializedCompositeKeyBuilder`. |
+| `FLINK-36364` (`82582b3a`) | 2024-09-26 | **Silent Overwrite** | Reused cached serialized keys across `MapState` user keys and namespaces. |
+| `FLINK-37597` (`36eb336e`) & `d42110e3` | 2024–2025 | **Coredump / Unrestorable** | Native coredump when `dispose()` closed DB mid-snapshot (`37597`); `CURRENT` written without trailing newline (`d42110e3`). |
+
+> **100% Census Coverage Receipt:** Full `139 / 139` `flink-statebackend-forst/src/main` diff+Jira census (`58` real bugs = `41.7%` bug density vs. `30.3%` in 10-year RocksDB) is archived in [ForSt 139-Commit Cluster Report](../experiments/forst-commits/CLUSTER_REPORT.md) and queryable via LanceDB `search_commits`.

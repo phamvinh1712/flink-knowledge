@@ -1,0 +1,81 @@
+hash	date	jira	bucket	touches_compare	file_count	subject
+474012a987c	2026-10-17	FLINK-40931	uncategorized_main	false	5	[FLINK-40931][state/forst] Track renamed directories in `ForStFileSystemTrackingCreatedDirDecorator` (#29475)
+c3b196fdcbf	2026-07-19	FLINK-40177	uncategorized_main	true	50	[FLINK-40177][state-processor-api] Keyed state table mapping, factory and provider interfaces
+bbde1d5631f	2026-08-06	FLINK-39900	uncategorized_main	false	11	[FLINK-39900][forst] Add configuration option for setting the number of ForSt transfer threads
+01a5a7f78b4	2026-07-31	FLINK-39900	uncategorized_main	false	10	[FLINK-39900][forst] Add configuration option for setting the number of ForSt transfer threads (#28373)
+9542791071b	2026-07-29	FLINK-37686	uncategorized_main	false	2	[FLINK-37686] Do not fail on NOT_OWNED deleted files (#28801)
+642673e8d4e	2026-07-17	FLINK-40157	uncategorized_main	false	2	[FLINK-40157][state/ForSt] Fix MapState putAll value serialization (#28762)
+498954941b2	2025-11-05	FLINK-38567	uncategorized_main	false	6	[FLINK-38567][state/forst] Adapt ForStFileSystem to dummy mkdir() implementation (#27185)
+d567a9dee4d	2025-09-30	FLINK-38462	uncategorized_main	true	18	[FLINK-38462] Introduce state backend type identifier
+8c8bcecd8d5	2025-07-24	FLINK-38137	uncategorized_main	true	6	[FLINK-38137][state] RocksDB and ForSt state backend are compatible with the case where the user value of the map state is null
+97af1ef65e6	2025-06-20	FLINK-37422	uncategorized_main	false	2	[FLINK-37422][state/forst] Respect the `maxTransferBytes` when using path copying in ForSt (#26700)
+81aaff4581d	2025-04-14	FLINK-37930	uncategorized_main	false	71	[FLINK-37930][Runtime] Generalize the AsyncExecutionController and futures
+707bae0fb11	2025-05-11	FLINK-37552	uncategorized_main	false	9	[FLINK-37552][state/forst] Support switching between ForStKeyedStatebackend and ForStSyncKeyedStatebackend (#26466)
+932fd5930d8	2025-04-21	FLINK-34558	uncategorized_main	true	57	[FLINK-34558][state] Support tracking state size (#25837)
+3bc96001656	2025-04-09	FLINK-37620	uncategorized_main	false	11	[FLINK-37620][state/forst] ForSt Sync mode support remote storage (#26412)
+b0ad87a76f5	2025-04-07	FLINK-37524	uncategorized_main	false	21	[FLINK-37524][state/forst] Make ForStState Restore from previous StateMetaInfo (#26391)
+1c5a295ec5f	2025-03-19	FLINK-37463	uncategorized_main	false	2	[FLINK-37463][state/forst] make serialzer in ForStMapState Threadlocal (#26286)
+3e399312ddc	2025-03-10	FLINK-37437	uncategorized_main	false	1	[FLINK-37437][state/forst] Store misc files in local for rescaling
+7b1e3581633	2025-03-09	FLINK-37437	uncategorized_main	false	2	[FLINK-37437][state/forst] Unguarded file system to enable stream sharing between threads.
+67b02e48941	2025-03-09	FLINK-37437	uncategorized_main	false	4	[FLINK-37437][state/forst] Support file override in wrapped file system
+9da1e10699b	2025-03-08	FLINK-37437	uncategorized_main	false	5	[FLINK-37437][state/forst] Fix #exist and #getFileStatus to give the information of writing files (#26271)
+c3190b7bce5	2025-03-07	FLINK-37434	uncategorized_main	false	3	[FLINK-37434][state/forst] Make incremental checkpoint configurable in ForStSyncKeyedStateBackend (#26267)
+ff70dd68395	2025-03-04	FLINK-37419	uncategorized_main	false	4	[FLINK-37419] Align the map value serialization in ForSt sync and async states (#26245)
+9de7d1ff13d	2025-02-19	FLINK-37335	uncategorized_main	false	8	[FLINK-37335][state/forst] Handle the first full checkpoint for ForStIncrementalSnapshotStrategy (#26165)
+4facda6e11e	2025-02-08	-	uncategorized_main	false	9	[hotfix] Make ForSt state backend use checkpoint directory as its primary storage by default
+f3fe66df08f	2025-02-08	-	uncategorized_main	false	3	[hotfix] Remove inappropriate annotation in `flink-statebackend-forst` (#26123)
+7b2e9c41034	2025-01-23	FLINK-36868	uncategorized_main	false	3	[FLINK-36868][state/forst] Fix the deadlock when quit forst state backend (#26053)
+64f686c705d	2025-01-19	FLINK-37021	uncategorized_main	false	4	[FLINK-37021][state/forst] Forst remote dir share checkpoint dir (#26006)
+4fce102f844	2025-01-08	FLINK-37045	uncategorized_main	false	62	[FLINK-37045][Runtime] Move state descriptor v2 to flink-core
+a79f2e2f1b4	2025-01-09	FLINK-37031	uncategorized_main	false	9	[FLINK-37031][state/forst] Bump forstjni to 0.1.5 && make ForStFlinkFileSystem thread safe" (#25927)
+1fc886b5103	2025-01-01	FLINK-36961	uncategorized_main	false	1	[FLINK-36961][state/forst] Wait ForSt state excutor shutdown when disposing (#25854)
+96773507be2	2024-12-16	FLINK-36749	uncategorized_main	false	19	[FLINK-36749][state/forst] Implement rescaling for ForStKeyedStateBackend (#25676)
+31d6ce89c19	2024-12-11	FLINK-36868	uncategorized_main	false	7	[FLINK-36868][State] Provide file system methods with string parameters for ForSt JNI (#25772)
+6a85f8047b2	2024-12-11	FLINK-34974	uncategorized_main	false	11	[FLINK-34974][state] Support getOrCreateKeyedState for AsyncKeyedStateBackend (#25745)
+e016051e2c1	2024-12-07	FLINK-36860	uncategorized_main	false	17	[FLINK-36860][State/v2] Make internal list state inherit the internal merging state
+ae52bf2d6cc	2024-12-03	FLINK-36838	uncategorized_main	false	1	[FLINK-36838][state] Join background threads when ForSt state backend quit
+7341b6ef050	2024-11-19	FLINK-36693	uncategorized_main	false	17	[FLINK-36693][state/forst] Implement checkpoint/restore for ForStSyncKeyedStateBackend (#25643)
+c825e15567b	2024-11-13	FLINK-36598	uncategorized_main	false	15	[FLINK-36598][state/ForSt] Provide FileSystem instance in initialization (#25638)
+0e776fee86b	2024-10-10	-	uncategorized_main	false	1	[hotfix][state/forst] Remove string.format() in critical path (#25473)
+dc2bf35bd7b	2024-09-26	FLINK-36374	uncategorized_main	false	5	[FLINK-36374][state/forst] Bundle forst statebackend in flink-dist and provide shortcut to enable
+6f132a8de49	2024-09-30	FLINK-35928	uncategorized_main	false	64	[FLINK-35928][state/forst] Bump forstjni version to 0.1.2-beta
+a6a5ee64d57	2024-06-05	FLINK-36325	uncategorized_main	false	16	[FLINK-36325][statebackend] ForStStateBackend implement basic restore from incremental checkpoint
+c50f18a1da8	2024-09-27	FLINK-36325	uncategorized_main	false	1	[FLINK-36325][statebackend] Skip snapshot and checkpoint notify in ForStSyncKeyedStateBackend
+d42110e323a	2024-09-26	-	uncategorized_main	false	2	[hotfix] Fix ForStStateBackend checkpoint current file not end with newline.
+660ace7927c	2024-09-27	-	uncategorized_main	false	1	[hotfix][state/forst] Use correct executor for ForSt coordinator
+8d2e955762a	2024-09-27	FLINK-36395	uncategorized_main	false	3	[FLINK-36395][state/forst] Allow interrupt in forst library load
+773ea76e046	2024-09-30	FLINK-34975	uncategorized_main	false	8	[FLINK-34975][state/forst] Implement Aggregating Async State API for ForStStateBackend (#25125)
+73a02855caf	2024-09-29	FLINK-36373	uncategorized_main	false	7	[FLINK-36373][state/forst] Support distribute state requests in task thread (#25408)
+aa514a03175	2024-09-23	FLINK-36366	uncategorized_main	false	103	[FLINK-36366][core] Remove deprecate API in flink-core exclude connector and state part
+f33abffe1da	2024-09-25	FLINK-34975	uncategorized_main	false	3	[FLINK-34975][state/forst] Support multiget for forstdb (#25363)
+8bb2f4d7479	2024-09-23	FLINK-35411	uncategorized_main	false	6	[FLINK-35411][State] Support process write state requests within coordinator thread
+b14ab764a0a	2024-09-23	FLINK-36338	uncategorized_main	true	22	[FLINK-36338][State] Properly handle KeyContext when using AsyncKeyedStateBackendAdaptor (#25367)
+1d1bf5c8f69	2024-09-23	FLINK-34975	uncategorized_main	false	6	[FLINK-34975][state/forst] Execute read/write state request in different executor (#25360)
+1ba890062d9	2024-09-20	FLINK-36314	uncategorized_main	false	26	[FLINK-36314][state/forst] Support state V1 interface in forst statebackend (#25349)
+433794b565d	2024-09-13	FLINK-36117	uncategorized_main	false	33	[FLINK-36117] Setup internal interface hierarchy for state v2
+ffd05220ffe	2024-09-19	FLINK-35510	uncategorized_main	false	22	[FLINK-35510][state/forst] Implement basic incremental checkpoint for ForStStateBackend (#24879)
+d8b3243eaa5	2024-09-14	FLINK-35667	uncategorized_main	false	12	[FLINK-35667][state/forst] Implement Reducing Async State API for ForStStateBackend (#25308)
+f520674f52e	2024-09-13	FLINK-35927	uncategorized_main	false	3	[FLINK-35927][state/forst] Make ForStFlinkFileSystem write misc file in local filesystem (#25310)
+25969c9de1e	2024-09-11	FLINK-36243	uncategorized_main	false	15	[FLINK-36243][state/forst] Store namespace in state request and  contextKey (#25300)
+277706d8cb2	2024-09-06	FLINK-35049	uncategorized_main	false	26	[FLINK-35049][state] Implement Map Async State API for ForStStateBackend (#24812)
+c58a6ebbae5	2024-09-03	FLINK-35389	uncategorized_main	false	18	[FLINK-35389][State/ForSt] Async list state (#25126)
+f5bcb6ff0d7	2024-08-14	FLINK-35858	uncategorized_main	false	15	[FLINK-35858][State] Default namespace in async state (#25135)
+d4294c59e6f	2024-07-18	FLINK-35858	uncategorized_main	false	13	[FLINK-35858][State/ForSt] Support state namespace
+055e11e6b46	2024-07-18	FLINK-35858	uncategorized_main	false	10	[FLINK-35858][Runtime/State] Create state with namespaces
+b07b0b4d994	2024-07-17	FLINK-35858	uncategorized_main	false	22	[FLINK-35858][Runtime/State] Add namespace in internal async states
+adfbbbd14fa	2024-06-14	-	uncategorized_main	false	2	[hotfix] Fix exception when setting 'state.backend.forst.compression.per.level' in yaml
+30d75f1511b	2024-05-27	-	uncategorized_main	false	5	[hotfix][statebackend] Normalize ForSt working dir
+9a7b976364d	2024-05-27	-	uncategorized_main	false	1	[hotfix][statebackend] Normalize ForSt option names
+2f7099e77e4	2024-05-23	FLINK-35434	uncategorized_main	false	5	[FLINK-35434][statebackend] ForSt supports to pass db exception to runtime
+5a2c1e07194	2024-05-21	-	uncategorized_main	false	1	[hotfix][state] Create new copy for each SerializedCompositeKeyBuilder in ForStStateBackend (#24816)
+be03be93c09	2024-04-29	FLINK-35048	uncategorized_main	false	6	[FLINK-35048][state] Support AsyncKeyedStateBackend for ForStKeyedStateBackend
+ea4112aefa7	2024-04-29	FLINK-35161	uncategorized_main	false	16	[FLINK-35161][state] Implement StateExecutor for ForStStateBackend
+fb5838042cd	2024-04-23	FLINK-35162	uncategorized_main	false	12	[FLINK-35162][state] Attach the keyGroup and payload into RecordContext
+1c4eb9143a6	2024-04-18	FLINK-35162	uncategorized_main	false	5	[FLINK-35162][state]Support grouping state get and put access
+e05701029d5	2024-04-18	FLINK-35125	uncategorized_main	false	8	[FLINK-35125][state] Implement ValueState for ForStStateBackend
+19577b0da7f	2024-04-19	FLINK-35047	uncategorized_main	false	7	[FLINK-35047][state] Support FlinkEnv to init ForSt
+417484e6029	2024-04-16	FLINK-35047	uncategorized_main	false	9	[FLINK-35047][state] Introduce ForStStateBackend and ForStKeyedStateBackend
+625d8a5853f	2024-04-15	FLINK-35047	uncategorized_main	false	6	[FLINK-35047][state] Support restoring and building ForSt
+8411367ab0a	2024-04-15	FLINK-35047	uncategorized_main	false	8	[FLINK-35047][state] Introduce Metrics for ForStStateBackend
+92d7f653860	2024-04-15	FLINK-35047	uncategorized_main	false	4	[FLINK-35047][state] Introduce ForSt related options
+369bbb8f925	2024-03-22	FLINK-35045	uncategorized_main	false	1	[FLINK-35045][state] Introduce ForStFlinkFileSystem

@@ -1,0 +1,337 @@
+{
+  "items": [
+    {
+      "sha": "97af1ef65e6",
+      "jira": "FLINK-37422",
+      "is_bug": true,
+      "primary_cluster": "perf_or_compaction_or_io",
+      "labels": [
+        "checkpoint",
+        "path-copying",
+        "throttling",
+        "data-transfer"
+      ],
+      "severity": "medium",
+      "root_cause": "CopyDataTransferStrategy.tryPathCopyingToCheckpoint did not check maxTransferBytes, bypassing transfer byte limits when path-copying is enabled instead of falling back to throttled byte copying.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "// skip if there is a limit of transfer bytes",
+      "confidence": "medium"
+    },
+    {
+      "sha": "9d257a4fad3",
+      "jira": "FLINK-37867",
+      "is_bug": true,
+      "primary_cluster": "perf_or_compaction_or_io",
+      "labels": [
+        "checkpoint",
+        "path-copying",
+        "resource-leak",
+        "cleanup"
+      ],
+      "severity": "medium",
+      "root_cause": "CopyDataTransferStrategy.tryPathCopyingToCheckpoint did not register duplicated StreamStateHandles with tmpResourcesRegistry, leaving half-uploaded checkpoint files uncleaned on aborted or failed checkpoints.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "ForSt Statebackend could leverage path copying during checkpoint files upload. However, that code path lacks the guard of {{{}{CloseableRegistry{}}}} for temp resources.",
+      "confidence": "high"
+    },
+    {
+      "sha": "81aaff4581d",
+      "jira": "FLINK-37930",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "refactor",
+        "async-processing"
+      ],
+      "severity": "none",
+      "root_cause": "Refactoring to generalize AsyncExecutionController futures from InternalStateFuture to InternalAsyncFuture.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "It is better to generalize the AEC for all keyed ordered cases, not only for state access.",
+      "confidence": "high"
+    },
+    {
+      "sha": "707bae0fb11",
+      "jira": "FLINK-37552",
+      "is_bug": true,
+      "primary_cluster": "data_loss_or_unrestorable",
+      "labels": [
+        "state-meta",
+        "sync-async-compatibility",
+        "restore",
+        "map-state",
+        "list-state"
+      ],
+      "severity": "high",
+      "root_cause": "ForStKeyedStateBackend and ForStSyncKeyedStateBackend produced inconsistent StateMetaInfo snapshots for MapState and ListState because ForStHandle defaulted to RegisteredStateMetaInfoBase::fromMetaInfoSnapshot instead of v2 RegisteredKeyValueStateBackendMetaInfo::fromMetaInfoSnapshot.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "Currently, if MapState or ListState is used, the StateMeta information saved by ForStKeyeStateBackend and ForStSyncKeyeStateBackend when making cp may be inconsistent, which may cause incompatible states.",
+      "confidence": "medium"
+    },
+    {
+      "sha": "95bf63841dc",
+      "jira": "FLINK-37693",
+      "is_bug": true,
+      "primary_cluster": "crash_or_recovery_failure",
+      "labels": [
+        "restore-failure",
+        "file-mapping",
+        "file-ownership",
+        "reused-checkpoint"
+      ],
+      "severity": "high",
+      "root_cause": "ForStFlinkFileSystem checked FileOwnershipDecider.shouldAlwaysBeLocal without considering FileOwnership, causing NOT_OWNED remote files from a reused checkpoint to be routed to localFS and fail restoration.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "if (FileOwnershipDecider.shouldAlwaysBeLocal(f, mappingEntry.getFileOwnership())) {",
+      "confidence": "high"
+    },
+    {
+      "sha": "932fd5930d8",
+      "jira": "FLINK-34558",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "metrics",
+        "observability",
+        "feature"
+      ],
+      "severity": "none",
+      "root_cause": "Feature adding SizeTrackingStateConfig support to ForStStateBackend and ForStSyncKeyedStateBackend for tracking key/value state sizes.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "In some scenarios, the poor performance of RocksDB may be caused by too large key/value size, but now there is a lack of metrics for key/value size.",
+      "confidence": "high"
+    },
+    {
+      "sha": "8fff1c0e61a",
+      "jira": "FLINK-37668",
+      "is_bug": true,
+      "primary_cluster": "config_or_observability_bug",
+      "labels": [
+        "configuration",
+        "compaction-filter",
+        "ttl"
+      ],
+      "severity": "medium",
+      "root_cause": "COMPACT_FILTER_QUERY_TIME_AFTER_NUM_ENTRIES and COMPACT_FILTER_PERIODIC_COMPACTION_TIME were omitted from ForStConfigurableOptions.CANDIDATE_CONFIGS, and setPeriodicCompactionSeconds was not applied in ForStResourceContainer.",
+      "compare_status": "likely_affected",
+      "evidence_quote": "but it cannot work due to ignorant of RocksDB CANDIDATE_CONFIGS.",
+      "confidence": "high"
+    },
+    {
+      "sha": "40ffc158755",
+      "jira": "FLINK-37553",
+      "is_bug": true,
+      "primary_cluster": "silent_corruption_or_wrong_result",
+      "labels": [
+        "serializer-compatibility",
+        "state-migration",
+        "namespace-serializer",
+        "restore"
+      ],
+      "severity": "high",
+      "root_cause": "ForStKeyedStateBackend did not call updateNamespaceSerializer on restoredKvStateMetaInfo during state registration/restoration, allowing incompatible namespace serializer changes without throwing StateMigrationException.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "ForStKeyedStateBackend currently does not consider namespaceSerializer compatibility when restoring state. This may cause the namespaceSerializer to change when it is not known whether it should be compatible.",
+      "confidence": "high"
+    },
+    {
+      "sha": "9cfd7ca5b3a",
+      "jira": "FLINK-37628",
+      "is_bug": true,
+      "primary_cluster": "crash_or_recovery_failure",
+      "labels": [
+        "file-cache",
+        "concurrency",
+        "reference-counting",
+        "read-error"
+      ],
+      "severity": "high",
+      "root_cause": "Race condition in reference counting and stream state transitions in CachedDataInputStream and FileBasedCache under frequent cache thrashing could close or miscount cached streams and cause read errors.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "There is a concurrency issue for reference counting in ForSt file cache, which could lead to a read error in some special scenarios (e.g. extremely frequent cache thrashing)",
+      "confidence": "high"
+    },
+    {
+      "sha": "3bc96001656",
+      "jira": "FLINK-37620",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "feature",
+        "sync-mode",
+        "disaggregated-state"
+      ],
+      "severity": "none",
+      "root_cause": "Feature enabling remote disaggregated storage for ForSt sync mode and adding state.backend.forst.sync.enforce-local.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "We should also enable the disaggregated state capabilities in this scenario.",
+      "confidence": "high"
+    },
+    {
+      "sha": "b0ad87a76f5",
+      "jira": "FLINK-37524",
+      "is_bug": true,
+      "primary_cluster": "data_loss_or_unrestorable",
+      "labels": [
+        "restore-failure",
+        "serializer",
+        "kryo",
+        "state-meta"
+      ],
+      "severity": "high",
+      "root_cause": "ForStKeyedStateBackend and ForSt state classes used the serializer from the new StateDescriptor instead of the restored RegisteredKeyValueStateBackendMetaInfo serializer, breaking state deserialization when serializer state (e.g. Kryo registration order) changed across checkpoints.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "However, this may cause data to be unable to be restored when the last serializer changes (for example, the class registration order in *_KryoSerializer_* has changed",
+      "confidence": "high"
+    },
+    {
+      "sha": "076fa80e314",
+      "jira": "FLINK-37158",
+      "is_bug": true,
+      "primary_cluster": "crash_or_recovery_failure",
+      "labels": [
+        "resource-guard",
+        "snapshot",
+        "disposal-race",
+        "tests"
+      ],
+      "severity": "high",
+      "root_cause": "While re-landing ForSt ITCase support, ForStNativeFullSnapshotStrategy was fixed to hold ResourceGuard.Lease across async snapshot completion until db.enableFileDeletions(false) finishes instead of closing the lease immediately and re-acquiring it in the cleanup callback.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "ResourceGuard.Lease lease = resourceGuard.acquireResource();",
+      "confidence": "medium"
+    },
+    {
+      "sha": "36eb336e4a6",
+      "jira": "FLINK-37597",
+      "is_bug": true,
+      "primary_cluster": "crash_or_recovery_failure",
+      "labels": [
+        "coredump",
+        "resource-guard",
+        "disposal-race",
+        "snapshot"
+      ],
+      "severity": "critical",
+      "root_cause": "ForStKeyedStateBackend could dispose and close the native ForSt DB instance while an ongoing snapshot was still in progress, causing a native coredump when the snapshot later called db.enableFileDeletions.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "This would be problematic since the db will coredump when enabling file deletion while the db core is already closed.",
+      "confidence": "high"
+    },
+    {
+      "sha": "39aa79ed5ec",
+      "jira": "FLINK-37569",
+      "is_bug": true,
+      "primary_cluster": "silent_corruption_or_wrong_result",
+      "labels": [
+        "map-state",
+        "serializer-compatibility",
+        "state-meta",
+        "state-v2"
+      ],
+      "severity": "high",
+      "root_cause": "RegisteredKeyValueStateBackendMetaInfo for State V2 lacked userKeySerializer metadata for MapState, preventing ForStKeyedStateBackend from detecting incompatible userKey schema changes on restore.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "If MapState is used and the schema of userKey has changes, StateBackend cannot determine if it is compatible.",
+      "confidence": "high"
+    },
+    {
+      "sha": "1c5a295ec5f",
+      "jira": "FLINK-37463",
+      "is_bug": true,
+      "primary_cluster": "silent_corruption_or_wrong_result",
+      "labels": [
+        "thread-safety",
+        "kryo",
+        "map-state",
+        "async-execution",
+        "serializer"
+      ],
+      "severity": "high",
+      "root_cause": "ForStMapState and ForStDBBunchPutRequest shared single userKeySerializer and userValueSerializer instances across async execution threads, causing thread-safety conflicts for stateful serializers like Kryo.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "in asynchronous execution mode, multiple threads may use the same *_userValueSerializer_* instance for serialization and deserialization at the same time, which may cause some multi-thread conflicts in Serializer (eg: Kryo)",
+      "confidence": "high"
+    },
+    {
+      "sha": "0d0c185c7c2",
+      "jira": "FLINK-37158",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "revert",
+        "tests"
+      ],
+      "severity": "none",
+      "root_cause": "Revert of ITCase enablement commit changing the UnsupportedOperationException message in ForStSyncKeyedStateBackend.savepoint().",
+      "compare_status": "not_applicable",
+      "evidence_quote": "This reverts commit 6099697b501d58d08deb9154f77cb81e46117fd6.",
+      "confidence": "high"
+    },
+    {
+      "sha": "6099697b501",
+      "jira": "FLINK-37158",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "tests",
+        "error-message"
+      ],
+      "severity": "none",
+      "root_cause": "Test enablement change updating the UnsupportedOperationException message in ForStSyncKeyedStateBackend.savepoint() for existing ITCases.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "\"Canonical savepoints are not supported by ForSt State Backend.\"",
+      "confidence": "high"
+    },
+    {
+      "sha": "972e205f8f6",
+      "jira": "FLINK-37437",
+      "is_bug": true,
+      "primary_cluster": "crash_or_recovery_failure",
+      "labels": [
+        "checkpoint-failure",
+        "file-cache",
+        "file-mapping",
+        "object-storage"
+      ],
+      "severity": "critical",
+      "root_cause": "FileBasedCache registration and deletion were decoupled from MappingEntry lifecycle in FileMappingManager and ForStFlinkFileSystem, causing improper cache/file tracking and contributing to consecutive checkpoint failures on object storage.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "Although the checkpoints are actually not missing, the thrown exception make the finalization of checkpoint failed, resulting in consecutive cp failures.",
+      "confidence": "high"
+    },
+    {
+      "sha": "3e399312ddc",
+      "jira": "FLINK-37437",
+      "is_bug": true,
+      "primary_cluster": "crash_or_recovery_failure",
+      "labels": [
+        "rescaling",
+        "file-mapping",
+        "local-storage",
+        "checkpoint-failure"
+      ],
+      "severity": "critical",
+      "root_cause": "FileMappingManager.forceLocalPath only redirected paths under remoteBase to localBase, leaving misc files in non-remoteBase paths (such as during rescaling) outside local storage.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "[FLINK-37437][state/forst] Store misc files in local for rescaling",
+      "confidence": "high"
+    },
+    {
+      "sha": "d3015df4189",
+      "jira": "FLINK-37437",
+      "is_bug": true,
+      "primary_cluster": "crash_or_recovery_failure",
+      "labels": [
+        "directory-deletion",
+        "file-mapping",
+        "file-ownership",
+        "checkpoint-failure"
+      ],
+      "severity": "critical",
+      "root_cause": "FileMappingManager could delete the primary remote directory when its reference count reached zero, breaking active DB/checkpoint paths until directory ownership was guarded as NOT_OWNED.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "// We always treat parentEntry not owned for now, to avoid deleting directory.",
+      "confidence": "high"
+    }
+  ]
+}

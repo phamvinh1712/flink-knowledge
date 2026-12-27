@@ -1,0 +1,14 @@
+hash	date	jira	bucket	touches_compare	file_count	subject
+bb8599fa780	2026-08-01	FLINK-39900	data_loss_correctness	false	10	Revert "[FLINK-39900][forst] Add configuration option for setting the number of ForSt transfer threads (#28373)"
+9b21a9716cc	2025-10-31	FLINK-38574	data_loss_correctness	true	6	[FLINK-38574][checkpoint] Avoid reusing re-uploaded sst files when checkpoint notification is delayed (#27157)
+40ffc158755	2025-04-09	FLINK-37553	data_loss_correctness	false	3	[FLINK-37553] Make ForStKeyedStateBackend update NamespaceSerializer during restoring state (#26416)
+39aa79ed5ec	2025-04-02	FLINK-37569	data_loss_correctness	false	10	[FLINK-37569] Add userKeySerializer in RegisteredKeyValueStateBackend V2 (#26364)
+0d0c185c7c2	2025-03-13	FLINK-37158	data_loss_correctness	false	5	Revert "[FLINK-37158][tests] Introduce ForSt to existing ITCases (#26000)" (#26291)
+62c0899f48e	2025-02-12	FLINK-37301	data_loss_correctness	false	2	[FLINK-37301][state/forst] Fix wrong flag returned by `ForStStateBackend#supportsSavepointFormat` (#26143)
+e299645bf5c	2025-02-12	FLINK-37021	data_loss_correctness	false	2	[FLINK-37021][state/forst] Support reusing files in LEGACY recovery mode. (#26142)
+f975783ce9a	2025-02-05	FLINK-37021	data_loss_correctness	false	16	[FLINK-37021][state/forst] Fix incorrect paths when reusing and creating files. (#26040)
+2f2018f30e3	2025-01-15	FLINK-37130	data_loss_correctness	false	7	[FLINK-37130][State] An util converting future of StateIterator to Iterable
+d63a7a44912	2025-01-03	-	data_loss_correctness	false	1	[hotfix][state] Fix the wrong type cast in ForStMapState
+7597fe34dbc	2025-01-09	FLINK-37030	data_loss_correctness	false	19	[FLINK-37030][Runtime/State] Support lazy initialization for state serializer in State V2 (#25918)
+f8ef7c510e7	2024-09-27	FLINK-36395	data_loss_correctness	false	3	[FLINK-36395][state/forst] Graceful quit for forst threads
+82582b3a7b7	2024-09-26	FLINK-36364	data_loss_correctness	false	7	[FLINK-36364][state/forst] Do not reuse serialized key in Forst map state and/or other namespaces (#25394)

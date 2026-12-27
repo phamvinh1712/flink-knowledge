@@ -1,0 +1,42 @@
+hash	date	jira	bucket	touches_compare	file_count	subject
+ea07f2cc79e	2026-10-26	FLINK-34625	perf_memory	true	16	[FLINK-34625][python] Fix state TTL read cache disabling (#29576)
+8fc9538b0dd	2026-10-09	FLINK-40952	perf_memory	false	2	[FLINK-40952][state/forst] Close the DBOptions copy of temporary restore DBs (#29430)
+0edbffc538a	2026-10-08	FLINK-40327	perf_memory	false	1	[FLINK-40327][state/forst] Close ReadOptions in ForStGeneralMultiGetOperation to fix native memory leak (#28985)
+89265005f9d	2026-10-07	FLINK-40645	perf_memory	false	3	[FLINK-40645][state/forst] Unregister closed streams from FileCacheEntry#openedStreams (#29169)
+44bdd917cb8	2026-10-06	FLINK-40644	perf_memory	false	4	[FLINK-40644][state/forst] Close the remote stream when a CachedDataInputStream is closed
+162025a9e0d	2025-10-31	FLINK-38558	perf_memory	true	5	[FLINK-38558] Require copy when use heap timer (#27160)
+78f6e779137	2025-10-14	FLINK-38336	perf_memory	false	16	[FLINK-38336][state/forst] Avoid data copy during failover for ForSt statebackend (#27042)
+01735fa853f	2025-10-02	FLINK-16686	perf_memory	true	7	[FLINK-16686][State] Set classloader for compaction filters (#27025)
+a644a8243a5	2025-09-29	FLINK-38433	perf_memory	false	2	[FLINK-38433][state/forst] Avoid delete ForSt's directory when there happened to be an existing one (#27040)
+9d257a4fad3	2025-06-20	FLINK-37867	perf_memory	false	2	[FLINK-37867][state/forst] Ensure files of half-uploaded checkpoints are cleaned when using path copying (#26696)
+95bf63841dc	2025-04-28	FLINK-37693	perf_memory	false	3	[FLINK-37693][state] Avoid reading NOT_OWNED file by local file system when restoring (#26497)
+8fff1c0e61a	2025-04-14	FLINK-37668	perf_memory	false	3	[FLINK-37668][state] Make compaction filter related config take effect for ForStStateBackend
+9cfd7ca5b3a	2025-04-09	FLINK-37628	perf_memory	false	3	[FLINK-37628] Fix reference counting in ForSt file cache (#26415)
+36eb336e4a6	2025-04-01	FLINK-37597	perf_memory	false	4	[FLINK-37597][state/forst] Use ResourceGuard to make sure snapshot quit before ForSt disposal
+972e205f8f6	2025-03-10	FLINK-37437	perf_memory	false	5	[FLINK-37437][state/forst] Bundle file cache entry with mapping entry and release properly
+d3015df4189	2025-03-09	FLINK-37437	perf_memory	false	5	[FLINK-37437][state/forst] Avoid the deletion of primary directory in ForSt
+c098ebbb56b	2025-03-06	FLINK-37425	perf_memory	false	5	[FLINK-37425] Sanity check before ForSt cache created (#26253)
+45fcd56bbe4	2025-03-06	FLINK-37367	perf_memory	false	3	[FLINK-37367][state/forst] Make ForSt inherit uploaded SST files after restorations (#26202)
+d76e3e57405	2025-03-03	FLINK-37379	perf_memory	false	8	[FLINK-37379][state/forst] Enrich the interfaces of `CacheLimitPolicy` to make cache run smooth
+b76108ccdb4	2025-03-03	FLINK-37379	perf_memory	false	5	[FLINK-37379][state/forst] Enable forst file cache by default
+9f5f13ba9d4	2025-02-28	FLINK-37379	perf_memory	false	18	[FLINK-37379][state/forst] Double list LRU in ForSt state and cache reload
+9bcc41dc233	2025-02-14	FLINK-37109	perf_memory	true	17	[FLINK-37109][state] Improve state processor API key iteration speed
+bd82cb462aa	2025-02-12	-	perf_memory	false	4	[hotfix][state/forst] Make file cache options recognize size type (#26148)
+dccb782134b	2025-01-17	FLINK-37021	perf_memory	false	1	[FLINK-37021][state/forst] Leverage fast-copying of FileSystems for snapshots
+25d34b996aa	2025-01-10	FLINK-37021	perf_memory	false	33	[FLINK-37021][state/forst] Implement fast cp/restore for ForSt StateBackend
+180d587717b	2025-01-18	FLINK-37164	perf_memory	false	13	[FLINK-37164][Runtime] Speed up state v2 synchronous methods execution (#26005)
+c9311756582	2025-01-14	FLINK-36899	perf_memory	false	14	[FLINK-36899][state/forst] Introduce metrics for forst cache (#25884)
+9878e561af3	2025-01-06	FLINK-36935	perf_memory	false	7	[FLINK-36935][state/forst] Implement fast link for ForStFileSystem (#25818)
+2ceb62da555	2024-11-07	FLINK-36592	perf_memory	false	18	[FLINK-36592][state/forst] Support file cache for ForStStateBackend (#25561)
+dbfc83d1cfd	2024-10-30	FLINK-35268	perf_memory	false	38	[FLINK-35268][state] Add ttl interface for Async State API && implement TtlListStateV2/TtlValueStateV2 (#25515)
+039a07d09cf	2024-10-23	FLINK-35029	perf_memory	false	25	[FLINK-35029][state/forst] Store timer in JVM heap when use async state backend (#25501)
+f7a532a66c3	2024-10-15	FLINK-36526	perf_memory	false	2	[FLINK-36526][state/forst] Optimize the overhead of writing with direct buffer (#25508)
+475a751e4de	2024-09-17	FLINK-35411	perf_memory	false	13	[FLINK-35411][Runtime] Optimize drain of async state requests
+9fbe9f30480	2024-05-27	FLINK-35460	perf_memory	false	3	[FLINK-35460][state] Adjust read size when ByteBuffer size is larger than file size for ForSt (#24847)
+77111f7d33d	2024-05-23	FLINK-35410	perf_memory	false	2	[FLINK-35410][state] Avoid sync waiting in coordinator thread of ForSt executor (#24819)
+d43aeafa5a5	2024-05-10	FLINK-35047	perf_memory	false	5	[FLINK-35047][state] Shutdown StateExecutors when ForStKeyedStateBackend is disposed (#24768)
+88f6d069784	2024-04-29	FLINK-35161	perf_memory	false	8	[FLINK-35161][state] Refactor ForStGeneralMultiGetOperation and ForStWriteBatchOperation
+5f5d5022c03	2024-04-15	FLINK-35047	perf_memory	false	7	[FLINK-35047][state] Introduce ResourceContainer for ForStStateBackend
+a1476843d37	2024-04-18	FLINK-35045	perf_memory	false	7	[FLINK-35045][state] Introduce ByteBufferReadable to support reading and positionable reading with ByteBuffer
+7d004ca99a5	2024-03-26	FLINK-35045	perf_memory	false	2	[FLINK-35045][state] Introduce input stream pool to improve the performance of readFully
+0cfbe4c95e0	2024-03-25	FLINK-35045	perf_memory	false	4	[FLINK-35045][state] ForStFlinkFileSystem supports reading and writing with ByteBuffer

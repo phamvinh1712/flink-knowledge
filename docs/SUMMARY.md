@@ -31,6 +31,8 @@
   - [Source Audit: Flink 2.4.0 Correctness & Data-Loss Risks](sources/flink-2.4-correctness-and-dataloss-audit.md)
   - [Source Audit: ForStDB vs. RocksDB Unported Bug Gap](sources/forst-vs-rocksdb-bug-gap-audit.md)
   - [Reproducers: Flink 2.4.0 ForSt & Async Correctness (5/5 JUnit 5)](experiments/forst-2.4-correctness-repros.md)
+- [ForStDB Commit Census (139 Commits / 58 Bugs = 41.7%)](experiments/forst-commits/CLUSTER_REPORT.md)
+  - [ForStDB 100% Subtractive Git Census Receipt (170 Commits)](experiments/forst-commits/RECEIPT.md)
 - [ForStDB Test Blueprint (135 Tests / 12 Must-Have)](experiments/forst-tests/TEST_BLUEPRINT.md)
   - [ForStDB Test Extraction Receipt](experiments/forst-tests/TEST_RECEIPT.md)
 
