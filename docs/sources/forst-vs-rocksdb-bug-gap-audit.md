@@ -88,7 +88,7 @@ Full pure-Rust test extraction (`tools/repo-miner/`, indexed in LanceDB `search_
 | **0 `CachedDataOutputStream` tests** | *(Only `CachedDataInputStreamTest` (3) exists)* | **`CachedDataOutputStream` publish-before-close** cache corruption (`2.4.0` reproducer) |
 | **0 async-snapshot cancel / `RecoveryTest` / `ClaimSavepoint` tests** | `RocksDBAsyncSnapshotTest` (4) + `RocksDBRecoveryTest` (8) + `RocksDBClaimSavepointThenCheckpointRestoreTest` (1) | **`0` `must_have` lifecycle/cancellation tests** in ForSt (vs. `6` in RocksDB); no `2↔7`/`2↔3` rescale matrix |
 
-*(ForSt does inherit `StateBackendTestBase` via `ForStStateBackendTest` and `StateBackendTestV2Base` via `ForStStateBackendV2Test`, and adds `12` useful async State V2 `must_have` tests in `ForStStateExecutorTest`, `ForStListStateTest`, and `ForStStateMigrationTest`.)*
+*(ForSt inherits `StateBackendTestBase` (`73` tests) via `ForStStateBackendTest` and `StateBackendTestV2Base` via `ForStStateBackendV2Test` — **however, [StateBackendTestV2Base](../experiments/statebackend-v2-conformance-tests/TEST_BLUEPRINT.md) contains only `6` tests total** (vs. `73` in V1), with zero shared conformance coverage for async `Map`/`List`/`Reducing`/`Aggregating` CRUD, schema evolution, unaccessed state, async snapshot cancellation, or `object-reuse`!)*
 
 ---
 

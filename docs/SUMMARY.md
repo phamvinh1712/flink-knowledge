@@ -13,6 +13,8 @@
   - [RocksDB 100% Subtractive Git Census Receipt (671 Commits / 36 Unported)](experiments/rocksdb-full-499/RECEIPT.md)
 - [StateBackendTestBase Conformance Blueprint (73 Tests / 57 Must-Have)](experiments/statebackend-conformance-tests/TEST_BLUEPRINT.md)
   - [StateBackendTestBase Extraction Receipt](experiments/statebackend-conformance-tests/TEST_RECEIPT.md)
+- [StateBackendTestV2Base Async Conformance Blueprint (6 Tests / 6 Must-Have)](experiments/statebackend-v2-conformance-tests/TEST_BLUEPRINT.md)
+  - [StateBackendTestV2Base Extraction Receipt](experiments/statebackend-v2-conformance-tests/TEST_RECEIPT.md)
 - [RocksDB Regression Test Blueprint (158 Tests / 24 Must-Have)](experiments/rocksdb-tests/TEST_BLUEPRINT.md)
   - [RocksDB Test Extraction Receipt](experiments/rocksdb-tests/TEST_RECEIPT.md)
 

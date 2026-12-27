@@ -1,0 +1,70 @@
+{
+  "items": [
+    {
+      "test_id": "StateBackendTestV2Base#testAsyncKeyedStateBackendSnapshot",
+      "primary_cluster": "data_loss_and_checkpoint_durability",
+      "labels": ["async-state", "snapshot", "checkpoint-durability"],
+      "portability": "must_have",
+      "invariant_tested": "An AsyncKeyedStateBackend wired to StateExecutionController accurately snapshots and restores async ValueState updates into a valid KeyedStateHandle without state loss.",
+      "failure_prevented": "Dropped or corrupted asynchronous state updates across checkpoint snapshot and recovery on State V2 backends.",
+      "related_jira": "-",
+      "evidence_quote": "void testAsyncKeyedStateBackendSnapshot() throws Exception",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestV2Base#testAsyncStateBackendScaleUp",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["async-state", "rescale", "scale-up", "key-group"],
+      "portability": "must_have",
+      "invariant_tested": "Async keyed state snapshotted at parallelism 2 across 10 key groups is accurately repartitioned and restored when scaling up to parallelism 5.",
+      "failure_prevented": "State loss, duplicate key ownership, or key-group boundary corruption when scaling up an AsyncKeyedStateBackend.",
+      "related_jira": "-",
+      "evidence_quote": "testKeyGroupSnapshotRestore(2, 5, 10);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestV2Base#testAsyncStateBackendScaleDown",
+      "primary_cluster": "rescale_and_recovery",
+      "labels": ["async-state", "rescale", "scale-down", "key-group"],
+      "portability": "must_have",
+      "invariant_tested": "Async keyed state snapshotted at parallelism 4 across 10 key groups is accurately merged and clipped when scaling down to parallelism 3.",
+      "failure_prevented": "Dropped keys, overlapping partition corruption, or failed multi-handle merges when scaling down an AsyncKeyedStateBackend.",
+      "related_jira": "-",
+      "evidence_quote": "testKeyGroupSnapshotRestore(4, 3, 10);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestV2Base#testKeyGroupedInternalPriorityQueue",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["async-state", "priority-queue", "timers"],
+      "portability": "must_have",
+      "invariant_tested": "KeyGroupedInternalPriorityQueue created by an AsyncKeyedStateBackend preserves element ordering, polling, and key-group partitioning for single-element insertions.",
+      "failure_prevented": "Lost timers, out-of-order timer firing, or cross-key-group timer leaks in async State V2 operators.",
+      "related_jira": "-",
+      "evidence_quote": "testKeyGroupedInternalPriorityQueue(false);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestV2Base#testKeyGroupedInternalPriorityQueueAddAll",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["async-state", "priority-queue", "timers", "bulk-insert"],
+      "portability": "must_have",
+      "invariant_tested": "KeyGroupedInternalPriorityQueue created by an AsyncKeyedStateBackend preserves ordering, deduplication, and key-group partitioning under bulk addAll insertions.",
+      "failure_prevented": "Corrupted or dropped timer entries during bulk priority-queue restore or batch insertion on State V2 backends.",
+      "related_jira": "-",
+      "evidence_quote": "testKeyGroupedInternalPriorityQueue(true);",
+      "confidence": "high"
+    },
+    {
+      "test_id": "StateBackendTestV2Base#testValueStateWorkWithTtl",
+      "primary_cluster": "state_correctness_and_semantics",
+      "labels": ["async-state", "value-state", "state-ttl"],
+      "portability": "must_have",
+      "invariant_tested": "Async ValueState configured with StateTtlConfig executes updates and reads cleanly through StateExecutionController without serializer or wrapper failures.",
+      "failure_prevented": "Crashes, broken TTL wrappers, or corrupted values when enabling StateTtlConfig on State V2 ValueState.",
+      "related_jira": "-",
+      "evidence_quote": "kvId.enableTimeToLive(StateTtlConfig.newBuilder(Duration.ofSeconds(1)).build());",
+      "confidence": "high"
+    }
+  ]
+}

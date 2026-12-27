@@ -12,7 +12,7 @@ tags: [index, navigation]
 One-line map of all curated Apache Flink research notes, organized by research pillar. Read this file and `OPEN_QUESTIONS.md` first before opening deeper documents.
 
 ## Part I — Building a Custom StateBackend (Interfaces, RocksDB Blueprints & Tests)
-- `topics/statebackend-interface-and-durability.md` — `[verified]` `[1.20, 2.0–2.5]` Canonical custom `StateBackend` blueprint: interface checklist, `StreamTask` lifecycle, 5 durability invariants, and 93 `must_have` conformance/regression tests.
+- `topics/statebackend-interface-and-durability.md` — `[verified]` `[1.20, 2.0–2.5]` Canonical custom `StateBackend` blueprint: interface checklist, `StreamTask` lifecycle, 5 durability invariants, and 99 `must_have` conformance/regression tests.
 - `sources/flink-statebackend-interface-audit.md` — `[verified]` `[1.20, 2.0–2.5]` Direct `apache/flink` `master` (`f3753791160`) audit of 22 `StateBackend`, `SnapshotStrategy`, `SharedStateRegistry`, and `StreamTask` checkpoint integration classes.
 - `sources/flink-rocksdb-dataloss-history.md` — `[verified]` `[1.4–2.5]` Census-backed (`499/499` commits) 9-year audit of RocksDB data-loss, unrestorable-checkpoint, and silent corruption bugs (`FLINK-38574`, `39964`, `35570`, `29913`, `26985`, `25395`, `9373`, `36338`, `40584`, `12296`, `11280`, `11273`, `11094`) + 6 design rules.
 - `sources/flink-rocksdb-perf-history.md` — `[verified]` `[1.4–2.5]` Census-backed (`499/499` commits) 10-year catalog of RocksDB memory, native leak (`FLINK-5146`, `39753`, `39923`, `35556`), compaction, JNI, and rescale fixes + 5 design principles.
@@ -20,6 +20,8 @@ One-line map of all curated Apache Flink research notes, organized by research p
 - `experiments/rocksdb-full-499/RECEIPT.md` — `[verified]` `[1.2–2.5]` 100%-accounting subtractive git census (`671/671` RocksDB commits) and the 36 post-`2024-04-01` unported RocksDB→ForSt `src/main` commits.
 - `experiments/statebackend-conformance-tests/TEST_BLUEPRINT.md` — `[verified]` `[1.20, 2.0–2.5]` Shared `StateBackendTestBase` conformance blueprint (`73/73` `@Test` methods: `57` `must_have`, `15` `recommended`, `1` `engine_specific`; indexed in LanceDB `search_tests`).
 - `experiments/statebackend-conformance-tests/TEST_RECEIPT.md` — `[verified]` `[1.20, 2.0–2.5]` Pure-Rust extraction receipt for `StateBackendTestBase.java` (`73` tests).
+- `experiments/statebackend-v2-conformance-tests/TEST_BLUEPRINT.md` — `[verified]` `[2.0–2.5]` Shared async `StateBackendTestV2Base` conformance blueprint (**only `6/6` `@TestTemplate` methods**, all `must_have` — exposes massive State V2 harness gap vs. `73` in V1; `372` total tests indexed in LanceDB `search_tests`).
+- `experiments/statebackend-v2-conformance-tests/TEST_RECEIPT.md` — `[verified]` `[2.0–2.5]` Pure-Rust extraction receipt for `StateBackendTestV2Base.java` (`6` tests).
 - `experiments/rocksdb-tests/TEST_BLUEPRINT.md` — `[verified]` `[2.5-SNAPSHOT]` Full `flink-statebackend-rocksdb` regression test blueprint (`158/158` `@Test` methods: `24` `must_have`, `39` `recommended`, `95` `engine_specific`; indexed in LanceDB `search_tests`).
 - `experiments/rocksdb-tests/TEST_RECEIPT.md` — `[verified]` `[2.5-SNAPSHOT]` Pure-Rust extraction receipt for `flink-statebackend-rocksdb/src/test/java` (`158` tests across `33` classes).
 
