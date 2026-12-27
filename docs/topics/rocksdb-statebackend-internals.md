@@ -14,6 +14,8 @@ sources:
   - "apache/flink master (f3753791160): flink-state-backends/flink-statebackend-rocksdb/src/main/java/org/apache/flink/state/rocksdb/RocksDBResourceContainer.java"
   - "apache/flink master (f3753791160): flink-state-backends/flink-statebackend-rocksdb/src/main/java/org/apache/flink/state/rocksdb/ttl/RocksDbTtlCompactFiltersManager.java"
   - "apache/flink master (f3753791160): flink-state-backends/flink-statebackend-rocksdb/src/main/java/org/apache/flink/state/rocksdb/snapshot/RocksDBSnapshotStrategyBase.java"
+  - "apache/flink master (f3753791160): flink-state-backends/flink-statebackend-rocksdb/src/main/java/org/apache/flink/state/rocksdb/snapshot/RocksNativeFullSnapshotStrategy.java"
+  - "apache/flink master (f3753791160): flink-state-backends/flink-statebackend-rocksdb/src/main/java/org/apache/flink/state/rocksdb/snapshot/RocksDBFullSnapshotResources.java"
   - "apache/flink master (f3753791160): flink-state-backends/flink-statebackend-rocksdb/src/main/java/org/apache/flink/state/rocksdb/RocksDBIncrementalCheckpointUtils.java"
   - ../sources/flink-rocksdb-dataloss-history.md
   - ../sources/flink-rocksdb-perf-history.md
@@ -23,7 +25,7 @@ related:
   - disaggregated-state-and-forst.md
   - ../experiments/rocksdb-full-499/CLUSTER_REPORT.md
   - ../experiments/rocksdb-tests/TEST_BLUEPRINT.md
-tags: [rocksdb, internals, lsm, column-family, memory-control, checkpointing, hardlink, ingestdb, ttl, state-backend]
+tags: [rocksdb, internals, lsm, column-family, memory-control, checkpointing, hardlink, ingestdb, ttl, disk-sizing, state-backend]
 ---
 
 # `EmbeddedRocksDBStateBackend` Internals (`Flink 1.20–2.5`)
@@ -151,6 +153,48 @@ Given pre-rescale total RocksDB state $S_{\text{total}}$, hottest single old sub
 - **Boundary-subtask pairing:** Flink's scheduler does not prevent up to $\min(s', r - g)$ straddling subtasks from sharing one TaskManager; enable `cluster.evenly-spread-out-slots: true`.
 - **IOPS & compaction overlap (`s >= 3`):** Each slot runs its own RocksDB instance per keyed operator; with `incremental-restore-async-compact-after-rescale: true`, all `s` instances compact simultaneously on one SSD, making the full $+s' \cdot S_{\text{live}}$ spike overlap in real time.
 - **Per-slot memory split (`FLINK-19238`) & NIC saturation:** Default `SLOT_SHARED_MANAGED` divides TM managed memory by `s` (risking `arenaBlockSize > mutableLimit` tiny-SST storms if memory isn't scaled with `s`), and `checkpoint.transfer.thread.num` multiplies concurrent download streams by `s×` per TM.
+
+### Sizing Local Disk from Total Checkpoint Size (Normal Ops vs. Rescaling)
+
+Size each TaskManager's local RocksDB disk to $\max(M_{\text{normal}} \cdot B_{\text{steady}},\; M_{\text{rescale}} \cdot B_{\text{new}})$, derived from **`Full Checkpoint Data Size`** ($C$)—**never** `Checkpointed Data Size` (which reports only the single-checkpoint incremental delta):
+
+1. **Checkpoint-to-disk mapping:**
+   - **Incremental checkpoints (`execution.checkpointing.incremental: true`):** $C \approx 1.0\times$ total live compressed RocksDB SST disk in steady state *(immediately after a rescale without compaction, shared pre-rescale SSTs are counted per referencing subtask, overstating unique live bytes—cross-check with `rocksdb_total_sst_files_size`)*.
+   - **Canonical savepoints ($C_{\text{canon}}$):** Raw serialized KV entries without SST indexes, bloom filters, or tombstones (uncompressed unless `execution.checkpointing.snapshot-compression: true`); live RocksDB disk is typically `0.6×–1.2×` $C_{\text{canon}}$.
+   - **Per-TM baseline ($B$):** Include per-subtask skew $\alpha$ from **Flink UI → Checkpoints → Subtask Details** (summed across all stateful operators sharing a slot):
+     $$S_{\max} = \alpha \cdot \frac{C}{P}, \qquad B = \min(s, P) \cdot S_{\max}$$
+
+2. **Normal-operation headroom breakdown (additive over `1.0×` $B$ live SSTs, verified on `1.20–2.5`):**
+
+| Mechanism | Source Mechanism | Extra Local Disk (of $B$) | Why It Spikes |
+|---|---|---:|---|
+| **Leveled compaction** | RocksDB C++ background compaction | **`+0.3×` to `+0.5×`** *(bursts `+1.0×`)* | Rewriting bottommost level (~90% of DB) holds old + new SSTs until unlink. |
+| **Incremental checkpoint** | `RocksDBSnapshotStrategyBase.java:175` (`Checkpoint.createCheckpoint`) | **`+0.1×` to `+0.3×`** | O(1) POSIX hardlinks cost `0 B` at sync; extra disk accumulates only when live compaction unlinks SSTs while async upload pins hardlinks. |
+| **Native savepoint** | `RocksNativeFullSnapshotStrategy.java:149-234` | **`+0.5×` to `+1.0×`** | Hardlinks pin **100%** of SSTs for the entire full upload duration while live compaction rewrites SSTs underneath. |
+| **Canonical savepoint** | `RocksDBFullSnapshotResources.java:130` (`db.getSnapshot()`) | **`+0.3×` to `+0.8×`** | Native C++ RocksDB snapshot blocks compaction from dropping overwritten/deleted key versions until the full key-group scan completes. |
+| **`local-recovery: true`** | `RocksDBSnapshotStrategyBase.java:236-246, 324-345` | **`+0.3×` to `+1.0×`** | Persistently pins hardlinks to the last completed checkpoint until the next checkpoint completes. |
+| **OS / FS reserve** | ext4 / XFS / NVMe fragmentation & `ENOSPC` margin | **`× 1.25`** | Keeps disk utilization $\le 80\%$. |
+
+- **Normal-ops sizing tiers (including `× 1.25` FS reserve):** **`2.0×–2.5×` $B$** (standard incremental CP, no local recovery, rare/short savepoints) · **`3.0×–3.5×` $B$** (regular native/canonical savepoints **or** `local-recovery: true`) · **`3.5×–4.0×` $B$** (both long savepoints **and** `local-recovery: true` under heavy write churn).
+
+3. **Scale-up & scale-down headroom multipliers (from $C$, assuming `L = 0`; add `+1.25×` $B_{\text{new}}$ when `local-recovery: true`):**
+
+| Scenario | Rescale Geometry | Safe TM Disk vs. **New** $B_{\text{new}}$ | Safe TM Disk vs. **Old** $B_{\text{old}}$ | Controlling Bound |
+|---|---|---:|---:|---|
+| **Scale-Up (exact $m\times$ multiple)** e.g. `5 → 10` ($m=2$) | $r = g$, `0` straddlers | **`3.75×` $B_{\text{new}}$** (`(m+1)·1.25`) | **`1.88×` $B_{\text{old}}$** | **Normal ops wins** — existing `2.5× B_old` TM volumes absorb a `2×` scale-up without resize. |
+| **Scale-Up (non-multiple)** e.g. `5 → 6, 7, 8` | $r > g$, up to $2$ handles/slot | **`4.25× – 5.25×` $B_{\text{new}}$** | **`3.3× – 3.6×` $B_{\text{old}}$** | **Rescale peak wins** — boundary subtasks download `2×` full old handles and retain dead SSTs. |
+| **Scale-Down (exact divisor)** e.g. `10 → 5` ($d=2$) | $r = 0$, `0` out-of-range waste | **`2.5×` $B_{\text{new}}$** | **`5.0×` $B_{\text{old}}$** | **Zero rescale waste** — matches normal ops on the larger $B_{\text{new}}$. |
+| **Scale-Down (non-divisor)** e.g. `8 → 5` | $r > g$, up to $q+2$ handles/slot | **`3.3× – 3.6×` $B_{\text{new}}$** | **`5.3× – 5.8×` $B_{\text{old}}$** | **Rescale peak wins** — `8 → 5` downloads `3` full handles per boundary subtask (`1.88×` live state pre-compaction). |
+
+#### Quick Cheat Sheet: `C = 500 GB` Full Checkpoint (`s = 2`, $\alpha = 1.0$, `L = 0`)
+
+| Operation | Per-TM Baseline ($B_{\text{new}}$) | Normal-Ops Disk (`2.5×` / `3.5×`) | Rescale-Peak Disk (`D_TM,safe`) | Provision Per TM |
+|---|---:|---:|---:|---:|
+| Steady `P = 5` (no rescale) | `200 GB` | `500 GB` *(std)* / `700 GB` *(savepoint/local-rec)* | — | **`500 – 700 GB`** |
+| Scale-Up `5 → 10` *(exact `2×`)* | `100 GB` | `250 GB` / `350 GB` | `375 GB` | **`375 GB`** *(fits existing `500 GB` TM)* |
+| Scale-Up `5 → 6` *(non-multiple)* | `167 GB` | `420 GB` / `585 GB` | **`710 GB`** | **`710 GB`** |
+| Scale-Down `10 → 5` *(exact `/2`)* | `200 GB` | `500 GB` / `700 GB` | `500 GB` | **`500 – 700 GB`** |
+| Scale-Down `8 → 5` *(non-divisor)* | `200 GB` | `500 GB` / `700 GB` | **`720 GB`** | **`720 GB`** |
 
 ---
 
