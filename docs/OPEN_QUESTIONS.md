@@ -3,7 +3,7 @@ title: Open Questions & Hypotheses
 category: tracker
 flink_versions: ["1.20", "2.0", "2.1", "2.2", "2.3", "2.4"]
 status: verified
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 tags: [hypotheses, open-questions, tracker]
 ---
 
@@ -31,3 +31,4 @@ Track unresolved questions, testable hypotheses, and cross-version contradiction
 - [x] **2026-12-26:** Verified `FLIP-455` (`prepareSnapshotPreBarrier` synchronously calls `drainInflightRecords(0)`), `CopyDataTransferStrategy` (64 KB TaskManager byte-copy on `NO_CLAIM` restore / non-fast-dup savepoint), `FileMappingManager` (`O(N)` `listByPrefix`, `FLINK-37442` leaked remote dirs), and Oct–Dec 2026 native/stream leak commits (`FLINK-40327`, `FLINK-40644`, `FLINK-40645`, `FLINK-40952`) — see [Checkpoint & Transfer Audit](sources/flink-2.4-checkpoint-and-transfer-audit.md) and [ForStDB Critique](topics/forstdb-architectural-critique.md).
 - [x] **2026-12-26:** Audited live `release-2.4.0` correctness/data-loss risks (`CachedDataOutputStream` publish-before-close, irreversible `giveUpOwnership()` split-brain, `pipeline.object-reuse` deferred record/key mutation, overdraft drain bailout) and 2024–2026 historical bugs (`FLINK-38433`, `FLINK-40157`, `FLINK-37419`, `FLINK-41810`, `FLINK-36875`, `FLINK-36963`) — see [Correctness & Data-Loss Audit](sources/flink-2.4-correctness-and-dataloss-audit.md).
 - [x] **2026-12-26:** Built and executed 5 deterministic JUnit 5 reproducers against `org.apache.flink:*:2.4.0` (0.090s, 5/5 reproduced) proving `CachedDataOutputStream` cache corruption, `AsyncKeyOrderedProcessing` silent record overwrite, `KeyAccountingUnit` leaked key lock, and `giveUpOwnership()` orphan/read-crash — see [Correctness Reproducers](experiments/forst-2.4-correctness-repros.md).
+- [x] **2026-12-27:** Audited 22 core `StateBackend` and checkpointing classes in `apache/flink` `master` (`f3753791160`), documenting custom backend requirements, `StreamTask`/`StreamOperatorStateHandler` integration, and the 5 durability invariants (`syncPrepareResources`, `CheckpointStateOutputStream`, `SharedStateRegistry`/`declineWithoutDiscard`, `NO_CLAIM`, `KeyedStateHandle` intersection) — see [StateBackend Interface & Durability](topics/statebackend-interface-and-durability.md) and [Source Audit](sources/flink-statebackend-interface-audit.md).

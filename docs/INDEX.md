@@ -3,7 +3,7 @@ title: Knowledge Index
 category: index
 flink_versions: ["1.20", "2.0", "2.1", "2.2", "2.3", "2.4"]
 status: verified
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 tags: [index, navigation]
 ---
 
@@ -15,12 +15,14 @@ One-line map of all curated Apache Flink research notes. Read this file first be
 - `topics/checkpointing-and-state-overview.md` — `[verified]` `[1.20, 2.0–2.4]` Aligned/unaligned checkpoints, `FLIP-455` pre-barrier async drain (`drainInflightRecords(0)`), and Heap vs. RocksDB vs. ForSt comparison.
 - `topics/disaggregated-state-and-forst.md` — `[verified]` `[2.0–2.4]` Source-verified ForSt & AEC architecture, local-disk/compaction weak points, full-copy native savepoints, and `clip`/`ingest`/key-by-key rescale mechanics vs. RocksDB.
 - `topics/forstdb-architectural-critique.md` — `[verified]` `[2.0–2.4]` Shareable executive critique synthesizing all `release-2.4.0` code-verified flaws of ForStDB with line-level citation index.
+- `topics/statebackend-interface-and-durability.md` — `[verified]` `[1.20, 2.0–2.5]` Custom `StateBackend` implementation blueprint, `StreamTask` integration lifecycle, and the 5 checkpoint durability/data-loss prevention invariants.
 
 ## Sources
 - `sources/flink-2.4-forst-source-audit.md` — `[verified]` `[2.4]` Direct `apache/flink` `release-2.4.0` Java source audit (`ForStStateBackend`, `DataTransferStrategyBuilder`, `ForStIncrementalRestoreOperation`, `FileBasedCache`, `ForStOptions`).
 - `sources/flink-2.4-aec-and-forstfs-audit.md` — `[verified]` `[2.4]` Source audit of `AsyncExecutionController` (watermark drain, hot-key collapse, +100ms timeout jitter) and `ForStFlinkFileSystem` (global `synchronized` over S3 RPCs, N+1 `HEAD` storm, double-writes).
 - `sources/flink-2.4-checkpoint-and-transfer-audit.md` — `[verified]` `[2.4]` Source audit of `FLIP-455` barrier drains, `CopyDataTransferStrategy` 64 KB TM byte-copies, `FileMappingManager` (`FLINK-37442`), and Oct–Dec 2026 native/stream leak commits.
 - `sources/flink-2.4-correctness-and-dataloss-audit.md` — `[verified]` `[2.0–2.4]` Live `release-2.4.0` correctness & data-loss flaws (`CachedDataOutputStream` publish-before-close, `giveUpOwnership()` split-brain, `object-reuse` overwrite) plus 2024–2026 historical bugs.
+- `sources/flink-statebackend-interface-audit.md` — `[verified]` `[1.20, 2.0–2.5]` Direct `apache/flink` `master` (`f3753791160`) audit of 22 `StateBackend`, `SnapshotStrategy`, `SharedStateRegistry`, and `StreamTask` checkpoint integration classes.
 - `sources/flip-473-async-sql-operators.md` — `[verified]` `[2.0–2.4]` Source audit of `FLIP-473` async-state SQL operators, silent sync fallbacks (MiniBatch, `DataView`, Session, Retract Top-N), and unsupported operators.
 - `sources/flip-423-disaggregated-state.md` — `[verified]` `[2.0–2.4]` Complete map of Disaggregated State & ForSt FLIPs (`FLIP-423..430`, `FLIP-455`, `FLIP-473`) with `release-2.4.0` status.
 - `sources/vldb-2025-flink-disaggregated-state.md` — `[partial]` `[2.0]` Summary of PVLDB 2025 paper *"Disaggregated State Management in Apache Flink 2.0"* (Mei et al.) and reported production benchmarks.
@@ -31,3 +33,4 @@ One-line map of all curated Apache Flink research notes. Read this file first be
 
 ## Research Log
 - `log/2026-12-26.md` — Repo init, ForSt FLIP roadmap, `release-2.4.0` source audits (`A–D`), executive critique, and knowledge-base lint.
+- `log/2026-12-27.md` — `StateBackend` interface, `StreamTask` integration, and 5 data-loss prevention invariants audit (`apache/flink` `master`).
