@@ -7,6 +7,7 @@
 
 - [RFC: Cloud-Native Custom Flink StateBackend Architecture](topics/custom-statebackend-design-rfc.md)
 - [StateBackend Interface, Integration & Data-Loss Prevention](topics/statebackend-interface-and-durability.md)
+  - [EmbeddedRocksDBStateBackend Internals (Flink 1.20–2.5)](topics/rocksdb-statebackend-internals.md)
   - [Source Audit: StateBackend Interface & Durability Protocol](sources/flink-statebackend-interface-audit.md)
   - [Source Audit: RocksDB Historical Data-Loss & Corruption Bugs (2017–2026)](sources/flink-rocksdb-dataloss-history.md)
   - [Source Audit: RocksDB Performance, Memory & Resource Fixes (2017–2026)](sources/flink-rocksdb-perf-history.md)
