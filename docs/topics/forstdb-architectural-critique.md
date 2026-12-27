@@ -42,7 +42,7 @@ tags: [forst, critique, rocksdb, disaggregated-state, compaction, savepoints, re
 
 ## 3. Structural Runtime & Object-Store Flaws (`release-2.4.0`)
 1. **Global `synchronized` monitor held across blocking remote S3 RPCs (`ForStFlinkFileSystem.java:188-410`):** `create`, `open`, `exists`, `getFileStatus`, `listStatus`, `delete`, `rename`, and `link` are all `public synchronized` on one instance while issuing blocking `delegateFS` calls—serializing concurrent threads behind slow S3 requests.
-2. **Serial N+1 remote `HEAD` storm + JM stale-file race (`ForStFlinkFileSystem.java:353-399`, `FileMappingManager.java:202-303`):** `listStatus()` linearly scans `mappingTable` (`O(N)`) and calls `delegateFS.getFileStatus()` per file inside the global lock, catching `FileNotFoundException` (`FLINK-37686`) for JM-deleted objects. Meanwhile, `deleteFileOrDirectory()` never deletes remote directories (`FLINK-37442` `TODO`).
+2. **Serial N+1 remote `HEAD` storm (`FLINK-42064`, unfixed on `master`) + JM stale-file race (`ForStFlinkFileSystem.java:304-407`, `FileMappingManager.java:202-303`):** `listStatus()` linearly scans `mappingTable` (`O(N)`) and calls uncached `delegateFS.getFileStatus()` per SST inside the global lock—discarding `StreamStateHandle.getStateSize()` and multiplying into ~`768k` serial `S3 HEAD`s at `P=256` across `DB::Open` & IngestDB temp DBs. Caching is structurally blocked by `FLINK-37686`'s reliance on `FileNotFoundException` to prune JM-deleted `NOT_OWNED` entries. See [FLINK-42064 S3 Storm Audit](../sources/flink-42064-s3-metadata-storm-audit.md). Meanwhile, `deleteFileOrDirectory()` never deletes remote directories (`FLINK-37442` `TODO`).
 3. **Every watermark & checkpoint barrier hard-drains AEC to `0` (`AbstractAsyncStateStreamOperator.java:83`, `EpochManager.java:128-136`, `AbstractAsyncKeyOrderedStreamOperator.java:256-260`):**
    - `SERIAL_BETWEEN_EPOCH` is hardcoded; every watermark (default 200ms) calls `drainInflightRecords(0)`.
    - `prepareSnapshotPreBarrier()` also calls `drainInflightRecords(0)` synchronously on the task thread rather than snapshotting in-flight futures.
@@ -72,7 +72,7 @@ tags: [forst, critique, rocksdb, disaggregated-state, compaction, savepoints, re
 | `NO_CLAIM` restore 64 KB TM byte-copy | `DataTransferStrategyBuilder.java:128-137`, `CopyDataTransferStrategy.java:250-284` |
 | Key-by-key rescale fallback (`allInRange() == false`) | `ForStIncrementalRestoreOperation.java:560-600, 680-725, 892-930` |
 | Synchronous local+remote double-write | `CachedDataOutputStream.java:70-125` |
-| Global `synchronized` FS lock & N+1 `HEAD` storm | `ForStFlinkFileSystem.java:188-410`, `FileMappingManager.java:202-303` |
+| Global `synchronized` FS lock & unfixed `FLINK-42064` N+1 `HEAD` storm | `ForStFlinkFileSystem.java:188-410`, `FileMappingManager.java:202-303`, [FLINK-42064 Audit](../sources/flink-42064-s3-metadata-storm-audit.md) |
 | Watermark & checkpoint barrier drain to `0` | `AbstractAsyncStateStreamOperator.java:83`, `EpochManager.java:128-136`, `AbstractAsyncKeyOrderedStreamOperator.java:256-260` |
 | Hot-key serialization & +100ms timeout check | `AsyncExecutionController.java:56, 75-81, 260-306` |
 | Stalled 6-operator SQL coverage & silent fallbacks | `StreamExecGroupAggregate/WindowAggregate/Join/Deduplicate/Rank.java`, `AggregateUtil.scala:1190-1203`, `WindowUtil.scala:378-391` |

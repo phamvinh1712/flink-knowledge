@@ -5,6 +5,7 @@
 
 # Part I — Building a Custom StateBackend
 
+- [RFC: Cloud-Native Custom Flink StateBackend Architecture](topics/custom-statebackend-design-rfc.md)
 - [StateBackend Interface, Integration & Data-Loss Prevention](topics/statebackend-interface-and-durability.md)
   - [Source Audit: StateBackend Interface & Durability Protocol](sources/flink-statebackend-interface-audit.md)
   - [Source Audit: RocksDB Historical Data-Loss & Corruption Bugs (2017–2026)](sources/flink-rocksdb-dataloss-history.md)
@@ -29,6 +30,7 @@
   - [Source Audit: Flink 2.4.0 AEC & ForStFlinkFileSystem](sources/flink-2.4-aec-and-forstfs-audit.md)
   - [Source Audit: Flink 2.4.0 FLIP-455, Transfer & FileMapping](sources/flink-2.4-checkpoint-and-transfer-audit.md)
   - [Source Audit: Flink 2.4.0 Correctness & Data-Loss Risks](sources/flink-2.4-correctness-and-dataloss-audit.md)
+  - [Source Audit: FLINK-42064 & High-Parallelism S3 HEAD/LIST Storms](sources/flink-42064-s3-metadata-storm-audit.md)
   - [Source Audit: ForStDB vs. RocksDB Unported Bug Gap](sources/forst-vs-rocksdb-bug-gap-audit.md)
   - [Reproducers: Flink 2.4.0 ForSt & Async Correctness (5/5 JUnit 5)](experiments/forst-2.4-correctness-repros.md)
 - [ForStDB Commit Census (139 Commits / 58 Bugs = 41.7%)](experiments/forst-commits/CLUSTER_REPORT.md)
