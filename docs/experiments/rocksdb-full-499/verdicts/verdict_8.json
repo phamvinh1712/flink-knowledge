@@ -1,0 +1,318 @@
+{
+  "items": [
+    {
+      "sha": "7d7a97477a5",
+      "jira": "FLINK-23798",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "refactor",
+        "rocksdb-api",
+        "filter"
+      ],
+      "severity": "none",
+      "root_cause": "Replaces reflection-based filter retrieval in RocksDBResourceContainer with direct RocksDB API access after upgrading RocksDB.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "we could use API to get that after upgrading to newer version.",
+      "confidence": "high"
+    },
+    {
+      "sha": "832d412e8c3",
+      "jira": "FLINK-25067",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "docs",
+        "config-description"
+      ],
+      "severity": "none",
+      "root_cause": "Updates ConfigOption description text in RocksDBConfigurableOptions to reflect RocksDB's default of 2 background threads.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "RocksDB has default configuration as '2'.",
+      "confidence": "high"
+    },
+    {
+      "sha": "a907d92673a",
+      "jira": "FLINK-24597",
+      "is_bug": true,
+      "primary_cluster": "silent_corruption_or_wrong_result",
+      "labels": [
+        "state-iterator",
+        "duplicate-keys",
+        "map-state"
+      ],
+      "severity": "medium",
+      "root_cause": "RocksStateKeysAndNamespaceIterator did not deduplicate consecutive key-namespace pairs, causing getKeysAndNamespaces() to return duplicate entries for MapState.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "private Tuple2<K, N> previousKeyAndNamespace;",
+      "confidence": "high"
+    },
+    {
+      "sha": "ae531b58886",
+      "jira": "FLINK-24432",
+      "is_bug": true,
+      "primary_cluster": "silent_corruption_or_wrong_result",
+      "labels": [
+        "iterator",
+        "seek",
+        "typo"
+      ],
+      "severity": "medium",
+      "root_cause": "RocksIteratorWrapper.seekToLast() mistakenly called iterator.seekToFirst() instead of iterator.seekToLast().",
+      "compare_status": "not_applicable",
+      "evidence_quote": "-        iterator.seekToFirst();",
+      "confidence": "high"
+    },
+    {
+      "sha": "77b8e9c042d",
+      "jira": "FLINK-24460",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "iterator",
+        "error-handling",
+        "cleanup"
+      ],
+      "severity": "none",
+      "root_cause": "Improves RocksIteratorWrapper status-checking logic and documentation based on newer RocksDB iterator validity guarantees.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "This class was originally a wrapper around {@link RocksIterator} to check the iterator status for",
+      "confidence": "high"
+    },
+    {
+      "sha": "d2007b74d54",
+      "jira": "FLINK-23949",
+      "is_bug": true,
+      "primary_cluster": "perf_or_compaction_or_io",
+      "labels": [
+        "incremental-checkpoint",
+        "savepoint",
+        "sst-upload"
+      ],
+      "severity": "medium",
+      "root_cause": "RocksIncrementalSnapshotStrategy.notifyCheckpointComplete treated savepoint IDs as completed checkpoints, pruning materializedSstFiles and causing the next incremental checkpoint to upload all SST files.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "the notified checkpointId is not a savepoint, otherwise next checkpoint will",
+      "confidence": "high"
+    },
+    {
+      "sha": "371f247a45a",
+      "jira": "FLINK-24148",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "feature",
+        "bloom-filter",
+        "config-option"
+      ],
+      "severity": "none",
+      "root_cause": "Adds Bloom filter configuration options (bits per key and block-based mode) to RocksDBConfigurableOptions and DefaultConfigurableOptionsFactory.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "import static org.apache.flink.contrib.streaming.state.RocksDBConfigurableOptions.BLOOM_FILTER_BITS_PER_KEY;",
+      "confidence": "high"
+    },
+    {
+      "sha": "bbcdb0b360f",
+      "jira": "FLINK-23800",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "metrics",
+        "observability",
+        "feature"
+      ],
+      "severity": "none",
+      "root_cause": "Exposes newly available RocksDB native metrics such as live-sst-files-size after the RocksDB upgrade.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "Since Flink bumped RocksDB version, we could expose more newly added RocksDB native metrics.",
+      "confidence": "high"
+    },
+    {
+      "sha": "ee74231c385",
+      "jira": "FLINK-23789",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "cleanup",
+        "rocksdb-upgrade",
+        "read-options"
+      ],
+      "severity": "none",
+      "root_cause": "Removes the obsolete setTotalOrderForSeek ReadOptions workaround that became unnecessary after upgrading RocksDB.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "this is unnecessary since we upgraded the RocksDB version",
+      "confidence": "high"
+    },
+    {
+      "sha": "a86f8a5f59f",
+      "jira": "FLINK-23812",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "feature",
+        "logging",
+        "config-option"
+      ],
+      "severity": "none",
+      "root_cause": "Adds configuration options for RocksDB info log directory, max file size, and file count.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "This allows further tuning RocksDB's info logger with the following three new parameters:",
+      "confidence": "high"
+    },
+    {
+      "sha": "091a201db33",
+      "jira": "FLINK-14482",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "dependency-upgrade",
+        "frocksdb"
+      ],
+      "severity": "none",
+      "root_cause": "Upgrades FRocksDB to version 6.20.3 and updates RocksDBConfigurableOptions and wrappers for the new release.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "[FLINK-14482][rocksdb] Bump FRocksDB version to 6.20.3",
+      "confidence": "high"
+    },
+    {
+      "sha": "1352705c78a",
+      "jira": "FLINK-23699",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "javadoc",
+        "docs"
+      ],
+      "severity": "none",
+      "root_cause": "Fixes an incorrect Javadoc @link reference in RocksDBMemoryConfiguration.isUsingFixedMemoryPerSlot().",
+      "compare_status": "not_applicable",
+      "evidence_quote": "+     * RocksDBOptions#FIX_PER_SLOT_MEMORY_SIZE} for details.",
+      "confidence": "high"
+    },
+    {
+      "sha": "edac2adb952",
+      "jira": "FLINK-23329",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "dependency-upgrade",
+        "flink-shaded",
+        "guava"
+      ],
+      "severity": "none",
+      "root_cause": "Updates shaded Guava import in RocksDBCachingPriorityQueueSet for the flink-shaded 14.0 upgrade.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "+import org.apache.flink.shaded.guava30.com.google.common.primitives.UnsignedBytes;",
+      "confidence": "high"
+    },
+    {
+      "sha": "9e0e0929b86",
+      "jira": "FLINK-23407",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "docs",
+        "config-option",
+        "refactor"
+      ],
+      "severity": "none",
+      "root_cause": "Implements DescribedEnum on RocksDB config option enums for automated documentation generation.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "+import org.apache.flink.configuration.DescribedEnum;",
+      "confidence": "high"
+    },
+    {
+      "sha": "ad47fe246f7",
+      "jira": "FLINK-23085",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "refactor",
+        "imports"
+      ],
+      "severity": "none",
+      "root_cause": "Updates FutureUtils import paths in RocksDBStateDownloader and RocksDBStateUploader after relocating FutureUtils to flink-core.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "+import org.apache.flink.util.concurrent.FutureUtils;",
+      "confidence": "high"
+    },
+    {
+      "sha": "52609d3f018",
+      "jira": "FLINK-23084",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "refactor",
+        "imports"
+      ],
+      "severity": "none",
+      "root_cause": "Updates ExecutorThreadFactory and Executors import paths in RocksDBStateDataTransfer after moving them to flink-core.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "+import org.apache.flink.util.concurrent.ExecutorThreadFactory;",
+      "confidence": "high"
+    },
+    {
+      "sha": "3ebb34ec5e6",
+      "jira": "FLINK-22886",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "test",
+        "testability",
+        "resource-leak"
+      ],
+      "severity": "none",
+      "root_cause": "Adds test injection hooks and unit tests for verifying RocksIncrementalSnapshotStrategy resource cleanup.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "private RocksDBStateUploader injectRocksDBStateUploader; // for testing",
+      "confidence": "medium"
+    },
+    {
+      "sha": "73c103b6b11",
+      "jira": "FLINK-23018",
+      "is_bug": true,
+      "primary_cluster": "crash_or_recovery_failure",
+      "labels": [
+        "state-descriptor",
+        "ttl-state",
+        "state-factory"
+      ],
+      "severity": "medium",
+      "root_cause": "RocksDBKeyedStateBackend and state factories dispatched on exact StateDescriptor subclasses rather than StateDescriptor.Type, failing for custom descriptor subclasses.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "{{TtlStateFactory}} cannot recognize the extending class.",
+      "confidence": "high"
+    },
+    {
+      "sha": "8be1058a605",
+      "jira": "FLINK-23003",
+      "is_bug": true,
+      "primary_cluster": "memory_leak_or_oom",
+      "labels": [
+        "resource-leak",
+        "thread-leak",
+        "snapshot-strategy"
+      ],
+      "severity": "high",
+      "root_cause": "RocksDBKeyedStateBackend.dispose() did not close checkpointSnapshotStrategy, leaving RocksDBStateUploader's ExecutorService running and leaking threads on task teardown.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "+        IOUtils.closeQuietly(checkpointSnapshotStrategy);",
+      "confidence": "high"
+    },
+    {
+      "sha": "c0d216b606e",
+      "jira": "FLINK-22759",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "docs",
+        "config-description"
+      ],
+      "severity": "none",
+      "root_cause": "Updates ConfigOption descriptions in RocksDBConfigurableOptions to clarify per-stateful-operator applicability instead of per-TaskManager.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "The maximum number of concurrent background flush and compaction jobs (per stateful operator).",
+      "confidence": "high"
+    }
+  ]
+}

@@ -1,0 +1,212 @@
+hash	date	jira	bucket	touches_compare	file_count	subject
+c3b196fdcbf	2026-07-19	FLINK-40177	uncategorized_main	true	50	[FLINK-40177][state-processor-api] Keyed state table mapping, factory and provider interfaces
+d567a9dee4d	2025-09-30	FLINK-38462	uncategorized_main	true	18	[FLINK-38462] Introduce state backend type identifier
+8c8bcecd8d5	2025-07-24	FLINK-38137	uncategorized_main	true	6	[FLINK-38137][state] RocksDB and ForSt state backend are compatible with the case where the user value of the map state is null
+932fd5930d8	2025-04-21	FLINK-34558	uncategorized_main	true	57	[FLINK-34558][state] Support tracking state size (#25837)
+255ca526bf6	2024-10-30	FLINK-4602	uncategorized_main	false	1	[FLINK-4602][State] Add constructors for o.a.f.contrib.streaming.state.EmbeddedRocksDBStateBackend to maintain interface compatibility. (#25586)
+36c3d778b45	2024-09-30	FLINK-36323	uncategorized_main	false	34	[FLINK-36323][State] Remove deprecated FsStateBackend and RocksDBStateBackend
+7e1d1457bf6	2024-09-19	FLINK-34511	uncategorized_main	false	10	[FLINK-34511][State/rocksdb] Cleanup deprecated APIs in rocksdb state backend
+b14ab764a0a	2024-09-23	FLINK-36338	uncategorized_main	true	22	[FLINK-36338][State] Properly handle KeyContext when using AsyncKeyedStateBackendAdaptor (#25367)
+15361471676	2024-09-16	FLINK-14068	uncategorized_main	false	387	[FLINK-14068][core] Removes deprecated org.apache.flink.api.common.time.Time (#25250)
+830a17155cf	2024-06-12	FLINK-35580	uncategorized_main	false	1	[FLINK-35580] Ensure RocksDB working directory is created before opening DB.
+9b2b922a159	2024-03-07	FLINK-35580	uncategorized_main	false	6	[FLINK-35580] Introduce artificial map key for RegisteredStateMetaInfoBase for safe deduplication in RocksDBIncrementalRestoreOperation.
+fb5fd483f91	2024-06-12	FLINK-35570	uncategorized_main	false	8	[FLINK-35570][Checkpoint] Consider PlaceholderStreamStateHandle in file merging
+20816c906a2	2024-06-06	FLINK-35537	uncategorized_main	false	2	[FLINK-35537] Fix exception when setting 'state.backend.rocksdb.compression.per.level' in yaml
+9708f9fd657	2024-05-29	FLINK-35501	uncategorized_main	false	10	[FLINK-35501] Use common IO thread pool for RocksDB data transfer
+5855f535498	2024-05-29	FLINK-35501	uncategorized_main	false	6	[FLINK-35501] Replace inheritance with encapsulation for RocksDBStateDataTransfer*
+6ee30947a91	2024-05-17	FLINK-32088	uncategorized_main	false	17	[FLINK-32088][checkpoint] Space control in file merging
+0921968bb7d	2024-02-08	FLINK-34334	uncategorized_main	false	6	[FLINK-34334][state] Add sub-task level RocksDB file count metrics
+8fba491c9c2	2024-03-14	FLINK-18255	uncategorized_main	false	8	[FLINK-18255][state] Add API annotations to RocksDB user-facing classes (#24496)
+ed75795e978	2024-02-28	FLINK-34484	uncategorized_main	false	34	[FLINK-34484][state] Split 'state.backend.local-recovery' into two options for checkpointing and recovery
+5be8b3e1dfd	2024-02-27	-	uncategorized_main	false	4	[hotfix] Fix configuration through TernaryBoolean in EmbeddedRocksDBStateBackend.
+534ea31e7ef	2024-01-15	FLINK-34050	uncategorized_main	false	1	[FLINK-34050][state] Clean up useless files in deleted ranges during restore for RocksdbStateBackend
+049de6628de	2024-02-20	-	uncategorized_main	false	1	[hotfix] Remove redundant call to remove().
+268a30802ed	2024-02-12	FLINK-31238	uncategorized_main	false	5	[FLINK-31238] Deactivate parts of the code until new FRocksDB release is available.
+9721ce835f5	2023-08-23	FLINK-33577	uncategorized_main	false	52	[FLINK-33577][dist] Change the default config file to config.yaml in flink-dist.
+4f7725aa790	2024-01-11	FLINK-33819	uncategorized_main	false	4	[FLINK-33819][rocksdb] Support setting CompressionType for RocksDBStateBackend
+8e0e2ca97c9	2024-01-16	FLINK-34134	uncategorized_main	false	25	[FLINK-34134] Implement handle-specific size/location reporting methods.
+f1e355437eb	2024-01-15	FLINK-34134	uncategorized_main	false	3	[FLINK-34134] Minor cleanup of unused parameters in RocksDB backend.
+6bdb4f752ad	2024-01-15	FLINK-34078	uncategorized_main	false	42	[FLINK-34078][state]Move InternalKeyContext classes from o.a.f.runtime.state.heap to o.a.f.runtime.state package
+40f76e1615b	2023-12-11	FLINK-33697	uncategorized_main	false	55	[FLINK-33697][state] Add custom metrics to the StateBackend interface
+cee2611eac9	2023-09-07	FLINK-5865	uncategorized_main	false	11	[FLINK-5865][state] Unwrapping exceptions and throw the original ones in state interfaces (#23371)
+05cdb299e26	2023-10-25	FLINK-33341	uncategorized_main	false	3	[FLINK-33341][state] Add support for rescaling from local keyed state to RockDBIncrementalRestoreOperation.
+2d74ee39665	2023-10-19	FLINK-33341	uncategorized_main	false	11	[FLINK-33341][state] Refactoring: introduce common superclass for all IncrementalKeyedStateHandle.
+ab9445aca56	2023-06-21	FLINK-32410	uncategorized_main	false	79	[FLINK-32410] Replace new HashMap<>(size) with CollectionUtil.newHashMapWithExpectedSize(size)
+7326addbb3f	2022-12-21	FLINK-30461	uncategorized_main	false	6	[FLINK-30461][checkpoint] Fix the bug that the shared files will remain forever after the rocksdb incremental checkpoint exception
+4034d3cd6d1	2022-04-01	FLINK-26757	uncategorized_main	false	5	[FLINK-26757][state] Change the default value of state.backend.rocksdb.restore-overlap-fraction-threshold to 0
+1bf45b25791	2022-03-10	FLINK-21321	uncategorized_main	false	7	[FLINK-21321][Runtime/StateBackends] Add ITCases for rescaling from checkpoint
+38fe9c0b34e	2022-03-16	FLINK-26560	uncategorized_main	false	8	[FLINK-26560][state] Make the threshold of the overlap fraction of incremental restoring configurable
+e921c4c34b5	2022-02-08	FLINK-25984	uncategorized_main	false	48	[FLINK-25984][core] Remove deprecated API usages
+9f61e126372	2022-01-09	FLINK-25445	uncategorized_main	false	16	[FLINK-25445] No need to create local recovery dirs when disabled local-recovery in TaskExecutorLocalStateStoresManager
+a14fef00fb4	2022-01-19	FLINK-25744	uncategorized_main	false	42	[FLINK-25744] Split CheckpointType for checkpoint & savepoint
+617635d70a3	2021-11-18	FLINK-25402	uncategorized_main	false	20	[FLINK-25402] Set state.backend.rocksdb.localdir to default to <WORKING_DIR>/tmp
+72b0e9f2b0a	2022-01-12	-	uncategorized_main	false	50	[refactor] Make CheckpointStateOutputStream a top level class
+6bab695f85f	2021-10-19	FLINK-25468	uncategorized_main	false	1	[FLINK-25468] Copy SST files if they cannot be hard linked in RocksDBHandle.restoreInstanceDirectoryFromPath
+d2007b74d54	2021-09-06	FLINK-23949	uncategorized_main	false	2	[FLINK-23949][checkpoint] Fix first incremental checkpoint after a savepoint degenerate into a full checkpoint
+091a201db33	2021-08-12	FLINK-14482	uncategorized_main	false	8	[FLINK-14482][rocksdb] Bump FRocksDB version to 6.20.3
+1352705c78a	2021-08-11	FLINK-23699	uncategorized_main	false	1	[FLINK-23699] Fixed RocksDBOptions attribute reference
+ad47fe246f7	2021-06-24	FLINK-23085	uncategorized_main	false	254	[FLINK-23085] Move FutureUtils to flink-core
+52609d3f018	2021-06-23	FLINK-23084	uncategorized_main	false	105	[FLINK-23084] Move Executors/-ThreadFactory to flink-core
+73c103b6b11	2021-06-17	FLINK-23018	uncategorized_main	false	7	[FLINK-23018][state] Enable state factories to handle extended state descriptors
+60e17f4ff8e	2021-04-20	FLINK-22369	uncategorized_main	false	3	[FLINK-22369][rocksdb] RocksDB state backend might occur ClassNotFoundException when deserializing on TM side
+861a46e1b2c	2021-04-20	FLINK-21694	uncategorized_main	false	1	[FLINK-21694][rocksdb] Increase default value for 'state.backend.rocksdb.checkpoint.transfer.thread.num'
+825621376de	2021-04-20	-	uncategorized_main	false	1	[hotfix][rocksdb] Properly adjust RocksDB config options to new builder pattern
+a402eaec1f7	2021-03-09	FLINK-16444	uncategorized_main	false	33	[FLINK-16444][state] Introduce latency tracking state config and basic classes
+be78727ae12	2020-12-09	FLINK-20496	uncategorized_main	false	4	[FLINK-20496][state backends] Introduce RocksDB metadata block size setting.
+7f092358799	2021-01-27	FLINK-21505	uncategorized_main	false	14	[FLINK-21505] Enforce common/unified savepoint format at the operator level
+fabba001e62	2021-02-24	FLINK-21505	uncategorized_main	false	8	[FLINK-21505] Extract SnapshotExecutionType from SnapshotStrategyRunner
+f744f81cbb0	2021-02-28	-	uncategorized_main	false	3	[hotfix][state] Remove hardcoded backend class name check
+0a76daba0a4	2021-01-21	FLINK-19467	uncategorized_main	false	42	[FLINK-19467][runtime / state backends] Implement HashMapStateBackend and EmbeddedRocksDBStateBackend
+f5fbb64dbfc	2021-02-05	-	uncategorized_main	false	3	[refactor] Extract common interface for a single Rocks state
+3ed5c1a26f5	2021-02-08	-	uncategorized_main	false	6	[refactor] Remove AbstractRocksDBRestoreOperation
+2f16bff7547	2021-02-02	-	uncategorized_main	false	1	[hotfix] Remove unnecessary if in RocksIncrementalSnapshotStrategy
+6d1e386e808	2021-01-13	FLINK-20978	uncategorized_main	false	9	[FLINK-20978] Implement SavepointKeyedStateHandle
+9a74bd63413	2021-01-26	FLINK-21151	uncategorized_main	false	7	[FLINK-21151] Move asynchronous writing part out of RocksDB strategy
+8778f56a469	2021-01-21	FLINK-21072	uncategorized_main	false	24	[FLINK-21072] Refactor the SnapshotStrategy hierarchy
+230f1720958	2021-01-21	-	uncategorized_main	false	8	[hotfix] Remove a supportsAsynchronousSnapshots method used in tests only
+2426d84268a	2020-10-26	FLINK-19465	uncategorized_main	false	34	[FLINK-19465][runtime / statebackends] Remove checkpoint storage methods from StateBackend interface
+700a92d3dd7	2020-11-04	FLINK-19972	uncategorized_main	false	4	[FLINK-19972][serialization] add more hints in case of incompatbilities
+6bf7d77a76a	2020-10-27	FLINK-19698	uncategorized_main	false	45	[FLINK-19698] Move the CheckpointListener from flink-runtime to flink-core. To maintain backwards compatibility, the CheckpointListener in flink-runtime is not deleted immediately.
+ab230345322	2020-10-06	FLINK-19486	uncategorized_main	false	6	[FLINK-19486] Make "Unexpected State Handle" Exception more helpful
+328c9010a88	2020-09-15	FLINK-17554	uncategorized_main	false	44	[FLINK-17554] Allow to register release hooks for the classloader
+cd81e9bbbd7	2019-11-06	FLINK-18978	uncategorized_main	false	12	[FLINK-18978][state-backends] Support full table scan of key and namespace from statebackend
+c99e206b8dc	2020-08-17	FLINK-19035	uncategorized_main	false	68	[FLINK-19035] Remove fold from DataStream API
+5ed371fb17e	2020-06-11	FLINK-18242	uncategorized_main	false	14	[FLINK-18242][state-backend-rocksdb] Remove the deprecated OptionsFactory and related classes
+dddda6904df	2020-02-13	FLINK-10918	uncategorized_main	false	11	[FLINK-10918][state backends] Change o.a.f.core.fs.Path to java.nio.file.Path in RocksDB incremental checkpoints
+2bc43d51e42	2019-12-12	FLINK-15222	uncategorized_main	false	4	[FLINK-15222][state backends] Move state benchmark utils into core repository
+07f08fb19a8	2019-12-10	FLINK-14926	uncategorized_main	false	12	[FLINK-14926][state-backend-rocksdb] (follow-up) Replace OptionsFactory for RocksDBOptionsFactory
+0d9058c56e4	2019-12-04	FLINK-14378	uncategorized_main	false	3	[FLINK-14378][state-backends] Cleanup rocksDB lib folder if loading the library fails
+111865b0817	2019-12-05	-	uncategorized_main	false	1	[hotfix][rocksdb] Fix description of DefaultConfigurableOptionsFactory
+88c206dd8e4	2019-12-04	-	uncategorized_main	false	1	[hotfix][state-backends] Simple cleanups in RocksDBStateBackend
+051692a9d2a	2019-07-29	FLINK-13034	uncategorized_main	false	20	[FLINK-13034][state backends] Add isEmpty method for MapState
+76cd40e5c9b	2019-10-24	FLINK-13873	uncategorized_main	false	3	[FLINK-13873][rocksdb][metrics] Optionally expose column_family as variable
+b0ce36e8d71	2019-05-29	FLINK-11947	uncategorized_main	false	6	[FLINK-11947] Support MapState value schema evolution for RocksDB
+fa3f761af05	2019-03-28	FLINK-12042	uncategorized_main	false	3	[FLINK-12042] Fix RocksDBStateBackend mistaken usage of the default filesystem
+f22dd5b0a26	2019-02-19	FLINK-11667	uncategorized_main	false	17	[FLINK-11667][checkpointing] Add Synchronous Checkpoint handling in StreamTask.
+5dc8afd4c8b	2019-04-08	FLINK-12121	uncategorized_main	false	22	[FLINK-12121] [State Backends] Use composition instead of inheritance for InternalKeyContext in backends
+953a5ffcbda	2019-03-06	-	uncategorized_main	false	9	[hotfix][statebackend] Reduce and simplify code for column creation in RocksDB backend
+e8daa49a593	2019-03-03	FLINK-11796	uncategorized_main	false	9	[FLINK-11796] [State Backends] Remove Snapshotable interface
+94f84a5c7b4	2019-03-02	FLINK-11731	uncategorized_main	false	23	[FLINK-11731] [State Backends] Make DefaultOperatorStateBackend follow the builder pattern
+237d07c76b5	2019-03-01	FLINK-11730	uncategorized_main	false	28	[FLINK-11730] [State Backends] Make HeapKeyedStateBackend follow the builder pattern
+a8580ca08da	2019-01-28	FLINK-10912	uncategorized_main	false	10	[FLINK-10912][rocksdb] Configurable RocksDBStateBackend options
+5bc04d255bd	2019-02-26	-	uncategorized_main	false	14	[hotfix] Introduce common interface to all IncrementalKeyedStateHandles
+7a078a632cb	2019-02-26	FLINK-11743	uncategorized_main	false	3	[FLINK-11743] Fix problem with restoring incremental checkpoints from local state
+6b9ec27593e	2019-02-26	-	uncategorized_main	false	2	[hotfix] Minor code cleanups in RocksDBKeyedStateBackendBuilder and RocksDBIncrementalRestoreOperation
+3bf06b9dd3d	2019-02-23	FLINK-10043	uncategorized_main	false	49	[FLINK-10043] [State Backends] Refactor RocksDBKeyedStateBackend object construction/initialization/restore code
+c763c353300	2019-02-21	FLINK-11691	uncategorized_main	false	17	[FLINK-11691] Introduce Classloader in the methods of StateBackendFactory and ConfigurableStateBackend
+f39fd2929f2	2019-01-08	-	uncategorized_main	false	1	[hotfix] [rocksdb] Remove unused method in RocksDBSerializedCompositeKeyBuilder
+7a1147b9b8d	2019-01-08	FLINK-11280	uncategorized_main	false	1	[FLINK-11280] [rocksdb] Lazily create RocksDBSerializedCompositeKeyBuilder only after restore
+0b28bfd0d9f	2019-01-07	FLINK-11273	uncategorized_main	false	1	[FLINK-11273][state] Fix shared InputView object between event processing and queryable state thread
+6f9a8840fc3	2018-12-11	-	uncategorized_main	false	9	[hotfix] Remove unused generic parameter from RocksDB states
+97f556ebd12	2018-12-10	FLINK-11094	uncategorized_main	false	3	[FLINK-11094] [state backends] State backends no longer need separate map for restored StateMetaInfoSnapshots
+b879a490ec0	2018-12-09	FLINK-11094	uncategorized_main	false	2	[FLINK-11094] [rocksdb] Eagerly create meta infos for restored state in RocksDBKeyedStateBackend
+d8361ee9a82	2018-10-24	FLINK-10679	uncategorized_main	false	4	[FLINK-10679] [state-backends] Remove usage of CompatibilityResult and CompatibilityUtil from state backends
+aba02eb3fcc	2018-08-07	FLINK-10042	uncategorized_main	false	9	[FLINK-10042][state] (part 1) Extract snapshot algorithms from inner classes of RocksDBKeyedStateBackend into full classes
+18ff4ab8e55	2018-08-10	FLINK-10124	uncategorized_main	false	12	[FLINK-10124][state] Use ByteArrayDataInput/OutputView instead of stream + wrapper
+fffd2e8c5c1	2018-08-02	FLINK-10028	uncategorized_main	false	5	[FLINK-10028][core] Introduce reusable ByteArrayData[Input/Output]View as adapter between Data[Input/Output]View and byte-arrays
+a4b4cb70a5a	2018-07-16	-	uncategorized_main	false	8	[hotfix] Consolidate RocksDB configuration options in RocksDBOptions
+def2aed5c75	2018-07-11	FLINK-9804	uncategorized_main	false	2	[FLINK-9804][state] Fix KeyedStateBackend.getKeys() for RocksDBMapState.
+f1ac0f27974	2018-07-11	FLINK-9799	uncategorized_main	false	22	[FLINK-9799][state] Generalize and unify state meta infos
+0bdde8377c2	2018-06-13	FLINK-9571	uncategorized_main	false	44	[FLINK-9571] Repace StateBinder with internal backend-specific state factories
+09fbf23f5d0	2018-06-12	FLINK-9572	uncategorized_main	false	19	[FLINK-9572] Extend InternalAppendingState with internal stored state access
+7f4225987a6	2018-05-14	FLINK-9355	uncategorized_main	false	23	[FLINK-9355][checkpointing] Simplify configuration of local recovery to a simple on/off switch
+14518067cc2	2018-05-11	FLINK-9336	uncategorized_main	false	2	[FLINK-9336] [state] Set the userKeyOffset in every MapEntry.
+390d3613292	2018-04-30	FLINK-6557	uncategorized_main	false	2	[FLINK-6557] [rocksdb] Use File instead of Path for RocksDB local temp directories.
+3debf47e5d0	2018-03-12	FLINK-8927	uncategorized_main	false	1	[FLINK-8927][checkpointing] Eagerly release the checkpoint object in RocksDB incremental snapshots
+131daa28bf0	2018-03-05	FLINK-8859	uncategorized_main	false	1	[FLINK-8859][checkpointing] RocksDB backend should pass WriteOption to Rocks.put() when restoring
+af8efe92c34	2018-02-28	FLINK-8557	uncategorized_main	false	1	[FLINK-8557][checkpointing] Remove illegal characters from operator description text before using it to construct the instance directory in RocksDB
+ff6662c979e	2018-02-22	-	uncategorized_main	false	2	[hotfix] Replace use of deprecated remove calls to RocksDB with delete
+ca523fd556d	2018-01-17	-	uncategorized_main	false	2	[hotfix] RocksDB make default column family first
+1619fa8abe8	2018-02-21	FLINK-8360	uncategorized_main	false	4	[FLINK-8360][checkpointing] Implement file-based local recovery for RocksDBStateBackend
+df3e6bb7627	2018-02-06	FLINK-8360	uncategorized_main	false	159	[FLINK-8360][checkpointing] Implement state storage for local recovery and integrate with task lifecycle
+7b5c53f5541	2018-02-25	-	uncategorized_main	false	1	[hotfix] Do not track completed checkpoint ids without incremental checkpointing
+2b55ffbe010	2018-01-05	-	uncategorized_main	false	1	[hotfix] Remove some unecessary null checks in RocksDBKeyedStateBackend
+eeac022f053	2018-02-17	FLINK-8679	uncategorized_main	false	7	[FLINK-8679][State Backends] Ensure that RocksDBKeyedBackend.getKeys() filters keys by namespace
+2f7392d77d8	2018-02-19	FLINK-8695	uncategorized_main	false	27	[FLINK-8695] [rocksdb] Move flink-statebackend-rocksdb from 'flink-contrib' to 'flink-state-backends'.
+f99c4dd395b	2018-02-14	FLINK-8411	uncategorized_main	false	5	[FLINK-8411] Don't allow null in ListState.add()/addAll()
+f9dd19b584f	2018-01-31	FLINK-8539	uncategorized_main	false	19	[FLINK-8539] [checkpointing] (part 1) Introduce CompletedCheckpointStorageLocation to properly handle disposal of checkpoints.
+4e481a72c1e	2018-01-26	FLINK-8531	uncategorized_main	false	16	[FLINK-8531] [checkpoints] (part 9) Introduce EXCLUSIVE and SHARED scope for states
+1887187f6b5	2018-01-10	FLINK-8531	uncategorized_main	false	43	[FLINK-8531] [checkpoints] (part 6) Tasks resolve CheckpointStreamFactory from CheckpointStorage and Checkpoint Location Reference to persist checkpoint data.
+99495c91ecc	2018-01-10	FLINK-8531	uncategorized_main	false	9	[FLINK-8531] [checkpoints] (part 1) Pull CheckpointType into its own class.
+e157cfa77f8	2018-01-12	FLINK-8411	uncategorized_main	false	4	[FLINK-8411] [State Backend] HeapListState#add(null) will wipe out entire list state
+14840809b13	2018-01-12	FLINK-7938	uncategorized_main	false	13	[FLINK-7938] Introduce addAll() to ListState
+edc6f100070	2017-10-26	FLINK-5823	uncategorized_main	false	78	[FLINK-5823] [checkpoints] State backends now also handle the checkpoint metadata
+d19525e90e6	2017-10-26	FLINK-5823	uncategorized_main	false	6	[FLINK-5823] [checkpoints] Make RocksDB state backend configurable
+1931993bdc1	2017-10-26	-	uncategorized_main	false	1	[hotfix] [rocksdb] Clean up RocksDB state backend code
+438e4e37425	2017-10-27	FLINK-7475	uncategorized_main	false	14	[FLINK-7475] [state] Introduce ListState#update()
+ccf917de23a	2017-10-09	-	uncategorized_main	false	1	[FLIN-6505] Proactively cleanup local FS for RocksDBKeyedStateBackend on startup
+0c771505b84	2017-10-24	FLINK-7908	uncategorized_main	false	98	[FLINK-7908][QS] Restructure the queryable state module.
+f176c917d56	2017-10-13	FLINK-7837	uncategorized_main	false	16	[FLINK-7837] Extend AggregateFunction.add() to work with immutable types
+29a6e9952eb	2017-10-04	FLINK-7769	uncategorized_main	false	57	[FLINK-7769][QS] Move queryable state outside the runtime.
+ce0f83e20ac	2017-09-27	FLINK-7700	uncategorized_main	false	1	[FLINK-7700] Fix RocksDB ReducingState merging
+c6918564f7c	2017-09-27	FLINK-7700	uncategorized_main	false	1	[FLINK-7700] Fix RocksDB ReducingState merging
+93456ff7c51	2017-09-27	FLINK-7700	uncategorized_main	false	1	[FLINK-7700] Fix RocksDB ListState merging
+fc9bc2fc6d4	2016-11-04	FLINK-5619	uncategorized_main	false	6	[FLINK-5619] Add numStateEntries() method for all keyed backends
+6642768ad8f	2017-08-24	FLINK-7461	uncategorized_main	false	126	[FLINK-7461] Remove Backwards compatibility with <= Flink 1.1
+219ae33d36e	2017-07-28	-	uncategorized_main	false	5	Stephan's feedback
+d818fc48fbc	2017-05-29	FLINK-7220	uncategorized_main	false	5	[FLINK-7220] [checkpoints] Update RocksDB dependency to 5.5.5
+8cff17fcc9b	2017-06-21	FLINK-6964	uncategorized_main	false	12	[FLINK-6964] [checkpoint] Fix externalized incremental checkpoints for StandaloneCompletedCheckpointStore
+5171513a3c4	2017-06-13	FLINK-6773	uncategorized_main	false	20	[FLINK-6773] [checkpoint] Introduce compression (snappy) for keyed state in full checkpoints and savepoints
+36830adacec	2017-05-24	FLINK-6690	uncategorized_main	false	3	[FLINK-6690] Fix meta-data restore in RocksDBKeyedStateBackend under rescaling
+20b356c73c0	2017-05-18	-	uncategorized_main	false	3	[hotfix] Remove unnecessary job id from RocksDBKeyedStateBackend
+098e46f2d22	2017-05-11	FLINK-6545	uncategorized_main	false	13	[FLINK-6545] [checkpoint] Make incremental checkpoints externalizable
+947c44e8623	2017-05-12	FLINK-6554	uncategorized_main	false	33	[FLINK-6554] [core] Make CompatibilityResult options more explicitly defined
+50baec6e8ec	2017-05-03	FLINK-5720	uncategorized_main	false	23	[FLINK-5720] Deprecate DataStream#fold()
+8ba5c7a37ff	2017-05-05	FLINK-6364	uncategorized_main	false	9	[FLINK-6364] [checkpoint] Additional minor review changes
+6e94cf19736	2017-04-29	FLINK-6364	uncategorized_main	false	20	[FLINK-6364] [checkpoint] Incremental checkpointing in RocksDBKeyedStateBackend
+6bdaf1e4a5d	2017-03-14	FLINK-6048	uncategorized_main	false	14	[FLINK-6048] [checkpoint] Implement asynchronous snapshots for DefaultOperatorStateBackend
+cd5527417a1	2017-03-23	FLINK-6034	uncategorized_main	false	33	[FLINK-6034] [checkpoints] Introduce KeyedStateHandle abstraction for the snapshots in keyed streams
+20fff32a5c6	2017-03-10	FLINK-5985	uncategorized_main	false	14	[FLINK-5985] Report no task states for stateless tasks on checkpointing
+ab014ef94e0	2017-03-03	FLINK-5715	uncategorized_main	false	55	[FLINK-5715] Asynchronous snapshots for heap-based keyed state backend
+264f6df8e0c	2017-03-14	FLINK-6018	uncategorized_main	false	11	[FLINK-6018] Properly initialise StateDescriptor in AbstractStateBackend.getPartitionedState()
+0bdc8bfd02b	2017-03-15	FLINK-6061	uncategorized_main	false	1	[FLINK-6061] [state backends] Throw IllegalStateException when using RocksDB keyed state with no key set
+53fedbd2894	2017-03-03	FLINK-5824	uncategorized_main	false	71	[FLINK-5824] Fix String/byte conversions without explicit encoding
+f37507d9434	2017-03-03	FLINK-5917	uncategorized_main	false	5	[FLINK-5917] [statebackends] Remove size() method from MapState
+3446e66aac6	2017-02-17	FLINK-5822	uncategorized_main	false	31	[FLINK-5822] [state backends] Make JobManager / Checkpoint Coordinator aware of the root state backend
+6e7a9174170	2017-02-16	FLINK-5763	uncategorized_main	false	74	[FLINK-5763] [checkpoints] Add CheckpointOptions
+30c9e2b683b	2017-02-17	FLINK-4856	uncategorized_main	false	34	[FLINK-4856] Add MapState for keyed state
+d47446cafff	2017-02-14	FLINK-5790	uncategorized_main	false	17	[FLINK-5790] [core] Use list types when ListStateDescriptor extends StateDescriptor
+54b70927575	2017-01-27	FLINK-5670	uncategorized_main	false	2	[FLINK-5670] Properly clean up local RocksDB directories
+da26bdc2eda	2017-01-17	FLINK-5613	uncategorized_main	false	2	[FLINK-5613][query] querying a non-existing key is inconsistent among state backends
+e458975756e	2016-12-01	FLINK-5214	uncategorized_main	false	16	[FLINK-5214] Clean up checkpoint data in case of a failing checkpoint operation
+09380e49256	2017-01-10	FLINK-5582	uncategorized_main	false	23	[FLINK-5582] [streaming] Add 'AggregateFunction' and 'AggregatingState'.
+3b97128f05b	2017-01-13	FLINK-5590	uncategorized_main	false	51	[FLINK-5590] [runtime] Add proper internal state hierarchy
+aaf8e09d8f9	2017-01-05	FLINK-5421	uncategorized_main	false	18	[FLINK-5421] Add explicit restore() method in Snapshotable
+e95fe56b601	2016-11-24	FLINK-5041	uncategorized_main	false	13	[FLINK-5041] Savepoint Backwards Compatibility 1.1 -> 1.2
+35f4ea787c5	2016-12-07	FLINK-5283	uncategorized_main	false	2	[FLINK-5283] Fix closing streams when restoring old savepoint in keyed backends
+609c046dba2	2016-12-09	FLINK-5310	uncategorized_main	false	4	[FLINK-5310] [RocksDB] Harden the JNI library loading
+af3bf837af7	2016-11-01	FLINK-5041	uncategorized_main	false	57	[FLINK-5041] Savepoint backwards compatibility 1.1 -> 1.2
+6e98a935790	2016-11-13	FLINK-5173	uncategorized_main	false	2	[FLINK-5173] Upgrade RocksDB dependency
+d450beece2f	2016-11-05	FLINK-5014	uncategorized_main	false	1	[FLINK-5014] [RocksDB backend] Add toString for RocksDBStateBackend
+fc730bb079f	2016-09-09	FLINK-4579	uncategorized_main	false	10	[FLINK-4579] [RocksDB backend] Add StateBackendFactory and config shortcut for the RocksDB Backend
+cab9cd44eca	2016-10-04	FLINK-4844	uncategorized_main	false	123	[FLINK-4844] Partitionable Raw Keyed/Operator State
+fee143099a5	2016-10-02	-	uncategorized_main	false	5	[hotfix] Make KeyGroupsStateHandle implement StreamStateHandle
+53ed6adac8c	2016-08-31	FLINK-4379	uncategorized_main	false	115	[FLINK-4379] [checkpoints] Introduce rescalable operator state
+3b8fe95ec72	2016-09-21	FLINK-4603	uncategorized_main	false	12	[FLINK-4603] [checkpoints] Fix user code classloading in KeyedStateBackend
+addd0842f9d	2016-08-17	FLINK-3761	uncategorized_main	false	17	[FLINK-3761] Refactor RocksDB Backend/Make Key-Group Aware
+4809f5367b0	2016-08-10	FLINK-3761	uncategorized_main	false	131	[FLINK-3761] Refactor State Backends/Make Keyed State Key-Group Aware
+847ead01f2f	2016-08-11	FLINK-4381	uncategorized_main	false	126	[FLINK-4381] Refactor State to Prepare For Key-Group State Backends
+c09ff03596f	2016-08-22	FLINK-4441	uncategorized_main	false	2	[FLINK-4441] Make RocksDB backend return null on empty state + add test for all backends
+a909adbf29f	2016-05-30	FLINK-3779	uncategorized_main	false	31	[FLINK-3779] [runtime] Add getSerializedValue(byte[]) to KvState
+de6a3d33ecf	2016-07-13	FLINK-4196	uncategorized_main	false	36	[FLINK-4196] [runtime] Remove the 'recoveryTimestamp' from checkpoint restores.
+61d69a229b4	2016-05-20	FLINK-3948	uncategorized_main	false	2	[FLINK-3948] Protect RocksDB cleanup by cleanup lock
+a1968f03e7c	2016-04-28	FLINK-3840	uncategorized_main	false	1	[FLINK-3840] Remove Testing Files in RocksDB Backend
+7478cba170d	2016-04-21	FLINK-3798	uncategorized_main	false	5	[hotfix] [FLINK-3798] Make RocksDB state classes also public
+d636bf78edf	2016-04-21	FLINK-3798	uncategorized_main	false	6	[FLINK-3798] [streaming] Clean up RocksDB backend field/method access
+c33325e3ffb	2016-04-08	FLINK-3718	uncategorized_main	false	22	[FLINK-3718] Add Option For Completely Async Backup in RocksDB State Backend
+db6528be00d	2016-04-12	FLINK-3730	uncategorized_main	false	2	[FLINK-3730] Fix RocksDB Local Directory Initialization
+7ddc078e68d	2016-02-17	FLINK-3418	uncategorized_main	false	7	[FLINK-3418] Don't run RocksDB copy utils in external process
+75dcfc02736	2016-02-15	-	uncategorized_main	false	1	[hotfix] [rocksdb] Update predefined RocksDB option profiles.
+b17632ddbbb	2016-02-15	FLINK-3354	uncategorized_main	false	1	[FLINK-3354] Determine correct size for RocksDB snapshots
+8b7caaa22fe	2016-02-12	-	uncategorized_main	false	1	[hotfix] Fix field names in RocksDBStateBackend
+f5d71909608	2016-02-11	FLINK-3352	uncategorized_main	false	7	[FLINK-3352] Use HDFS Config in RocksDB Copy Utilities
+31310cd6573	2016-02-11	FLINK-3359	uncategorized_main	false	16	[FLINK-3359] Make RocksDB File Copies Asynchronous
+e927ec0bee4	2016-02-12	FLINK-2991	uncategorized_main	false	4	[FLINK-2991] Adjust RocksDB Folding State to latest RocksDBStateBackend
+94cba8998c7	2016-02-08	FLINK-2991	uncategorized_main	false	31	[FLINK-2991] Add Folding State and use in WindowOperator
+edae79340dd	2016-02-11	FLINK-3358	uncategorized_main	false	5	[FLINK-3358] [FLINK-3351] [rocksdb] Add simple constructors and automatic temp path configuration
+be72758d110	2016-02-11	FLINK-3389	uncategorized_main	false	3	[FLINK-3389] [rocksdb] Add pre-defined option profiles.
+9ee16794909	2016-02-08	FLINK-3355	uncategorized_main	false	6	[FLINK-3355] [rocksdb backend] Allow passing options to the RocksDB backend.
+28feede7d40	2016-02-08	FLINK-3357	uncategorized_main	false	7	[FLINK-3357] [core] Drop AbstractID#toShortString()
+7469c17cb90	2016-02-05	FLINK-3339	uncategorized_main	false	4	[FLINK-3339] Make ValueState.update(null) act as ValueState.clear()
+180cd3f6087	2016-02-03	FLINK-3312	uncategorized_main	false	42	[FLINK-3312] Add simple constructors for State Descriptors
+524e56bcbf9	2016-01-21	FLINK-3278	uncategorized_main	false	17	[FLINK-3278] Add Partitioned State Backend Based on RocksDB

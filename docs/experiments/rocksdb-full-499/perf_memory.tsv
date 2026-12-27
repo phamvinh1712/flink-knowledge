@@ -1,0 +1,166 @@
+hash	date	jira	bucket	touches_compare	file_count	subject
+ea07f2cc79e	2026-10-26	FLINK-34625	perf_memory	true	16	[FLINK-34625][python] Fix state TTL read cache disabling (#29576)
+3e3e270c98d	2026-07-07	FLINK-39923	perf_memory	false	2	[FLINK-39923][state] Fix RocksDB Statistics native memory leak (#28489)
+5d5184e0427	2026-06-26	FLINK-39998	perf_memory	false	2	[FLINK-39998][state] Surface root cause exception when parallel RocksDB state download fails
+75120b525b8	2026-05-27	FLINK-39753	perf_memory	false	1	[FLINK-39753][state/rocksdb] Close ColumnFamilyOptions from getDescriptor() in Compactor (#28251)
+162025a9e0d	2025-10-31	FLINK-38558	perf_memory	true	5	[FLINK-38558] Require copy when use heap timer (#27160)
+31b44d2c050	2025-10-22	FLINK-35556	perf_memory	false	2	[FLINK-35556] Harden RocksDBSharedResourcesFactoryTest
+dda7045b80c	2025-10-22	FLINK-35556	perf_memory	false	1	[FLINK-35556] Fix constant in RocksDBSharedResourcesFactory
+724d3df8927	2025-09-26	FLINK-38415	perf_memory	false	3	[FLINK-38415][refactor] Extract single state handle processing logic for testability
+01735fa853f	2025-10-02	FLINK-16686	perf_memory	true	7	[FLINK-16686][State] Set classloader for compaction filters (#27025)
+16e5fbd3c1d	2025-05-15	FLINK-37807	perf_memory	false	1	[FLINK-37807][rocksdb] Do not log CancelTaskException during RocksDB building as errors
+a31ad06ddc1	2025-05-15	-	perf_memory	false	1	[hotfix] Log State Backend build exception ASAP
+7b5936b515f	2025-04-14	FLINK-37668	perf_memory	false	3	[FLINK-37668][state] Make compaction filter related config take effect for RocksDBStateBackend
+9bcc41dc233	2025-02-14	FLINK-37109	perf_memory	true	17	[FLINK-37109][state] Improve state processor API key iteration speed
+b48ccce1ce2	2024-09-18	FLINK-36714	perf_memory	false	1	[FLINK-36714][state] Ignore interrupted in sstmerge.CompactionScheduler#stop
+95ef07b789b	2024-04-17	FLINK-35580	perf_memory	false	3	[FLINK-35580] Improve logging for IngestDB to make key range checks more observable.
+deeb42ec897	2024-03-08	FLINK-35580	perf_memory	false	1	[FLINK-35580] Improve logging and problem analysis in RockDBHandle.
+9ba7e670512	2024-03-22	FLINK-35580	perf_memory	false	4	[FLINK-35580] Handle async compaction exceptions in RocksDB restore.
+a0ace618ad1	2024-03-07	FLINK-35580	perf_memory	false	2	[FLINK-35580] Register async compact task with the backend's lifecycle instead of the restore lifecycle.
+c11632674a8	2024-02-22	FLINK-35580	perf_memory	false	7	[FLINK-35580] Prevent potential JVM crashes from async compaction when RocksDB is already closed.
+a13b7eaa28a	2024-09-05	FLINK-36149	perf_memory	false	7	[FLINK-36149][state] Make the RocksdbCompactFilter parameters take effect directly at the statebackend level. (#25257)
+0cde81ab266	2024-08-30	FLINK-35581	perf_memory	false	4	[FLINK-35581] Remove comments from the code related to ingestDB (#25263)
+0daca7b6db8	2024-05-02	FLINK-35771	perf_memory	false	6	[FLINK-35771][s3] Limit the amount of work per s5cmd call
+576b30820ff	2024-04-12	FLINK-36108	perf_memory	false	3	[FLINK-36108][s3] Wait for state download on cancellation to enforce cleanup
+dd853492a97	2024-01-17	FLINK-35768	perf_memory	false	2	[FLINK-35768][state,rocksdb] Use fast files download in RocksdBStateDownloader
+73b0facb96a	2024-01-11	FLINK-35768	perf_memory	false	1	[FLINK-35768][state,rocksdb] Refactor RocksDBStateDownloader
+0b0158b4df9	2024-04-04	-	perf_memory	false	4	[hotfix] Propagate cancellation to RocksDBWriteBatchWrapper during recovery
+320d1a5fc5b	2024-03-26	FLINK-35742	perf_memory	false	10	[FLINK-35742] Don't create RocksDB Column Families if task cancellation is in progress
+cd722033fb3	2024-02-16	FLINK-26050	perf_memory	false	24	[FLINK-26050] Manually compact small SST files
+398bb506870	2024-03-13	FLINK-33798	perf_memory	false	2	 [FLINK-33798][statebackend/rocksdb] automatically clean up rocksdb logs when the task exited. (#23922)
+2ec2a606a4f	2024-03-05	-	perf_memory	false	1	[hotfix] Add toString to StateHandleDownloadSpec
+7bfa1d303d8	2024-02-27	FLINK-34522	perf_memory	false	8	[FLINK-34522][core] Changing the Time to Duration for StateTtlConfig.Builder.cleanupInRocksdbCompactFilter
+e2b6588ef39	2024-02-27	-	perf_memory	false	1	[hotfix] Reduce code duplication and add logging in RocksDBIncrementalCheckpointUtils#deleteRangeData.
+890a9951ea7	2024-02-06	FLINK-34386	perf_memory	false	2	[FLINK-34386][state] Add RocksDB bloom filter metrics
+16eae412a12	2024-01-22	FLINK-34199	perf_memory	false	14	[FLINK-34199] Add tracing for durations of rescaling/restoring (from local and downloaded remote state).
+5495a96a386	2024-01-05	FLINK-31238	perf_memory	false	20	[FLINK-31238] Use IngestDB to speed up Rocksdb rescaling recovery (part 2)
+4ddedeb0357	2023-08-08	FLINK-31238	perf_memory	false	9	[FLINK-31238] Use IngestDB to speed up Rocksdb rescaling recovery (part 1)
+aa0c1b5e71d	2024-01-11	FLINK-33946	perf_memory	false	1	[FLINK-33946] [rocksdb] set setAvoidFlushDuringShutdown to true for avoiding Flush when Cancel Task (#24069)
+3671960ec51	2023-09-08	FLINK-14032	perf_memory	false	12	[FLINK-14032][state] Make the cache size of RocksDBPriorityQueueSetFactory configurable
+435ae4fff26	2023-03-17	FLINK-30854	perf_memory	false	6	[FLINK-30854][state] Support periodic compaction for RocksdbCompactFilterCleanupStrategy
+d11cc32948b	2023-08-01	FLINK-32681	perf_memory	false	4	[FLINK-32681] Wait for RocksDBStateDownloader threads on failure to ensure proper cleanup.
+224aa2e9ca2	2023-06-29	FLINK-32420	perf_memory	false	4	[FLINK-32420][refactor] Add the AbstractHeapPriorityQueueElement
+d78d52b27af	2023-06-29	FLINK-32032	perf_memory	false	282	[FLINK-32032] Upgrade to flink-shaded 17.0. This closes #22546
+2ed858318f3	2023-06-21	FLINK-32345	perf_memory	false	7	[FLINK-32345][state] Improve parallel download of RocksDB incremental state. (#22788)
+45ba7ee87ca	2023-06-14	FLINK-32326	perf_memory	false	2	[FLINK-32326][state] Disable WAL in RocksDBWriteBatchWrapper by default. (#22771)
+bdb0233eb83	2023-04-21	FLINK-31743	perf_memory	false	6	[FLINK-31743][statebackend/rocksdb] disable rocksdb log relocating when instance path too long
+c5d13f8c7c2	2023-01-29	-	perf_memory	false	6	[refactor][state / rocksdb] Introduce RocksDBMemory factory interface to facilitate testing
+287929c407d	2022-12-16	FLINK-28863	perf_memory	false	1	[FLINK-28863][state]Add comments about why snapshot result of RocksDB native savepoint doesn't have empty shared-state
+3b6d08e57f6	2022-11-18	FLINK-29928	perf_memory	false	34	[FLINK-29928][runtime, state] Share RocksDB memory across TM slots
+d9a067e5e1c	2022-06-30	FLINK-28699	perf_memory	false	13	[FLINK-28699][state] Make non-incremental rocksdb checkpoint as native format
+46e0014d3fe	2022-05-11	FLINK-24786	perf_memory	false	12	[FLINK-24786][state] Introduce and expose RocksDB statistics as metrics
+f5aee6eba6c	2022-05-17	FLINK-27433	perf_memory	false	3	[FLINK-27433][tests] Store RocksDB logs in its database folder for e2e tests
+1ae3d343f54	2022-04-02	FLINK-26998	perf_memory	false	2	[FLINK-26998][state] Activate default log-level options in RocksDB state backend
+b6822f293e2	2020-05-26	FLINK-21321	perf_memory	false	4	[FLINK-21321]: change RocksDB rescale to use deleteRange
+77811884f69	2022-02-15	-	perf_memory	false	8	[hotfix][state] Explicitly validate native savepoints support
+b54acb63ca1	2022-01-24	FLINK-25745	perf_memory	false	5	[FLINK-25745] Support RocksDB incremental native savepoints
+f9438dd54fa	2022-01-19	FLINK-25744	perf_memory	false	116	[FLINK-25744] Support native savepoints
+d34653c2fbd	2022-01-11	FLINK-25557	perf_memory	false	68	[FLINK-25557][checkpoint] Introduce incremental/full checkpoint size Statistics
+b7fd63b4150	2022-01-10	FLINK-25580	perf_memory	false	2	[FLINK-25580][state] Improve the logic of over fraction calculate for RocksDB restore
+cdef0973b21	2021-12-07	FLINK-24785	perf_memory	false	5	[FLINK-24785][runtime] Relocate RocksDB's log under flink log directory by default
+ab50693c2d6	2021-12-06	FLINK-25163	perf_memory	false	4	[FLINK-25163][state] Replace setIncreaseParallelism with setMaxBackgroundJobs in RocksDB
+754914a98df	2021-12-02	FLINK-23791	perf_memory	false	2	[FLINK-23791] Enable RocksDB info log by default
+2d2d92e9812	2021-11-26	FLINK-24046	perf_memory	false	17	[FLINK-24046][state] Refactor the EmbeddedRocksDBStateBackend configuration logic
+7d7a97477a5	2021-11-26	FLINK-23798	perf_memory	false	2	[FLINK-23798][state] Avoid using reflection to get filter when partition filter is enabled
+832d412e8c3	2021-11-26	FLINK-25067	perf_memory	false	2	[FLINK-25067][doc] Correct the description of RocksDB's background threads for flush and compaction
+371f247a45a	2021-09-05	FLINK-24148	perf_memory	false	4	[FLINK-24148][state] Add bloom filter option in RocksDBConfiguredOptions
+bbcdb0b360f	2021-08-16	FLINK-23800	perf_memory	false	3	[FLINK-23800][rocksdb] Expose live-sst-files-size to RocksDB native metrics
+a86f8a5f59f	2021-08-16	FLINK-23812	perf_memory	false	4	[FLINK-23812][rocksdb] support configuring RocksDB logging (#16848)
+3ebb34ec5e6	2021-06-17	FLINK-22886	perf_memory	false	4	[FLINK-22886][state] Add unit test for resource leak in RocksIncrementalSnapshotStrategy
+8be1058a605	2021-06-11	FLINK-23003	perf_memory	false	5	[FLINK-23003][runtime] Fix resource leak in RocksIncrementalSnapshotStrategy
+57ba2ff64ad	2021-04-15	FLINK-21986	perf_memory	false	1	[FLINK-21986][State Backends] fix native memory used by RocksDB not be released timely after job restart
+f7439740e8e	2020-12-09	FLINK-20496	perf_memory	false	10	[FLINK-20496][state backends] RocksDB partitioned index/filters option.
+04f8abb0a43	2021-02-10	FLINK-21505	perf_memory	false	2	[FLINK-21505] Factor snapshot resource creation out of RocksFullSnapshotStrategy
+80066185648	2021-02-08	FLINK-21344	perf_memory	false	11	[FLINK-21344] Do not store heap timers in raw operator state for a savepoint
+a9fef44654b	2021-02-08	FLINK-21344	perf_memory	false	17	[FLINK-21344] Handle heap timers in Rocks state
+7f3aa390892	2021-02-02	-	perf_memory	false	7	[hotfix] Cleanup raw types around PriorityQueueSetFactory
+93c726bc906	2021-01-13	FLINK-20978	perf_memory	false	6	[FLINK-20978] Extract common restoring logic from RocksDB
+aae75bfe3cc	2021-01-28	-	perf_memory	false	3	[refactor] Extract common logic for serializing delimited list
+dd0ee24e55d	2021-01-26	FLINK-21151	perf_memory	false	2	[FLINK-21151] Make RocksDBFullSnapshotResources a toplevel class
+dfb0275d824	2021-01-25	FLINK-21151	perf_memory	false	1	[FLINK-21151] Pass whole resources instead of fields in RocksFullSnapshotStrategy
+02a79dec5aa	2021-01-12	FLINK-20911	perf_memory	false	4	[FLINK-20911][state-backend-rocksdb] Support configuration of RocksDB log level
+f4a0f78ac15	2020-12-16	FLINK-19013	perf_memory	false	7	[FLINK-19013][state-backends] Add start/end logs for state restoration
+93c6256aace	2020-09-07	FLINK-19238	perf_memory	false	15	[FLINK-19238][state-backend-rocksdb] Sanity check for RocksDB arena block size
+a97e4bf2374	2020-09-28	FLINK-19180	perf_memory	false	19	[FLINK-19180][state backends] Make rocksdb state backend respect managed memory fraction.
+6935a48ea98	2020-09-28	FLINK-19180	perf_memory	false	11	[FLINK-19180][runtime] Reserve managed memory only for state backends that use managed memory.
+1718f50645d	2020-06-16	FLINK-17800	perf_memory	false	5	[FLINK-17800][rocksdb] Support customized RocksDB write/read options and use RocksDBResourceContainer to get them
+f1250625b2a	2020-06-16	FLINK-17800	perf_memory	false	5	[FLINK-17800][roksdb] Support customized RocksDB write/read options and use RocksDBResourceContainer to get them
+aa505a4220a	2020-05-25	FLINK-15621	perf_memory	false	9	[FLINK-15621][state][TTL] Remove deprecated option and method to disable TTL compaction filter
+ae6e9e45674	2020-05-19	-	perf_memory	false	3	[hotfix][docs] Fix comment about RocksDB timer default
+f0ed29c06d3	2020-05-11	FLINK-8871	perf_memory	false	63	[FLINK-8871][checkpoint] Support to cancel checkpoing via notification on task side
+3cf8fe5177e	2019-09-04	FLINK-11193	perf_memory	false	2	[FLINK-11193][State] Fix Rockdb timer service factory configuration option to be settable per job
+e3cbe8b5e40	2020-02-20	FLINK-16191	perf_memory	false	2	[FLINK-16191][state backends] Improve error message on Windows when RocksDB is give a too long path.
+e12512f21b5	2020-02-05	-	perf_memory	false	2	[hotfix][runtime] Small improvements in log messages for Task and RocksDB Backend
+e6ff5655c76	2020-01-21	FLINK-15692	perf_memory	false	24	[FLINK-15692][state] Enable limiting RocksDB memory consumption by default
+a02facb15b7	2020-01-21	FLINK-15637	perf_memory	false	7	[FLINK-15637][state backends] Make RocksDB the default store for timers when using RocksDBStateBackend
+838120d21e3	2020-01-16	-	perf_memory	false	1	[hotfix] Add space after period in TTL_COMPACT_FILTER_ENABLED description
+4a66f107b0e	2020-01-15	FLINK-15506	perf_memory	false	5	[FLINK-15506][State][TTL] Enable State TTL Compaction Filter by default and deprecate the option
+346e2e02af3	2020-01-13	FLINK-15512	perf_memory	false	6	[FLINK-15512][state backends] Refactor the mechanism to calculate the cache capacity shared among RocksDB instance(s)
+6df2e0e6db6	2020-01-10	FLINK-12785	perf_memory	false	12	[FLINK-12785][StateBackend] RocksDB savepoint recovery can use a lot of unmanaged memory
+6ff392842f9	2019-12-24	FLINK-14926	perf_memory	false	3	[FLINK-14926][state-backend-rocksdb] (follow-up) Move additional setup with sharedResources into RocksDBResourceContainer
+0b7d496f3dd	2019-12-24	FLINK-15370	perf_memory	false	3	[FLINK-15370][state backends] Make sure sharedResources takes effect in RocksDBResourceContainer
+685c443a723	2019-12-16	FLINK-15286	perf_memory	false	2	[FLINK-15286][state-backend-rocksdb] Read option whether to use managed memory from configuration
+9277e9e7c38	2019-12-11	FLINK-15199	perf_memory	false	1	[FLINK-15199][rocksdb] Make RocksDBResourceContainer public for the benchmarks
+2405111bd62	2019-12-10	FLINK-14926	perf_memory	false	2	[FLINK-14926][state-backend-rocksdb] (follow-up) Simplify collecton the option objects to close
+31dd8c36246	2019-12-10	FLINK-14926	perf_memory	false	3	[FLINK-14926][state-backend-rocksdb] (follow-up) Avoid exposing handles that will not be closed from RocksDBStateBackend
+93deb1a7098	2019-12-09	FLINK-14926	perf_memory	false	3	[FLINK-14926][state-backend-rocksdb] (follow-up) Simplify test to rely on RocksDBResourceContainer for cleanup of native handles
+0602ccf1d23	2019-12-09	FLINK-14926	perf_memory	false	3	[FLINK-14926][state-backend-rocksdb] (follow-up) Make RocksDBResourceContainer immutable
+6955ba77dd1	2019-12-09	-	perf_memory	false	1	[hotfix][state-backend-rocksdb] Some minor style cleanups in RocksDBResourceContainer
+e05618b427f	2019-11-24	FLINK-14926	perf_memory	false	12	[FLINK-14926][state-backend-rocksdb] Ensure that RocksObjects are always closed on backend disposal
+06fb0ec1f65	2019-12-05	FLINK-14484	perf_memory	false	10	[FLINK-14484][state-backend] Some refactorings for the RocksDB memory controlling code
+112e86558df	2019-12-04	FLINK-14484	perf_memory	false	6	[FLINK-14484][state-backend] Control memory usage of RocksDB via Cache and WriteBufferManager
+798b22cb258	2019-12-05	FLINK-15068	perf_memory	false	1	[FLINK-15068][rocksdb] stop writing to RocksDB logs by default
+9829b9cbc1f	2019-12-04	FLINK-15051	perf_memory	false	3	[FLINK-15051][state-backends] Fix typos in RocksDBStateBackend and RocksDBNativeMetricMonitor methods.
+e041d51fc9c	2019-12-03	FLINK-14997	perf_memory	false	3	[FLINK-14997][state-backends] Avoid unnecessary delete() calls in RocksDBState's mergeNamespaces implementation
+64e2f276409	2019-12-04	FLINK-14654	perf_memory	false	13	[FLINK-14654][logging] Fix various placeholder issues
+20f6976229e	2019-11-25	FLINK-14846	perf_memory	false	2	[FLINK-14846][doc] Correct the default writerbuffer size documentation of RocksDB
+03faeb9bfbc	2019-04-29	FLINK-11167	perf_memory	false	1	[FLINK-11167] Optimize RocksDBListState#put by removing the clear before every put operation
+eada52be519	2019-03-01	FLINK-11804	perf_memory	false	23	[FLINK-11804] [State Backends] Make sure the CloseableRegistry used in backend builder is registered with task
+735b5141f14	2019-02-19	FLINK-10471	perf_memory	false	46	[FLINK-10471][State TTL] State TTL cleanup using RocksDb compaction filter
+1b71e447e09	2019-01-14	FLINK-11314	perf_memory	false	1	[Flink-11314] Use RocksDBWriteBatchWrapper instead of WriteBatch in the flush function of RocksDBMapState
+592f3a9a299	2018-09-27	FLINK-10473	perf_memory	false	42	[FLINK-10473][State TTL] TTL state incremental cleanup for heap backend
+4c4ce451fca	2018-12-23	FLINK-11008	perf_memory	false	15	[FLINK-11008][state] Parallelize file upload for RocksDB incremental snapshots.
+ef08a86b53f	2019-01-08	-	perf_memory	false	1	[hotfix] [rocksdb] Only log snapshot restore message when state is actually restored
+54ef382439b	2018-11-27	FLINK-9702	perf_memory	false	12	[FLINK-9702] Improvement in (de)serialization of keys and values for RocksDB state
+6431b7e2ebd	2018-09-24	FLINK-10461	perf_memory	false	8	[FLINK-10461][rocksdb] Support multiple threads for downloading restored state
+e62a7eabe34	2018-10-19	FLINK-10423	perf_memory	false	32	[FLINK-10423][rocksdb][metrics] Expose Rocksdb native metrics
+f803280bb93	2018-08-09	FLINK-10042	perf_memory	false	22	[FLINK-10042][state] (part 2) Refactoring of snapshot algorithms for better abstraction and cleaner resource management
+b535fab4c45	2018-08-06	FLINK-10095	perf_memory	false	4	[FLINK-10095][state] Swap serialization order in TTL value: first timestamp then user value
+b2a91310e18	2018-06-02	FLINK-9504	perf_memory	false	3	[FLINK-9504][logging] Change the log-level of checkpoint duration to debug
+ce96c409148	2018-08-03	FLINK-9938	perf_memory	false	33	[FLINK-9938][state] Clean up full snapshot from expired state with TTL
+a20fd1d51ba	2018-07-18	FLINK-9981	perf_memory	false	37	[FLINK-9981][state] Testing and performance tuning for RocksDB-based priority queue
+6bba0e77ed0	2018-07-16	-	perf_memory	false	1	[hotfix] Use default value of RocksDBOptions#TIMER_SERVICE_IMPL
+8db5ca6b0da	2018-07-16	-	perf_memory	false	3	[hotfix] Rename PriorityQueueStateType.ROCKS into PriorityQueueStateType.ROCKSDB
+dbddf00b750	2018-06-13	FLINK-9489	perf_memory	false	57	[FLINK-9489] Checkpoint timers as part of managed keyed state instead of raw keyed state
+f45b7f7ff27	2018-07-03	FLINK-9701	perf_memory	false	53	[FLINK-9701] Introduce TTL configuration in state descriptors
+79b38f8f9a7	2018-07-04	FLINK-9486	perf_memory	false	39	[FLINK-9486][state] Introduce InternalPriorityQueue as state in keyed state backends
+c6ad421e2b8	2018-06-18	FLINK-9491	perf_memory	false	38	[FLINK-9491][state] Generalization of timer queue (decoupled from timers) and second implementation based on RocksDB
+bbf7ff2273d	2018-02-26	FLINK-8790	perf_memory	false	10	[FLINK-8790][State] Improve performance of rescaling an incremental checkpoint
+1c7341ad1ad	2018-03-07	FLINK-8845	perf_memory	false	5	[FLINK-8845][state] Introduce RocksDBWriteBatchWrapper to improve batched write performance in RocksDB backend.
+87e54eb3bc1	2018-04-07	FLINK-9070	perf_memory	false	1	[FLINK-9070][state] Improve the performance of RocksDBMapState.clear() with WriteBatch.
+14e7d35f26f	2018-04-28	FLINK-9269	perf_memory	false	3	[FLINK-9269][state] Fix concurrency problem when performing checkpoint in HeapKeyedStateBackend.
+21cf59d5fff	2018-03-16	FLINK-8699	perf_memory	false	1	[FLINK-8699][state] Deep copy state info to avoid potential concurrency problem in full checkpoint.
+f5071d7a612	2018-03-15	FLINK-8968	perf_memory	false	2	[FLINK-8968][state] Pull the creation of readOptions out of loop to avoid native resource leak.
+f9df13c5058	2018-03-19	FLINK-9022	perf_memory	false	3	[FLINK-9022][state] Fix resource release in StreamTaskStateInitializerImpl.streamOperatorStateContext()
+c2c4f492fd4	2018-01-25	-	perf_memory	false	8	[hotfix] RocksDB improve resource cleanup (disposal order, dispose all WriteOptions)
+0f2711618f5	2018-02-21	FLINK-8699	perf_memory	false	1	[FLINK-8699][checkpointing] Create deep copy of state meta data to avoid concurrency problem with checkpoints
+dbb81acb5a1	2018-02-05	FLINK-8559	perf_memory	false	1	[FLINK-8559][RocksDB] Release resources if snapshot operation fails
+71dee4e6ffd	2018-01-25	-	perf_memory	false	1	[hotfix] improve javadoc and logging of RocksDBKeyedStateBackend
+ce25688bac1	2018-01-02	FLINK-8441	perf_memory	false	4	[FLINK-8441] [State Backend] [RocksDB] change RocksDBListState to serialize values and separators in stream to avoid extra bytes copying
+fa03e78d3a2	2017-10-25	FLINK-5823	perf_memory	false	20	[FLINK-5823] [checkpoints] State backends define checkpoint and savepoint directories, improved configuration
+7d026aa7285	2017-10-03	FLINK-7757	perf_memory	false	12	[FLINK-7757] [checkpointing] Introduce resource guard for RocksDBKeyedStateBackend to reduce locking and avoid blocking behavior.
+5af463a9c0f	2017-09-07	FLINK-7619	perf_memory	false	20	[FLINK-7619] Improved abstraction of AbstractAsyncIOCallable to better fit the current usage pattern.
+ca87bec4f79	2017-08-14	FLINK-7460	perf_memory	false	3	[FLINK-7460] [state backends] Close all ColumnFamilyHandles when restoring from rescaled incremental checkpoints
+38003c28298	2017-05-07	FLINK-6475	perf_memory	false	5	[FLINK-6475] [checkpoint] Incremental snapshots in RocksDB should not hold lock during async file upload
+b8ffacb1b88	2017-05-07	FLINK-6471	perf_memory	false	6	[FLINK-6471] [checkpoint] Fix RocksDBStateBackendTest#testCancelRunningSnapshot failing sporadically
+cd9115ffd8f	2017-01-19	FLINK-5626	perf_memory	false	7	[FLINK-5626] Improved resource deallocation in RocksDBKeyedStateBackend
+988729ec150	2017-01-13	FLINK-5468	perf_memory	false	2	[FLINK-5468] [savepoints] Improve error message for migrating semi async RocksDB snapshot
+3070ff9a6d9	2017-01-05	FLINK-5408	perf_memory	false	3	[FLINK-5408] [RocksDB backend] Uniquify RocksDB JNI library path to avoid multiple classloader problem
+e4f802dd502	2016-11-12	FLINK-5146	perf_memory	false	9	[FLINK-5146] Improved resource cleanup in RocksDB keyed state backend
+6d4306186e0	2016-08-29	FLINK-4380	perf_memory	false	42	[FLINK-4380] Remove KeyGroupAssigner in favor of static method/Have default max. parallelism at 128
+12bf7c1a0b8	2016-07-18	FLINK-4207	perf_memory	false	16	[FLINK-4207] WindowOperator becomes very slow with allowed lateness
+e9f660d1ff5	2016-07-13	FLINK-3466	perf_memory	false	28	[FLINK-3466] [runtime] Make state handles cancelable.
+879bb1bb029	2016-04-26	-	perf_memory	false	1	[hotfix] Disable WAL in RocksDB state "clear"
+3fe53d39fe4	2016-03-22	FLINK-3654	perf_memory	false	5	[FLINK-3654] Disable Write-Ahead-Log in RocksDB State
+be68b178091	2016-02-24	-	perf_memory	false	1	[hotfix] Add logging for RocksDB backup durations
+5d7595448c0	2016-02-04	FLINK-3329	perf_memory	false	1	[FLINK-3329] Auto-Close BackupEngine in AbstractRocksDBState

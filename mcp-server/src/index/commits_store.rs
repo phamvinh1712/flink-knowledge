@@ -67,31 +67,38 @@ pub struct CommitSearchFilter {
 }
 
 pub fn load_classified_commits(docs_dir: &Path) -> Result<Vec<ClassifiedCommit>> {
-    let mut commits = Vec::new();
-    for entry in WalkDir::new(docs_dir).into_iter().filter_map(Result::ok) {
-        if !entry.file_type().is_file() {
-            continue;
-        }
-        if entry.file_name().to_str() != Some("classified_commits.jsonl") {
-            continue;
-        }
-        let rel = entry
-            .path()
+    let mut paths: Vec<PathBuf> = WalkDir::new(docs_dir)
+        .into_iter()
+        .filter_map(Result::ok)
+        .filter(|e| e.file_type().is_file() && e.file_name().to_str() == Some("classified_commits.jsonl"))
+        .map(|e| e.into_path())
+        .collect();
+    paths.sort();
+
+    let mut seen: std::collections::HashMap<(String, String), usize> = std::collections::HashMap::new();
+    let mut commits: Vec<ClassifiedCommit> = Vec::new();
+    for path in paths {
+        let rel = path
             .strip_prefix(docs_dir)
-            .unwrap_or(entry.path())
+            .unwrap_or(&path)
             .to_string_lossy()
             .to_string();
-        let raw = fs::read_to_string(entry.path())
-            .with_context(|| format!("failed to read {}", entry.path().display()))?;
+        let raw = fs::read_to_string(&path)
+            .with_context(|| format!("failed to read {}", path.display()))?;
         for (idx, line) in raw.lines().enumerate() {
             if line.trim().is_empty() {
                 continue;
             }
-            let mut row: ClassifiedCommit = serde_json::from_str(line).with_context(|| {
-                format!("invalid JSONL at {}:{}", entry.path().display(), idx + 1)
-            })?;
+            let mut row: ClassifiedCommit = serde_json::from_str(line)
+                .with_context(|| format!("invalid JSONL at {}:{}", path.display(), idx + 1))?;
             row.source_file = rel.clone();
-            commits.push(row);
+            let key = (row.repo.clone(), row.sha.clone());
+            if let Some(&pos) = seen.get(&key) {
+                commits[pos] = row;
+            } else {
+                seen.insert(key, commits.len());
+                commits.push(row);
+            }
         }
     }
     Ok(commits)
