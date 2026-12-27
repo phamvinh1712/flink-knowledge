@@ -1,16 +1,6 @@
-# `git-miner` — Reproducible 100%-Accounting Git Commit Census
+# `git-miner` — Reproducible 100%-Accounting Rust Git Commit Census & LLM Cluster Aggregator
 
-Stdlib-only Rust CLI (zero external Cargo dependencies) for **subtractive commit mining** across Apache Flink and sibling storage-engine repositories.
-
-## Why Subtractive Instead of Keyword Grep?
-
-Keyword-filtered `git log | head -n 160` silently drops neutral-titled bug fixes and truncates history. `git-miner` enforces `assert_eq!(sum(buckets), total_commits)` so **100% of non-merge commits** are accounted for in a verifiable `RECEIPT.md` + TSV files:
-
-- `data_loss_correctness.tsv` — Data-loss, corruption, restore, ownership, iterator, and serializer commits touching `src/main/`.
-- `perf_memory.tsv` — Performance, memory, native leak, compaction, WAL, and rescale commits touching `src/main/`.
-- `uncategorized_main.tsv` — **Every remaining `src/main/` commit with neutral titles** (never dropped).
-- `excluded_noise.tsv` — Mechanical `src/main/` commits (typos, javadoc, formatting) saved for 10-second spot-checking.
-- `unported_gaps.tsv` — Optional cross-module check (`--compare-path` + `--compare-since`) listing every non-noise `src/main/` commit that did **not** touch the comparison module (e.g., RocksDB fixes never ported to ForStDB).
+Pure-Rust CLI (`serde` + `serde_json`, zero Python) for **subtractive commit mining**, cached Apache Jira enrichment, batch export for parallel LLM diff/Jira triage, and 100%-validated cluster aggregation into `classified_commits.jsonl` (indexed by `mcp-server` into LanceDB).
 
 ## Build & Test
 
@@ -19,7 +9,7 @@ cargo build --release --manifest-path tools/git-miner/Cargo.toml --jobs 2
 cargo test --manifest-path tools/git-miner/Cargo.toml --jobs 2
 ```
 
-## Example: Full RocksDB Census + Unported ForSt Gap Check
+## Step 1: Harvest Census + Enrich Apache Jira + Split Batches
 
 ```bash
 ./tools/git-miner/target/release/git-miner \
@@ -27,5 +17,33 @@ cargo test --manifest-path tools/git-miner/Cargo.toml --jobs 2
   --paths flink-state-backends/flink-statebackend-rocksdb,flink-contrib/flink-statebackend-rocksdb \
   --compare-path flink-state-backends/flink-statebackend-forst \
   --compare-since 2024-04-01 \
+  --export-jsonl unported \
+  --fetch-jira \
+  --jira-cache .jira_cache \
+  --split-batches 9 \
+  --max-diff-bytes 3500 \
   --out docs/experiments/rocksdb-census
+```
+
+## Step 2: Aggregate LLM Verdicts (100% Accounting + Generic Schema)
+
+```bash
+./tools/git-miner/target/release/git-miner --aggregate \
+  --input docs/experiments/rocksdb-census/commits_enriched.jsonl \
+  --verdicts-dir docs/experiments/rocksdb-census/verdicts \
+  --out docs/experiments/rocksdb-census \
+  --repo-name apache/flink \
+  --module flink-statebackend-rocksdb \
+  --compare-target flink-statebackend-forst \
+  --model flash
+```
+
+## Step 3: Index & Query via LanceDB (`mcp-server`)
+
+```bash
+cargo run --features lancedb-store --manifest-path mcp-server/Cargo.toml --jobs 2 -- index
+cargo run --features lancedb-store --manifest-path mcp-server/Cargo.toml --jobs 2 -- search-commits \
+  --repo apache/flink \
+  --module flink-statebackend-rocksdb \
+  --cluster data_loss_or_unrestorable
 ```

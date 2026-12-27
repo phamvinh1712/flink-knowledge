@@ -1,0 +1,112 @@
+{
+  "items": [
+    {
+      "sha": "255ca526bf6",
+      "jira": "FLINK-4602",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": ["api_compatibility", "constructors", "package_migration"],
+      "severity": "none",
+      "root_cause": "Adds delegating constructors to EmbeddedRocksDBStateBackend to maintain interface compatibility during package cleanup.",
+      "forst_relevance": "rocksdb_only_or_na",
+      "evidence_quote": "public EmbeddedRocksDBStateBackend(boolean enableIncrementalCheckpointing)",
+      "confidence": "high"
+    },
+    {
+      "sha": "36c3d778b45",
+      "jira": "FLINK-36323",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": ["api_removal", "flink_2.0", "cleanup"],
+      "severity": "none",
+      "root_cause": "Deletes deprecated RocksDBStateBackend, RocksDBStateBackendFactory, and LegacyEnumBridge classes for Flink 2.0.",
+      "forst_relevance": "rocksdb_only_or_na",
+      "evidence_quote": "Those two state backends should be removed in Flink 2.0.",
+      "confidence": "high"
+    },
+    {
+      "sha": "7e1d1457bf6",
+      "jira": "FLINK-34511",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": ["api_removal", "flink_2.0", "cleanup"],
+      "severity": "none",
+      "root_cause": "Removes deprecated RocksDB state backend APIs and deletes DefaultConfigurableOptionsFactory.",
+      "forst_relevance": "rocksdb_only_or_na",
+      "evidence_quote": "[FLINK-34511][State/rocksdb] Cleanup deprecated APIs in rocksdb state backend",
+      "confidence": "high"
+    },
+    {
+      "sha": "15361471676",
+      "jira": "FLINK-14068",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": ["api_migration", "java_duration", "ttl"],
+      "severity": "none",
+      "root_cause": "Migrates RocksDbTtlCompactFiltersManager from deprecated Flink Time to java.time.Duration via getTimeToLive().toMillis().",
+      "forst_relevance": "rocksdb_only_or_na",
+      "evidence_quote": "long ttl = ttlConfig.getTimeToLive().toMillis();",
+      "confidence": "high"
+    },
+    {
+      "sha": "95ef07b789b",
+      "jira": "FLINK-35580",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": ["observability", "ingestdb", "key_range_check"],
+      "severity": "none",
+      "root_cause": "Refactors checkSstDataAgainstKeyGroupRange and RangeCheckResult to expose detailed key-range bounds for IngestDB logging.",
+      "forst_relevance": "rocksdb_only_or_na",
+      "evidence_quote": "[FLINK-35580] Improve logging for IngestDB to make key range checks more observable.",
+      "confidence": "high"
+    },
+    {
+      "sha": "830a17155cf",
+      "jira": "FLINK-35580",
+      "is_bug": true,
+      "primary_cluster": "crash_or_recovery_failure",
+      "labels": ["open_db", "directory_creation", "recovery"],
+      "severity": "medium",
+      "root_cause": "RocksDBOperationUtils.openDB did not ensure the RocksDB working directory existed before calling RocksDB.open, causing DB open failures.",
+      "forst_relevance": "check_needed",
+      "evidence_quote": "if (!pathFile.exists() && !pathFile.mkdirs() && !pathFile.isDirectory()) {",
+      "confidence": "high"
+    },
+    {
+      "sha": "42757607f23",
+      "jira": "FLINK-35580",
+      "is_bug": true,
+      "primary_cluster": "crash_or_recovery_failure",
+      "labels": ["concurrency", "cancellation", "write_batch"],
+      "severity": "high",
+      "root_cause": "Concurrent closing of RocksDBWriteBatchWrapper during task cancellation caused a synchronization issue, fixed via a volatile cancelled flag and CancelCloseable.",
+      "forst_relevance": "likely_affected",
+      "evidence_quote": "private volatile boolean cancelled;",
+      "confidence": "high"
+    },
+    {
+      "sha": "a13b7eaa28a",
+      "jira": "FLINK-36149",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": ["ttl", "compaction_filter", "configuration"],
+      "severity": "none",
+      "root_cause": "Adds statebackend-level ConfigOptions for RocksDB TTL compaction filter query-time interval and periodic compaction time.",
+      "forst_relevance": "check_needed",
+      "evidence_quote": "public static final ConfigOption<Duration> COMPACT_FILTER_PERIODIC_COMPACTION_TIME =",
+      "confidence": "high"
+    },
+    {
+      "sha": "0cde81ab266",
+      "jira": "FLINK-35581",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": ["ingestdb", "feature_enablement", "uncomment"],
+      "severity": "none",
+      "root_cause": "Uncomments previously disabled ingestDB compaction and exportColumnFamilies code and restores required imports.",
+      "forst_relevance": "rocksdb_only_or_na",
+      "evidence_quote": "[FLINK-35581] Remove comments from the code related to ingestDB (#25263)",
+      "confidence": "high"
+    }
+  ]
+}

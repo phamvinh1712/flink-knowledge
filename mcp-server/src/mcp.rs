@@ -10,7 +10,7 @@ use rmcp::{ErrorData, ServerHandler, tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::index::{KnowledgeIndex, SearchFilter, SearchMode};
+use crate::index::{CommitSearchFilter, KnowledgeIndex, SearchFilter, SearchMode};
 use crate::parser::resolve_doc_path;
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -26,6 +26,30 @@ pub struct SearchArgs {
     #[schemars(description = "Optional status filter: draft, partial, verified")]
     pub status: Option<String>,
     #[schemars(description = "Maximum results to return (default 5, max 50)")]
+    pub limit: Option<usize>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SearchCommitsArgs {
+    #[schemars(description = "Optional substring query matched across subject, root_cause, evidence_quote, labels, and jira")]
+    pub query: Option<String>,
+    #[schemars(description = "Optional repository filter (e.g. 'apache/flink', 'frocksdb', 'slatedb')")]
+    pub repo: Option<String>,
+    #[schemars(description = "Optional module filter (e.g. 'flink-statebackend-rocksdb')")]
+    pub module: Option<String>,
+    #[schemars(description = "Optional primary_cluster filter: data_loss_or_unrestorable, silent_corruption_or_wrong_result, crash_or_recovery_failure, memory_leak_or_oom, perf_or_compaction_or_io, config_or_observability_bug, non_bug_feature_or_refactor")]
+    pub cluster: Option<String>,
+    #[schemars(description = "Optional severity filter: critical, high, medium, low, none")]
+    pub severity: Option<String>,
+    #[schemars(description = "Optional comparison target module filter (e.g. 'flink-statebackend-forst')")]
+    pub compare_target: Option<String>,
+    #[schemars(description = "Optional comparison status filter: likely_affected, check_needed, not_applicable")]
+    pub compare_status: Option<String>,
+    #[schemars(description = "Optional filter for real bugs only (true) or non-bug features/refactors (false)")]
+    pub is_bug: Option<bool>,
+    #[schemars(description = "Optional exact JIRA ID filter (e.g. 'FLINK-39923')")]
+    pub jira: Option<String>,
+    #[schemars(description = "Maximum commits to return (default 20, max 200)")]
     pub limit: Option<usize>,
 }
 
@@ -130,6 +154,32 @@ impl FlinkKnowledgeServer {
             .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
 
         serde_json::to_string_pretty(&hits)
+            .map_err(|e| ErrorData::internal_error(e.to_string(), None))
+    }
+
+    #[tool(description = "Query LLM-classified git-miner commits stored in LanceDB by repo, module, cluster, severity, compare_target/compare_status, JIRA ID, or text.")]
+    async fn search_commits(
+        &self,
+        Parameters(args): Parameters<SearchCommitsArgs>,
+    ) -> Result<String, ErrorData> {
+        let filter = CommitSearchFilter {
+            query: args.query,
+            repo: args.repo,
+            module: args.module,
+            cluster: args.cluster,
+            severity: args.severity,
+            compare_target: args.compare_target,
+            compare_status: args.compare_status,
+            is_bug: args.is_bug,
+            jira: args.jira,
+            limit: args.limit.unwrap_or(20),
+        };
+        let rows = self
+            .index
+            .search_commits(&filter)
+            .await
+            .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
+        serde_json::to_string_pretty(&rows)
             .map_err(|e| ErrorData::internal_error(e.to_string(), None))
     }
 

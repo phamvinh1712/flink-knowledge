@@ -23,7 +23,7 @@ use tracing_subscriber::EnvFilter;
 use crate::embedder::Embedder;
 #[cfg(feature = "vectors")]
 use crate::embedder::FastEmbedder;
-use crate::index::{KnowledgeIndex, SearchFilter, SearchMode};
+use crate::index::{CommitSearchFilter, KnowledgeIndex, SearchFilter, SearchMode};
 use crate::mcp::FlinkKnowledgeServer;
 
 #[derive(Parser, Debug)]
@@ -92,6 +92,39 @@ enum Command {
         status: Option<String>,
         /// Maximum number of results
         #[arg(long, default_value_t = 5)]
+        limit: usize,
+    },
+    /// Query LLM-classified git-miner commits stored in LanceDB
+    SearchCommits {
+        /// Optional substring query
+        #[arg(long)]
+        query: Option<String>,
+        /// Filter by repository (e.g. apache/flink)
+        #[arg(long)]
+        repo: Option<String>,
+        /// Filter by module (e.g. flink-statebackend-rocksdb)
+        #[arg(long)]
+        module: Option<String>,
+        /// Filter by primary_cluster
+        #[arg(long)]
+        cluster: Option<String>,
+        /// Filter by severity (critical, high, medium, low, none)
+        #[arg(long)]
+        severity: Option<String>,
+        /// Filter by compare_target (e.g. flink-statebackend-forst)
+        #[arg(long)]
+        compare_target: Option<String>,
+        /// Filter by compare_status (likely_affected, check_needed, not_applicable)
+        #[arg(long)]
+        compare_status: Option<String>,
+        /// Filter by is_bug (true/false)
+        #[arg(long)]
+        is_bug: Option<bool>,
+        /// Filter by exact JIRA ID (e.g. FLINK-39923)
+        #[arg(long)]
+        jira: Option<String>,
+        /// Maximum number of results
+        #[arg(long, default_value_t = 20)]
         limit: usize,
     },
     /// Start the MCP server (stdio by default, or Streamable HTTP with --http)
@@ -218,6 +251,34 @@ async fn main() -> Result<()> {
             };
             let hits = index.search(&query, mode.into(), &filter).await?;
             println!("{}", serde_json::to_string_pretty(&hits)?);
+        }
+        Command::SearchCommits {
+            query,
+            repo,
+            module,
+            cluster,
+            severity,
+            compare_target,
+            compare_status,
+            is_bug,
+            jira,
+            limit,
+        } => {
+            index.ensure_indexed().await?;
+            let filter = CommitSearchFilter {
+                query,
+                repo,
+                module,
+                cluster,
+                severity,
+                compare_target,
+                compare_status,
+                is_bug,
+                jira,
+                limit,
+            };
+            let rows = index.search_commits(&filter).await?;
+            println!("{}", serde_json::to_string_pretty(&rows)?);
         }
         Command::Serve {
             stdio: _,

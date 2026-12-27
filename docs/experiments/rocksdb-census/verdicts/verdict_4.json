@@ -1,0 +1,112 @@
+{
+  "items": [
+    {
+      "sha": "0daca7b6db8",
+      "jira": "FLINK-35771",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": ["s3", "s5cmd", "state-download"],
+      "severity": "none",
+      "root_cause": "Passes handle state size into CopyRequest in RocksDBStateDownloader so s5cmd can bound work per invocation to avoid TM CPU overload and refresh credentials.",
+      "forst_relevance": "check_needed",
+      "evidence_quote": "limit CPU usage by S5cmd to prevent TM overload",
+      "confidence": "high"
+    },
+    {
+      "sha": "576b30820ff",
+      "jira": "FLINK-36108",
+      "is_bug": true,
+      "primary_cluster": "crash_or_recovery_failure",
+      "labels": ["cancellation", "cleanup", "state-download"],
+      "severity": "medium",
+      "root_cause": "RocksDBStateDownloader did not wait for in-flight download futures on cancellation before cleanup, risking incomplete cleanup of downloaded state files.",
+      "forst_relevance": "check_needed",
+      "evidence_quote": "FutureUtils.ConjunctFuture<Void> downloadFuture",
+      "confidence": "medium"
+    },
+    {
+      "sha": "0b0158b4df9",
+      "jira": "-",
+      "is_bug": true,
+      "primary_cluster": "crash_or_recovery_failure",
+      "labels": ["recovery", "cancellation", "tm-shutdown"],
+      "severity": "high",
+      "root_cause": "RocksDB restore operations did not register RocksDBWriteBatchWrapper with cancelStreamRegistryForRestore, causing cancelled slow recoveries (>30s) to trigger TaskManager shutdown.",
+      "forst_relevance": "check_needed",
+      "evidence_quote": "prevents TM shutdown in case when the task is cancelled",
+      "confidence": "high"
+    },
+    {
+      "sha": "fb5fd483f91",
+      "jira": "FLINK-35570",
+      "is_bug": true,
+      "primary_cluster": "data_loss_or_unrestorable",
+      "labels": ["file-merging", "checkpoint", "lifecycle"],
+      "severity": "high",
+      "root_cause": "RocksDBSnapshotStrategyBase created PlaceholderStreamStateHandle without propagating whether the referenced handle is a file-merged handle, breaking file-merging lifecycle tracking.",
+      "forst_relevance": "check_needed",
+      "evidence_quote": "take {{PlaceholderStreamStateHandle}} into account during lifecycle, since it can be a file merged one.",
+      "confidence": "high"
+    },
+    {
+      "sha": "20816c906a2",
+      "jira": "FLINK-35537",
+      "is_bug": true,
+      "primary_cluster": "config_or_observability_bug",
+      "labels": ["configuration", "yaml", "compression"],
+      "severity": "medium",
+      "root_cause": "EmbeddedRocksDBStateBackend serialized merged list-typed config values via validValue.toString() (producing bracketed strings like '[NO_COMPRESSION]') instead of preserving the raw config map string.",
+      "forst_relevance": "check_needed",
+      "evidence_quote": "Could not parse value '[NO_COMPRESSION]' for key 'state.backend.rocksdb.compression.per.level'.",
+      "confidence": "high"
+    },
+    {
+      "sha": "9708f9fd657",
+      "jira": "FLINK-35501",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": ["thread-pool", "io-executor", "transfer"],
+      "severity": "none",
+      "root_cause": "Allows RocksDB state upload and download to share the common TaskManager IO thread pool when transfer thread count is configured as negative.",
+      "forst_relevance": "check_needed",
+      "evidence_quote": "If negative, the common (TM) IO thread pool is used",
+      "confidence": "high"
+    },
+    {
+      "sha": "5855f535498",
+      "jira": "FLINK-35501",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": ["refactor", "data-transfer"],
+      "severity": "none",
+      "root_cause": "Replaces the RocksDBStateDataTransfer base class with composition via RocksDBStateDataTransferHelper as a preparatory refactor.",
+      "forst_relevance": "rocksdb_only_or_na",
+      "evidence_quote": "Replace inheritance with encapsulation for RocksDBStateDataTransfer*",
+      "confidence": "high"
+    },
+    {
+      "sha": "6ee30947a91",
+      "jira": "FLINK-32088",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": ["file-merging", "incremental-checkpoint", "space-control"],
+      "severity": "none",
+      "root_cause": "Checks checkpointStreamFactory.couldReuseStateHandle before reusing uploaded SST files in RocksIncrementalSnapshotStrategy to support space amplification control in file merging.",
+      "forst_relevance": "check_needed",
+      "evidence_quote": "&& checkpointStreamFactory.couldReuseStateHandle(uploaded.get()))",
+      "confidence": "high"
+    },
+    {
+      "sha": "31ea1a9358f",
+      "jira": "FLINK-34936",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": ["file-merging", "incremental-checkpoint", "cleanup"],
+      "severity": "none",
+      "root_cause": "Collects reused SST handles in RocksIncrementalSnapshotStrategy and reports them via checkpointStreamFactory.reusePreviousStateHandle on completion for file-merging cleanup tracking.",
+      "forst_relevance": "check_needed",
+      "evidence_quote": "checkpointStreamFactory.reusePreviousStateHandle(reusedHandle);",
+      "confidence": "high"
+    }
+  ]
+}

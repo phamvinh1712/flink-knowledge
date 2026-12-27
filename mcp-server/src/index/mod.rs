@@ -1,3 +1,4 @@
+pub mod commits_store;
 #[cfg(feature = "vectors")]
 pub mod lance_store;
 pub mod tantivy_store;
@@ -13,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::RwLock;
 
 use crate::embedder::Embedder;
+pub use crate::index::commits_store::{ClassifiedCommit, CommitSearchFilter, CommitsStore};
 #[cfg(feature = "vectors")]
 use crate::index::lance_store::LanceStore;
 use crate::index::tantivy_store::TantivyStore;
@@ -69,6 +71,8 @@ pub struct SearchHit {
 pub struct IndexStats {
     pub documents: usize,
     pub chunks: usize,
+    pub commits_indexed: usize,
+    pub lancedb_commits_enabled: bool,
     pub vectors_indexed: bool,
     pub tantivy_dir: String,
     pub lancedb_dir: Option<String>,
@@ -173,6 +177,7 @@ pub fn fuse_rrf(
 pub struct KnowledgeIndex {
     docs_dir: PathBuf,
     tantivy: RwLock<TantivyStore>,
+    commits: RwLock<CommitsStore>,
     #[cfg(feature = "vectors")]
     lance: Option<RwLock<LanceStore>>,
     #[cfg(feature = "vectors")]
@@ -186,6 +191,7 @@ impl KnowledgeIndex {
         embedder: Option<Arc<dyn Embedder>>,
     ) -> Result<Self> {
         let tantivy_store = TantivyStore::open_or_create(index_dir.join("tantivy"))?;
+        let commits_store = CommitsStore::open_or_create(docs_dir.clone(), &index_dir).await?;
 
         #[cfg(feature = "vectors")]
         {
@@ -199,6 +205,7 @@ impl KnowledgeIndex {
             Ok(Self {
                 docs_dir,
                 tantivy: RwLock::new(tantivy_store),
+                commits: RwLock::new(commits_store),
                 lance,
                 embedder,
             })
@@ -210,6 +217,7 @@ impl KnowledgeIndex {
             Ok(Self {
                 docs_dir,
                 tantivy: RwLock::new(tantivy_store),
+                commits: RwLock::new(commits_store),
             })
         }
     }
@@ -231,6 +239,7 @@ impl KnowledgeIndex {
 
     pub async fn ensure_indexed(&self) -> Result<Option<IndexStats>> {
         let tantivy_ready = self.tantivy.read().await.is_ready();
+        let commits_ready = self.commits.read().await.is_ready().await;
         #[cfg(feature = "vectors")]
         let lance_ready = match &self.lance {
             Some(l) => l.read().await.is_ready().await,
@@ -239,7 +248,7 @@ impl KnowledgeIndex {
         #[cfg(not(feature = "vectors"))]
         let lance_ready = true;
 
-        if !tantivy_ready || !lance_ready {
+        if !tantivy_ready || !commits_ready || !lance_ready {
             let stats = self.reindex().await?;
             return Ok(Some(stats));
         }
@@ -259,7 +268,16 @@ impl KnowledgeIndex {
         #[allow(unused_mut)]
         let mut vectors_indexed = false;
         #[allow(unused_mut)]
-        let mut lancedb_dir = None;
+        let mut lancedb_dir = {
+            let commits_guard = self.commits.read().await;
+            commits_guard.lancedb_dir()
+        };
+
+        let (commits_indexed, lancedb_commits_enabled) = {
+            let commits_guard = self.commits.write().await;
+            let count = commits_guard.rebuild().await?;
+            (count, commits_guard.lancedb_enabled())
+        };
 
         #[cfg(feature = "vectors")]
         if let (Some(embedder), Some(lance_lock)) = (&self.embedder, &self.lance) {
@@ -290,10 +308,19 @@ impl KnowledgeIndex {
         Ok(IndexStats {
             documents: docs.len(),
             chunks: chunks.len(),
+            commits_indexed,
+            lancedb_commits_enabled,
             vectors_indexed,
             tantivy_dir,
             lancedb_dir,
         })
+    }
+
+    pub async fn search_commits(
+        &self,
+        filter: &CommitSearchFilter,
+    ) -> Result<Vec<ClassifiedCommit>> {
+        self.commits.read().await.search(filter).await
     }
 
     pub async fn search(
@@ -453,6 +480,49 @@ Bounded out-of-orderness watermarks pause fast sources when skew exceeds the dri
             .await?;
         assert_eq!(v120.len(), 1);
         assert_eq!(v120[0].doc_path, "topics/watermarks.md");
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn commits_store_index_and_query_end_to_end() -> Result<()> {
+        let tmp = TempDir::new()?;
+        let docs_dir = tmp.path().join("docs");
+        std::fs::create_dir_all(docs_dir.join("experiments/rocksdb-census"))?;
+        std::fs::write(
+            docs_dir.join("experiments/rocksdb-census/classified_commits.jsonl"),
+            r#"{"repo":"apache/flink","module":"flink-statebackend-rocksdb","sha":"3e3e270c98d","date":"2026-07-07","jira":"FLINK-39923","subject":"Fix Statistics leak","heuristic_bucket":"perf_memory","jira_fetched":true,"jira_type":"Bug","jira_priority":"Critical","is_bug":true,"primary_cluster":"memory_leak_or_oom","labels":["native-memory","jni"],"severity":"critical","root_cause":"Statistics JNI shared_ptr leaks","compare_target":"flink-statebackend-forst","compare_status":"check_needed","evidence_quote":"leaks without explicit close","confidence":"high"}
+{"repo":"apache/flink","module":"flink-statebackend-rocksdb","sha":"fb5fd483f91","date":"2024-06-12","jira":"FLINK-35570","subject":"Placeholder handle in file merging","heuristic_bucket":"uncategorized_main","jira_fetched":true,"jira_type":"Bug","jira_priority":"Major","is_bug":true,"primary_cluster":"data_loss_or_unrestorable","labels":["file-merging"],"severity":"high","root_cause":"PlaceholderStreamStateHandle skipped","compare_target":"flink-statebackend-forst","compare_status":"check_needed","evidence_quote":"PlaceholderStreamStateHandle","confidence":"high"}
+"#,
+        )?;
+
+        let index = KnowledgeIndex::open(docs_dir, tmp.path().join(".index"), None).await?;
+        let stats = index.reindex().await?;
+        assert_eq!(stats.commits_indexed, 2);
+        assert_eq!(stats.lancedb_commits_enabled, cfg!(feature = "lancedb-store"));
+
+        let oom = index
+            .search_commits(&CommitSearchFilter {
+                repo: Some("apache/flink".to_string()),
+                module: Some("flink-statebackend-rocksdb".to_string()),
+                cluster: Some("memory_leak_or_oom".to_string()),
+                severity: Some("critical".to_string()),
+                compare_target: Some("flink-statebackend-forst".to_string()),
+                compare_status: Some("check_needed".to_string()),
+                is_bug: Some(true),
+                ..Default::default()
+            })
+            .await?;
+        assert_eq!(oom.len(), 1);
+        assert_eq!(oom[0].jira, "FLINK-39923");
+
+        let by_text = index
+            .search_commits(&CommitSearchFilter {
+                query: Some("PlaceholderStreamStateHandle".to_string()),
+                ..Default::default()
+            })
+            .await?;
+        assert_eq!(by_text.len(), 1);
+        assert_eq!(by_text[0].sha, "fb5fd483f91");
         Ok(())
     }
 

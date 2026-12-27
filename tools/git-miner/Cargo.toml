@@ -1,8 +1,12 @@
 [package]
 name = "git-miner"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "Reproducible, 100%-accounting subtractive git commit census miner for Apache Flink research."
+description = "Reproducible, 100%-accounting subtractive git commit census, Jira enricher, and LLM cluster aggregator in Rust."
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
 
 [[bin]]
 name = "git-miner"

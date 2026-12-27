@@ -9,8 +9,10 @@
 # Generated mdBook HTML output
 /book/
 
-# Local model cache (fastembed ONNX downloads)
+# Local model cache (fastembed ONNX downloads) & Jira cache
 /.fastembed_cache/
+/.jira_cache/
+**/.jira_cache/
 
 # OS & editor files
 .DS_Store

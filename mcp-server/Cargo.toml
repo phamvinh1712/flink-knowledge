@@ -7,7 +7,8 @@ license = "Apache-2.0"
 
 [features]
 default = []
-vectors = ["dep:lancedb", "dep:fastembed", "dep:futures"]
+lancedb-store = ["dep:lancedb", "dep:futures"]
+vectors = ["lancedb-store", "dep:fastembed"]
 
 [dependencies]
 anyhow = "1"
