@@ -1,5 +1,5 @@
 ---
-title: "Source Audit: FLINK-42064 & High-Parallelism S3 HEAD/LIST Metadata Storms in ForSt"
+title: "Source Audit & Empirical Benchmark: FLINK-42064 S3 HEAD/LIST Storms in ForSt"
 category: source
 flink_versions: ["2.3", "2.4", "2.5-SNAPSHOT"]
 status: verified
@@ -8,54 +8,62 @@ last_verified: 2026-12-27
 sources:
   - "https://issues.apache.org/jira/browse/FLINK-42064 (Status: Created/Open, Affects: 2.3.1)"
   - "apache/flink master (f3753791160): flink-state-backends/flink-statebackend-forst/.../fs/ForStFlinkFileSystem.java"
+  - "apache/flink master (f3753791160): flink-state-backends/flink-statebackend-forst/.../fs/StringifiedForStFileSystem.java"
+  - "apache/flink master (f3753791160): flink-state-backends/flink-statebackend-forst/.../fs/filemapping/FileBackedMappingEntrySource.java"
+  - "apache/flink master (f3753791160): flink-state-backends/flink-statebackend-forst/.../fs/filemapping/HandleBackedMappingEntrySource.java"
   - "apache/flink master (f3753791160): flink-state-backends/flink-statebackend-forst/.../datatransfer/ReusableDataTransferStrategy.java"
   - "apache/flink master (f3753791160): flink-state-backends/flink-statebackend-forst/.../restore/ForStIncrementalRestoreOperation.java"
+  - "../experiments/forst-2.4-correctness-repros.md"
 related:
   - flink-2.4-aec-and-forstfs-audit.md
   - ../topics/forstdb-architectural-critique.md
-  - ../topics/custom-statebackend-design-rfc.md
   - ../OPEN_QUESTIONS.md
-tags: [source-audit, forst, s3, metadata-storm, flink-42064, restore, rescale, object-storage]
+tags: [source-audit, benchmark, minio, forst, s3, metadata-storm, flink-42064, restore, rescale, object-storage]
 ---
 
-# Source Audit: `FLINK-42064` & High-Parallelism S3 `HEAD`/`LIST` Storms in ForSt
+# Source Audit & Empirical Benchmark: `FLINK-42064` S3 `HEAD`/`LIST` Storms in ForSt
 
-Direct source verification of **`FLINK-42064`** (*"ForSt: avoid a remote metadata request per SST file on every directory listing"*, Apache Jira Status: **Created / Open**, Affects `2.3.1`) against `apache/flink` `release-2.4.0` and `master` (`f3753791160`, `2.5-SNAPSHOT`).
+Direct source verification and live Docker MinIO benchmark of **`FLINK-42064`** (*"ForSt: avoid a remote metadata request per SST file on every directory listing"*, Apache Jira Status: **Created / Open**, Affects `2.3.1`) against `apache/flink` `release-2.4.0` (`forstjni 0.1.8`) and `master` (`f3753791160`, `2.5-SNAPSHOT`).
 
-**Verdict:** **Unfixed in both `release-2.4.0` and `master` (`f3753791160`).** Zero commits referencing `FLINK-42064` exist in `apache/flink` `HEAD`. Every `listStatus`, `getFileStatus`, and `exists` call in `ForStFlinkFileSystem` executes blocking, serialized remote object-store `HEAD` RPCs per SST file—even when `StreamStateHandle.getStateSize()` was already known in memory during restore.
-
----
-
-## 1. Verified Code Paths (`master` `f3753791160`)
-
-1. **Serial N+1 `HEAD` loop inside global lock (`ForStFlinkFileSystem.java:365-407`):**
-   - `public synchronized FileStatus[] listStatus(Path path)` scans `fileMappingManager.listByPrefix(pathStr)` (`O(N)`) and loops sequentially over every direct child calling `getFileStatus(new Path(mappingFile))` (`L378`).
-2. **Uncached remote `HEAD` per SST (`ForStFlinkFileSystem.java:325-343`):**
-   - `public synchronized FileStatus getFileStatus(Path path)` calls `delegateFS.getFileStatus(mappingEntry.getSourcePath())` (`L341`) for every non-writing remote file—**discarding** the file size already passed in `StreamStateHandle` during `ReusableDataTransferStrategy.reuseFileFromCheckpoint()` (`ReusableDataTransferStrategy.java:144`).
-3. **Uncached & doubled remote `exists()` RPCs (`ForStFlinkFileSystem.java:304-322`):**
-   - `public synchronized boolean exists(Path f)` invokes `delegateFS.exists(mappingEntry.getSourcePath())` (`L320`) for mapped files, and when `mappingEntry == null` (`L307`), issues **two** remote calls: `delegateFS.exists(f) && delegateFS.getFileStatus(f).isDir()`.
-4. **Scale-in IngestDB multiplies listings by handles × column families (`ForStIncrementalRestoreOperation.java:750-780, 872, 944`):**
-   - `restoreTempDBInstance()` opens a **separate temporary RocksDB instance per restored handle** (`L872`/`L944`), triggering full `DB::Open` directory listings on every temp DB.
-   - `exportColumnFamily()` then calls `getFileSystem(exportBasePath).listStatus(new Path(exportBasePath, uuid))` (`L764`) for **every column family** solely to count `.sst` files.
+**Verdict:** **Unfixed in both `release-2.4.0` and `master` (`f3753791160`) — and empirically worse than analytical estimates.** Against live Docker MinIO, restoring a single ForSt subtask with `N` SSTs fires **exactly `10 × N + 1` serial HTTP `HEAD`s + `2 × N` HTTP `GET`s (`12 × N + 1` remote S3 RPCs)** on `DB::Open`, plus **`1 × N` HTTP `HEAD`s** on every checkpoint's `enableFileDeletions(false)` — even when every SST's exact byte size was already known in `FileStateHandle`.
 
 ---
 
-## 2. Quantitative Burst Impact on S3
+## 1. Verified Java & JNI Entry-Point Audit (`master` `f3753791160`)
 
-During `DB::Open`, RocksDB/ForSt performs ~5–6 directory listing passes (trash cleanup, unreferenced SSTs, WALs, old `OPTIONS`, obsolete files, `SstFileManager`), plus per-file `exists()`/`getFileStatus()` checks.
+All **9 JNI methods** exposed to C++ `FlinkEnv` in `StringifiedForStFileSystem.java` (`L44–L80`) — `exists`, `getFileStatus`, `listStatus`, `delete`, `mkdirs`, `rename`, `open`, `create`, `link` — acquire `ForStFlinkFileSystem`'s single global `synchronized` monitor:
 
-| Parameter | Example Production Scale | Formula / Result |
-|---|---|---|
-| Subtasks (`P`) × SSTs (`N`) × `DB::Open` listings (`L`) | `256` subtasks × `500` SSTs × `6` listings | **`3,000` serial `HEAD`s per subtask** · **`768,000` `HEAD` burst cluster-wide** |
-| Per-subtask serial metadata stall (`15 ms` S3 `HEAD` RTT) | `3,000 × 15 ms` under `synchronized` lock | **`45 seconds` pure serial stall** before reading a single state block (parallel file-open threads blocked on one monitor) |
-| AWS S3 prefix throttle ceiling | `5,500` GET/HEAD RPS per partitioned prefix | `768k` concurrent burst easily trips **`503 SlowDown`** & retry cascades on rescale/failover |
+1. **Serial N+1 `HEAD` loop (`ForStFlinkFileSystem.java:365-407`):** `listStatus(Path)` scans `fileMappingManager.listByPrefix(pathStr)` (`O(N)`) and loops serially calling `getFileStatus(new Path(mappingFile))` (`L378`).
+2. **Uncached remote `HEAD` discarding in-memory handle size (`ForStFlinkFileSystem.java:325-343`):** `getFileStatus(Path)` calls blocking `delegateFS.getFileStatus(mappingEntry.getSourcePath())` (`L341`) on every mapped remote file — ignoring `HandleBackedMappingEntrySource.getSize()` (`L72–L74`), which already holds `stateHandle.getStateSize()` in memory from `ReusableDataTransferStrategy.reuseFileFromCheckpoint()` (`L144`).
+3. **Hidden extra `HEAD`s inside `open()` and `toStateHandle()` (`ForStFlinkFileSystem.java:258-276`, `FileBackedMappingEntrySource.java:65-86`):**
+   - For newly flushed/compacted SSTs (`FileBackedMappingEntrySource`), `open()` calls `source.getSize()` (`L275`), which invokes `filePath.getFileSystem().getFileStatus(filePath).getLen()` (`L66`) — firing **an extra blocking remote `HEAD` inside the global lock on every file open**.
+   - `toStateHandle()` (`L86`) calls `getSize()` again during checkpoint handoff.
+4. **Uncached & doubled remote `exists()` RPCs (`ForStFlinkFileSystem.java:304-322`):** `exists(Path)` calls `delegateFS.exists(mappingEntry.getSourcePath())` (`L320`), and for unmapped paths (`L307`) fires **two** remote RPCs: `delegateFS.exists(f) && delegateFS.getFileStatus(f).isDir()`.
+5. **IngestDB scale-in multiplies listings by handles × column families (`ForStIncrementalRestoreOperation.java:750-780, 872, 944`):** `restoreTempDBInstance()` opens a separate temporary DB per restored handle, repeating full `DB::Open` listings, and `exportColumnFamily()` calls `listStatus(new Path(exportBasePath, uuid))` (`L764`) per column family solely to count `.sst` files.
+
+---
+
+## 2. Empirical Measurements (`Flink 2.4.0` + `forstjni 0.1.8` + Docker MinIO)
+
+Reproducible via [ForSt & Async Correctness Reproducers](../experiments/forst-2.4-correctness-repros.md) (`ForStMetadataStormReproTest` + `ForStMinioBenchmarkTest` against Docker `minio/minio:latest`, `512m` RAM / `1` vCPU):
+
+### Exact Measured RPC Slope (In-Process Counting Spy, `ForStMetadataStormReproTest`)
+- **`N = 20` SSTs:** `DB::Open` = `171` `getFileStatus` + `51` `exists` = **`222` remote `HEAD`s** | `enableFileDeletions(false)` = **`22` `HEAD`s**.
+- **`N = 100` SSTs:** `DB::Open` = `811` `getFileStatus` + `211` `exists` = **`1,022` remote `HEAD`s** | `enableFileDeletions(false)` = **`102` `HEAD`s**.
+- **Exact Slope:** **`10.00` remote `HEAD`s/SST** (`8.00` `getFileStatus` + `2.00` `exists`) on `DB::Open`, plus **`1.00` remote `HEAD`/SST** on every checkpoint's `enableFileDeletions(false)`.
+
+### Live Docker MinIO HTTP Benchmark (`ForStMinioBenchmarkTest`, `s3://forst-bench`)
+
+| Workload (Single Subtask) | `DB::Open` HTTP `HEAD`s | `DB::Open` HTTP `GET`s | `DB::Open` Wall Time | `enableFileDeletions` HTTP `HEAD`s | `enableFileDeletions` Wall Time |
+|---|---:|---:|---:|---:|---:|
+| **`N = 100` SSTs (`0 ms` loopback MinIO)** | **`1,001`** (`10N + 1`) | **`200`** (`2N`) | `1,545 ms` *(628 ms warm)* | **`100`** (`1N`) | `72 ms` *(38 ms warm)* |
+| **`N = 500` SSTs (`0 ms` loopback MinIO)** | **`5,001`** (`10N + 1`) | **`1,000`** (`2N`) | **`2,897 ms`** *(2.58s warm)* | **`500`** (`1N`) | `223 ms` |
+| **`N = 100` SSTs (`+15 ms` S3 RTT)** | **`1,001`** (`10N + 1`) | **`200`** (`2N`) | **`20,889 ms` (`20.9s`)** | **`100`** (`1N`) | **`2,080 ms` (`2.1s`)** |
+| *Linear scaling: `N = 500` SSTs @ `15 ms` S3 RTT* | *`5,001` / subtask* | *`1,000` / subtask* | ***~`75s–104s` serial stall*** | *`500` / subtask* | ***~`7.5s–10.4s` / checkpoint*** |
+| *Cluster burst: `P = 256` × `500` SSTs* | ***`1,280,256` `HEAD`s*** | ***`256,000` `GET`s*** | ***`1.54M` S3 RPCs → `503 SlowDown`*** | ***`128,000` `HEAD`s / CP*** | — |
 
 ---
 
 ## 3. Structural Catch-22 With `FLINK-37686`
 
-Fixing `FLINK-42064` by serving `FileStatus` from in-memory `MappingEntry` metadata directly collides with `FLINK-37686` (`ForStFlinkFileSystem.java:379-400`). Because ForSt splits file ownership between `FileMappingManager` and JobManager's `SharedStateRegistry`, `listStatus()` currently **relies on remote `delegateFS.getFileStatus()` throwing `FileNotFoundException`** to lazily discover and prune `NOT_OWNED` files deleted by the JobManager. Eliminating remote `HEAD`s requires eliminating TM↔JM ownership split-brain first.
-
-## 4. Design Requirement for Custom StateBackends
-
-- **Manifest-authoritative metadata (`0` `HEAD`/`LIST` on open/restore):** Store every immutable segment's `(objectId, byteSize, keyGroupRange, checksum)` inside the checkpoint manifest. Open and restore read the manifest once and issue direct ranged `GET`s—never calling `listStatus` or `exists` on remote object storage.
+Fixing `FLINK-42064` by serving `FileStatus` from in-memory `MappingEntry` metadata directly collides with `FLINK-37686` (`ForStFlinkFileSystem.java:379-400`). Because ForSt splits file ownership between `FileMappingManager` and JobManager's `SharedStateRegistry`, `listStatus()` currently **relies on remote `delegateFS.getFileStatus()` throwing `FileNotFoundException`** to lazily discover and prune `NOT_OWNED` files deleted by the JobManager. Eliminating remote `HEAD`s cleanly requires eliminating TM↔JM ownership split-brain first.
