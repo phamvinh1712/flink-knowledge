@@ -18,6 +18,7 @@
 - [Source Audit: Flink 2.4.0 FLIP-455, Transfer & FileMapping](sources/flink-2.4-checkpoint-and-transfer-audit.md)
 - [Source Audit: Flink 2.4.0 Correctness & Data-Loss Risks](sources/flink-2.4-correctness-and-dataloss-audit.md)
 - [Source Audit: Flink StateBackend Interface & Durability Protocol](sources/flink-statebackend-interface-audit.md)
+- [Source Audit: RocksDB Historical Data-Loss Bugs (2017–2026)](sources/flink-rocksdb-dataloss-history.md)
 - [FLIP-473 Audit: Async-State SQL Operators (2.0–2.4)](sources/flip-473-async-sql-operators.md)
 - [FLIP-423..430, 455, 473: Disaggregated State & ForSt Roadmap](sources/flip-423-disaggregated-state.md)
 - [PVLDB 2025: Disaggregated State Management in Flink 2.0](sources/vldb-2025-flink-disaggregated-state.md)

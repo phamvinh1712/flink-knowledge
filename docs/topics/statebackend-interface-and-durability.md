@@ -6,6 +6,7 @@ status: verified
 last_verified: 2026-12-27
 sources:
   - ../sources/flink-statebackend-interface-audit.md
+  - ../sources/flink-rocksdb-dataloss-history.md
   - ../sources/flink-2.4-correctness-and-dataloss-audit.md
 related:
   - checkpointing-and-state-overview.md
@@ -110,10 +111,20 @@ Several verified correctness and data-loss bugs in Flink `2.4.0`'s `ForStStateBa
 - **Invariant 3 violation (`FileMappingManager.giveUpOwnership()`):** Splits file-deletion authority between TM-side reference counting (`FileMappingManager`) and JM-side `SharedStateRegistry`, causing either orphaned remote files on rollback or `FileNotFoundException` read crashes when ownership flips irreversibly.
 - **Async boundary violation (`pipeline.object-reuse`):** Deferring record/key access into `AsyncExecutionController` without copying mutable reused objects silently overwrites queued records before the state callback executes.
 
+### Historical RocksDB Failure Modes Across These Exact Boundaries (`2017–2026`)
+
+Nine years of `apache/flink` git history confirm that **~70% of RocksDB's data-loss bugs occurred at the TM↔JM incremental SST ownership boundary** rather than inside RocksDB C++ (see [RocksDB Historical Data-Loss Audit](../sources/flink-rocksdb-dataloss-history.md)):
+
+- **Delayed notification vs. JM subsumption (`FLINK-38574`):** Reusing a confirmed CP1 SST that CP2 re-uploaded and JM later deleted when subsuming CP1 → unrestorable checkpoint.
+- **Relative path corruption on `CLAIM` restore (`FLINK-39964`):** Reused native savepoint SSTs serialized as relative handles resolved against the wrong checkpoint directory.
+- **Registry key collision (`FLINK-29913`) & `NO_CLAIM` deletion (`FLINK-26985`):** Keying `SharedStateRegistry` by local filename or failing to guard `highestNotClaimedCheckpointID` caused JM to delete live or external-backup SSTs.
+- **Local directory collision (`FLINK-12296`) & iterator/serializer bugs (`FLINK-40584`, `FLINK-17800`, `FLINK-12064`):** Missing `operatorId` scoping wiped chained operators' local state; inherited `ReadOptions` seek bounds or stale key serializers silently dropped or corrupted keys.
+
 ---
 
 ## 5. Related Notes
 
 - [Source Audit: Flink `StateBackend` Interface, Integration & Durability Protocol](../sources/flink-statebackend-interface-audit.md) — Class-by-class line citations from `apache/flink` `master` (`f3753791160`).
+- [Source Audit: Flink RocksDB StateBackend Historical Data-Loss Bugs (2017–2026)](../sources/flink-rocksdb-dataloss-history.md) — 13 commit-verified RocksDB data-loss and unrestorable-checkpoint bugs.
 - [Checkpointing & State Backends Overview](checkpointing-and-state-overview.md) — Aligned/unaligned checkpoints and Heap vs. RocksDB vs. ForSt comparison.
 - [ForStDB Architectural Critique (2.0–2.4.0)](forstdb-architectural-critique.md) — Full synthesis of ForStDB's design flaws.
