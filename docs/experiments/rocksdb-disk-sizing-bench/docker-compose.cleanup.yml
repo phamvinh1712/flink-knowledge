@@ -1,0 +1,42 @@
+services:
+  jobmanager:
+    environment:
+      - |
+        FLINK_PROPERTIES=
+        jobmanager.rpc.address: jobmanager
+        jobmanager.memory.process.size: 768m
+        jobmanager.memory.jvm-metaspace.size: 128m
+        state.backend.type: rocksdb
+        state.backend.incremental: true
+        state.backend.rocksdb.localdir: /tmp/flink-rocksdb
+        state.backend.rocksdb.writebuffer.size: 8mb
+        state.backend.rocksdb.writebuffer.count: 2
+        state.backend.rocksdb.rescaling.use-delete-files-in-range: true
+        state.backend.rocksdb.incremental-restore-async-compact-after-rescale: true
+        state.checkpoints.dir: file:///shared/checkpoints
+        state.savepoints.dir: file:///shared/savepoints
+        execution.checkpointing.externalized-checkpoint-retention: RETAIN_ON_CANCELLATION
+        cluster.evenly-spread-out-slots: true
+
+  taskmanager:
+    environment:
+      - |
+        FLINK_PROPERTIES=
+        jobmanager.rpc.address: jobmanager
+        taskmanager.numberOfTaskSlots: 2
+        taskmanager.memory.process.size: 896m
+        taskmanager.memory.jvm-metaspace.size: 128m
+        taskmanager.memory.jvm-overhead.min: 96m
+        taskmanager.memory.jvm-overhead.max: 128m
+        taskmanager.memory.managed.size: 128m
+        state.backend.type: rocksdb
+        state.backend.incremental: true
+        state.backend.rocksdb.localdir: /tmp/flink-rocksdb
+        state.backend.rocksdb.writebuffer.size: 8mb
+        state.backend.rocksdb.writebuffer.count: 2
+        state.backend.rocksdb.rescaling.use-delete-files-in-range: true
+        state.backend.rocksdb.incremental-restore-async-compact-after-rescale: true
+        state.checkpoints.dir: file:///shared/checkpoints
+        state.savepoints.dir: file:///shared/savepoints
+        execution.checkpointing.externalized-checkpoint-retention: RETAIN_ON_CANCELLATION
+        cluster.evenly-spread-out-slots: true

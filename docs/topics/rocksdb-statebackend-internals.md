@@ -104,7 +104,7 @@ Because RocksDB allocates memory in C++ off-heap (outside JVM GC), Flink shares 
 - **Rescaling (`P1 → P2`):**
   1. Picks the handle with highest key-group overlap (`chooseTheBestStateHandleForInitial`) as base DB.
   2. **Key-group clipping (`RocksDBIncrementalCheckpointUtils.java:134`):** Runs `clipDBWithKeyGroupRange()` via `deleteRange` (and optionally `deleteFilesInRange`, `FLINK-34050`) on `[0, startKG)` and `(endKG, maxKG]`.
-  3. **Zero-deserialization `IngestDB` merge (`FLINK-31238`, `L414`):** Opens each remaining handle in a temp DB with `setDisableAutoCompactions(true)` (`FLINK-38415`), exports clean SSTs via `checkpoint.exportColumnFamily()`, and ingests them directly via `ingestExternalFile()`. Only handles containing mixed out-of-range keys fall back to key-by-key `RocksIteratorWrapper` + `WriteBatch` copying.
+  3. **Zero-deserialization `IngestDB` merge (`FLINK-31238`, `L414`, active in `Flink 2.0+` only via `FLINK-35581` / `0cde81ab266`):** Opens each remaining handle in a temp DB with `setDisableAutoCompactions(true)` (`FLINK-38415`), exports clean SSTs via `checkpoint.exportColumnFamily()`, and ingests them directly via `ingestExternalFile()`. Only handles containing mixed out-of-range keys fall back to key-by-key `RocksIteratorWrapper` + `WriteBatch` copying. *(In Flink `1.19–1.20`, `useIngestDbRestoreMode` was hardcoded to `false` by commit `268a30802ed`.)*
 
 ### Why SST Files Are Not Cleaned Up During Rescale (`1.20–2.5`)
 
@@ -115,11 +115,11 @@ By default, `clipDBWithKeyGroupRange()` **deletes zero SST files** because **bot
 3. **Remote checkpoint S3/DFS pinning (`SharedStateRegistryImpl`):** On `P = 1 → N` scale-out, all `N` subtasks re-reference the same pre-rescale `PhysicalStateHandleID` SSTs. JM deletes a shared SST only when `lastUsedCheckpointID < lowestCheckpointID` across **every** subtask—so one cold subtask pins the entire pre-rescale dataset on remote storage alongside post-rescale SSTs.
 4. **Back-to-back rescale cliff (`allInRange() == false`):** If a second rescale runs before stale SSTs compact out, `checkSstDataAgainstKeyGroupRange()` fails `allInRange()` and forces fallback from `IngestDB` to slow key-by-key `RocksIteratorWrapper` + `WriteBatch` copying.
 
-| Config Key (`RocksDBConfigurableOptions`) | Default | Effect & Trade-Off |
-|---|---|---|
-| `state.backend.rocksdb.rescaling.use-delete-files-in-range` | `false` (`L333`) | Drops strictly out-of-range non-overlapping SSTs during clipping (`FLINK-34050`); still leaves L0/boundary-straddling SSTs. |
-| `state.backend.rocksdb.incremental-restore-async-compact-after-rescale` | `false` (`L326`) | Runs background `createAsyncRangeCompactionTask()` (`RocksDBIncrementalCheckpointUtils.java:240-310`, `compactRange(kForceOptimized)`) over out-of-range intervals; reclaims straddling SSTs at the cost of post-rescale TM CPU/SSD IOPS spikes. *(Not implemented in `flink-statebackend-forst` on `master` `f3753791160`.)* |
-| `state.backend.rocksdb.compaction.filter.periodic-compaction-time` | `30d` | Forces periodic compaction of cold SSTs even without new writes. |
+| Config Key (`RocksDBConfigurableOptions`) | Default | Active In | Effect & Trade-Off |
+|---|---|---|---|
+| `state.backend.rocksdb.rescaling.use-delete-files-in-range` | `false` (`L333`) | **`1.20+`** | Drops strictly out-of-range non-overlapping SSTs during clipping (`FLINK-34050`); still leaves L0/bottommost SSTs that overlap even 1 owned key-group. |
+| `state.backend.rocksdb.incremental-restore-async-compact-after-rescale` | `false` (`L326`) | **`2.0+` ONLY** | **Silent no-op in Flink `1.19–1.20`:** `GlobalConfiguration` loads `true` with no warning, but `RocksDBIncrementalRestoreOperation.<init>` hardcodes `this.asyncCompactAfterRescale = false` (`iconst_0`, commit `268a30802ed`). Activated in **`Flink 2.0+`** by `FLINK-35581` (`0cde81ab266`), running `createAsyncRangeCompactionTask()` (`RocksDBIncrementalCheckpointUtils.java:240-310`, `compactRange(kForceOptimized)`) over out-of-range intervals. *(Not implemented in `flink-statebackend-forst` on `master` `f3753791160`.)* |
+| `state.backend.rocksdb.compaction.filter.periodic-compaction-time` | `30d` | **`1.20+`** | Forces periodic compaction of cold SSTs even without new writes (the only config-only SST reclamation lever on `Flink 1.20`). |
 
 ### Estimating Local Disk Allocation When Rescaling (`KeyGroupRangeAssignment` + `RocksDBIncrementalRestoreOperation`)
 
@@ -211,7 +211,9 @@ The Flink Kubernetes Operator Autoscaler (`job.autoscaler.*`) scales **only on C
 **3 working production patterns for Kubernetes ephemeral volumes:**
 
 1. **Same-parallelism volume bump via `FlinkDeployment` CR (zero rescale bloat — best when backed by `ephemeral.volumeClaimTemplate` or resizable `emptyDir` quota):** At **`60–65%`** disk used (Prometheus `kubelet_volume_stats_used_bytes` / `container_fs_usage_bytes`), patch `spec.taskManager.podTemplate` to a larger storage request (`×1.5–2`) while keeping parallelism `P` unchanged. Flink restarts TM pods cleanly with larger volumes and restores at **`1.0×` live state** with zero dead-SST rescale bloat.
-2. **Early exact `×2` horizontal scale-up (`P → 2P`, required on fixed-size node NVMe `emptyDir`):** Trigger externally at **`≤ 45%`** disk used (never `70–80%`), strictly double parallelism (`P → 2P`, never non-multiples like `6 → 8`), and enable both RocksDB cleanup flags below so dead SSTs actually compact away afterward.
+2. **Early exact `×2` horizontal scale-up (`P → 2P`, required on fixed-size node NVMe `emptyDir`):** Trigger externally at **`≤ 45%`** disk used (never `70–80%`), strictly double parallelism (`P → 2P`, never non-multiples like `6 → 8`).
+   - **On Flink `2.0+`:** Enable `use-delete-files-in-range: true` + `incremental-restore-async-compact-after-rescale: true` so dead SSTs compact away automatically after restore.
+   - **On Flink `1.20` (CRITICAL GOTCHA):** `incremental-restore-async-compact-after-rescale: true` is **hardcoded `false`** (`268a30802ed`) and silently ignored! To immediately halve disk per TM on `1.20`, either rescale via a **Canonical Savepoint** (`formatType: CANONICAL`) or lower `state.backend.rocksdb.compaction.filter.periodic-compaction-time` (e.g., `1h–1d`) so RocksDB compacts cold SSTs on its own.
 3. **Mandatory RocksDB cleanup + `job.autoscaler` guards** (if `job.autoscaler.enabled: true`, it will choose non-multiple steps like `6 → 8`, so size ephemeral volumes for the **Messy Scale-Up** tier [`~4.6×` target live/TM] or exclude state-bound vertices via `job.autoscaler.vertex.exclude.ids`):
    ```yaml
    state.backend.rocksdb.rescaling.use-delete-files-in-range: true
