@@ -25,7 +25,7 @@ related:
   - disaggregated-state-and-forst.md
   - ../experiments/rocksdb-full-499/CLUSTER_REPORT.md
   - ../experiments/rocksdb-tests/TEST_BLUEPRINT.md
-tags: [rocksdb, internals, lsm, column-family, memory-control, checkpointing, hardlink, ingestdb, ttl, disk-sizing, state-backend]
+tags: [rocksdb, internals, lsm, column-family, memory-control, checkpointing, hardlink, ingestdb, ttl, disk-sizing, autoscaling, state-backend]
 ---
 
 # `EmbeddedRocksDBStateBackend` Internals (`Flink 1.20–2.5`)
@@ -198,6 +198,22 @@ Size each TaskManager's local RocksDB disk to $\max(M_{\text{normal}} \cdot B_{\
 
 - **How `Disk per TM` is built:** `(Live Data on 1 TM + Dead Rescale SSTs + Compaction Room) × 1.25` (25% free buffer). Every TM gets the same uniform volume size, so `Total Disk (All TMs) = Number of TMs × Disk per TM`.
 - **If using frequent savepoints or `local-recovery: true`:** Add **`+165 GB` / TM** for `P = 6` normal ops (`585 GB` / TM, `1,755 GB` total), or **`+105` to `+210 GB` / TM** for rescale rows.
+- **Empirical Docker validation (`flink:1.20-java17`, `~201–234 MB` incompressible state, `2` slots/TM):** See [Live Docker RocksDB Disk-Sizing Benchmark](../experiments/rocksdb-disk-sizing-bench.md) — every measured `Peak × 1.25` landed inside these allocations (within `5–6%` on savepoints+churn [`178 MB` peak = `2.66×` live] and `6 → 12` [`95.5 MB`/TM, `556 MB` cluster-wide pinned]).
+
+#### Autoscaling & Disk-Pressure Safety (Flink Kubernetes Operator)
+
+The Flink Kubernetes Operator Autoscaler (`job.autoscaler.*`) scales **only on CPU / throughput / source backlog** (plus optional RAM tuning via `job.autoscaler.memory.tuning.enabled`)—it has **no native disk-space trigger**. Attempting to scale parallelism up when local TM disks are already `70–80%` full triggers an **`ENOSPC` crash loop**: our Docker benchmark proved that a non-multiple scale-up (`6 → 8`) spikes local TM disk **`+81%`** during restore (`76.8 MB → 139.4 MB`), and even a clean `×2` scale-up (`6 → 12`) rises to `95.5 MB`/TM and stays pinned without post-rescale compaction.
+
+1. **Handle disk pressure by expanding volumes, not late rescales:** Enable CSI `allowVolumeExpansion: true` with a Kubernetes PVC autoscaler (`pvc-autoresizer`) at **`65–70%`** disk usage (zero restart, zero SST download spike). If you trigger a horizontal `P → 2P` scale-up externally via Prometheus (`kubelet_volume_stats_used_bytes` / `rocksdb_total_sst_files_size`), trigger early at **`≤ 45–50%`** disk (`≤ 35%` for non-multiples).
+2. **Mandatory RocksDB cleanup & metric flags** (without these, scaling up does **not** reclaim disk):
+   ```yaml
+   state.backend.rocksdb.rescaling.use-delete-files-in-range: true
+   state.backend.rocksdb.incremental-restore-async-compact-after-rescale: true
+   state.backend.rocksdb.metrics.total-sst-files-size: true
+   state.backend.rocksdb.metrics.estimate-live-data-size: true
+   cluster.evenly-spread-out-slots: true
+   ```
+3. **Protect RocksDB from autoscaler thrashing:** Because `job.autoscaler` chooses arbitrary parallelisms (`6 → 7`, `6 → 8`), size TM disks for the **Messy Scale-Up** tier (`~4.6×` target live data per TM) and set `job.autoscaler.stabilization.interval: 15m`, `job.autoscaler.scale-up.grace-period: 30m`, and `job.autoscaler.metrics.window: 15m` so async compaction finishes reclaiming dead SSTs before another rescale runs.
 
 ---
 
