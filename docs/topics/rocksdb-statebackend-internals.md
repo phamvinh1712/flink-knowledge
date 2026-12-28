@@ -200,20 +200,29 @@ Size each TaskManager's local RocksDB disk to $\max(M_{\text{normal}} \cdot B_{\
 - **If using frequent savepoints or `local-recovery: true`:** Add **`+165 GB` / TM** for `P = 6` normal ops (`585 GB` / TM, `1,755 GB` total), or **`+105` to `+210 GB` / TM** for rescale rows.
 - **Empirical Docker validation (`flink:1.20-java17`, `~201–234 MB` incompressible state, `2` slots/TM):** See [Live Docker RocksDB Disk-Sizing Benchmark](../experiments/rocksdb-disk-sizing-bench.md) — every measured `Peak × 1.25` landed inside these allocations (within `5–6%` on savepoints+churn [`178 MB` peak = `2.66×` live] and `6 → 12` [`95.5 MB`/TM, `556 MB` cluster-wide pinned]).
 
-#### Autoscaling & Disk-Pressure Safety (Flink Kubernetes Operator)
+#### Autoscaling & Disk-Pressure Safety (Flink Kubernetes Operator + Ephemeral Volumes)
 
 The Flink Kubernetes Operator Autoscaler (`job.autoscaler.*`) scales **only on CPU / throughput / source backlog** (plus optional RAM tuning via `job.autoscaler.memory.tuning.enabled`)—it has **no native disk-space trigger**. Attempting to scale parallelism up when local TM disks are already `70–80%` full triggers an **`ENOSPC` crash loop**: our Docker benchmark proved that a non-multiple scale-up (`6 → 8`) spikes local TM disk **`+81%`** during restore (`76.8 MB → 139.4 MB`), and even a clean `×2` scale-up (`6 → 12`) rises to `95.5 MB`/TM and stays pinned without post-rescale compaction.
 
-1. **Handle disk pressure by expanding volumes, not late rescales:** Enable CSI `allowVolumeExpansion: true` with a Kubernetes PVC autoscaler (`pvc-autoresizer`) at **`65–70%`** disk usage (zero restart, zero SST download spike). If you trigger a horizontal `P → 2P` scale-up externally via Prometheus (`kubelet_volume_stats_used_bytes` / `rocksdb_total_sst_files_size`), trigger early at **`≤ 45–50%`** disk (`≤ 35%` for non-multiples).
-2. **Mandatory RocksDB cleanup & metric flags** (without these, scaling up does **not** reclaim disk):
+**Why `pvc-autoresizer` does NOT work with Kubernetes Ephemeral Volumes (`emptyDir`, CSI ephemeral, or `ephemeral.volumeClaimTemplate`):**
+- `emptyDir` / local NVMe and CSI ephemeral volumes have **no PVC object** to expand and cannot resize live.
+- Generic ephemeral volumes (`ephemeral.volumeClaimTemplate`) tie the generated PVC strictly to the Pod lifecycle; even if a CSI driver allowed live expansion, Flink recreates TaskManager pods from `FlinkDeployment.spec.taskManager.podTemplate` on the very next restart/rescale, **reverting every TM back to the original small template size** (and several CSI drivers block online expansion on ephemeral PVCs altogether).
+
+**3 working production patterns for Kubernetes ephemeral volumes:**
+
+1. **Same-parallelism volume bump via `FlinkDeployment` CR (zero rescale bloat — best when backed by `ephemeral.volumeClaimTemplate` or resizable `emptyDir` quota):** At **`60–65%`** disk used (Prometheus `kubelet_volume_stats_used_bytes` / `container_fs_usage_bytes`), patch `spec.taskManager.podTemplate` to a larger storage request (`×1.5–2`) while keeping parallelism `P` unchanged. Flink restarts TM pods cleanly with larger volumes and restores at **`1.0×` live state** with zero dead-SST rescale bloat.
+2. **Early exact `×2` horizontal scale-up (`P → 2P`, required on fixed-size node NVMe `emptyDir`):** Trigger externally at **`≤ 45%`** disk used (never `70–80%`), strictly double parallelism (`P → 2P`, never non-multiples like `6 → 8`), and enable both RocksDB cleanup flags below so dead SSTs actually compact away afterward.
+3. **Mandatory RocksDB cleanup + `job.autoscaler` guards** (if `job.autoscaler.enabled: true`, it will choose non-multiple steps like `6 → 8`, so size ephemeral volumes for the **Messy Scale-Up** tier [`~4.6×` target live/TM] or exclude state-bound vertices via `job.autoscaler.vertex.exclude.ids`):
    ```yaml
    state.backend.rocksdb.rescaling.use-delete-files-in-range: true
    state.backend.rocksdb.incremental-restore-async-compact-after-rescale: true
    state.backend.rocksdb.metrics.total-sst-files-size: true
    state.backend.rocksdb.metrics.estimate-live-data-size: true
    cluster.evenly-spread-out-slots: true
+   job.autoscaler.stabilization.interval: 15m
+   job.autoscaler.scale-up.grace-period: 30m
+   job.autoscaler.metrics.window: 15m
    ```
-3. **Protect RocksDB from autoscaler thrashing:** Because `job.autoscaler` chooses arbitrary parallelisms (`6 → 7`, `6 → 8`), size TM disks for the **Messy Scale-Up** tier (`~4.6×` target live data per TM) and set `job.autoscaler.stabilization.interval: 15m`, `job.autoscaler.scale-up.grace-period: 30m`, and `job.autoscaler.metrics.window: 15m` so async compaction finishes reclaiming dead SSTs before another rescale runs.
 
 ---
 
