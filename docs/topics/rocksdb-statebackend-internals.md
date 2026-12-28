@@ -198,7 +198,7 @@ Size each TaskManager's local RocksDB disk to $\max(M_{\text{normal}} \cdot B_{\
 
 - **How `Disk per TM` is built:** `(Live Data on 1 TM + Dead Rescale SSTs + Compaction Room) × 1.25` (25% free buffer). Every TM gets the same uniform volume size, so `Total Disk (All TMs) = Number of TMs × Disk per TM`.
 - **If using frequent savepoints or `local-recovery: true`:** Add **`+165 GB` / TM** for `P = 6` normal ops (`585 GB` / TM, `1,755 GB` total), or **`+105` to `+210 GB` / TM** for rescale rows.
-- **Empirical Docker validation (`flink:1.20-java17`, `~201–234 MB` incompressible state, `2` slots/TM):** See [Live Docker RocksDB Disk-Sizing Benchmark](../experiments/rocksdb-disk-sizing-bench.md) — every measured `Peak × 1.25` landed inside these allocations (within `5–6%` on savepoints+churn [`178 MB` peak = `2.66×` live] and `6 → 12` [`95.5 MB`/TM, `556 MB` cluster-wide pinned]).
+- **Empirical Docker validation (`flink:1.20-java17` & `flink:2.0-java17`, `~200–234 MB` incompressible state, `2` slots/TM):** See [Live Docker RocksDB Disk-Sizing Benchmark](../experiments/rocksdb-disk-sizing-bench.md) — every measured `Peak × 1.25` landed inside these allocations (within `5–6%` on savepoints+churn [`178 MB` peak = `2.66×` live] and `6 → 12` defaults [`95.5 MB`/TM]). On **`Flink 2.0`** with async compaction enabled, `6 → 12` spiked briefly to **`112.7 MB`/TM** (`+47%` over `P = 6`) and dropped to **`42.4 MB`/TM** (`248.3 MB` total, `199.8 MB` clean CP) within **`2s`** (`1,186–2,261 ms`).
 
 #### Autoscaling & Disk-Pressure Safety (Flink Kubernetes Operator + Ephemeral Volumes)
 
