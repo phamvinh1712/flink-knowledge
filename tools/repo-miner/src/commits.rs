@@ -192,6 +192,18 @@ pub fn extract_jira(subject: &str) -> String {
             return format!("FLINK-{digits}");
         }
     }
+    // Fall back to GitHub PR / issue reference like "(#28472)" or "#28472"
+    if let Some(pos) = subject.rfind('#') {
+        let rest = &bytes[pos + 1..];
+        let digits: String = rest
+            .iter()
+            .take_while(|b| b.is_ascii_digit())
+            .map(|&b| b as char)
+            .collect();
+        if !digits.is_empty() {
+            return format!("#{digits}");
+        }
+    }
     "-".to_string()
 }
 
@@ -202,7 +214,14 @@ fn is_prod_main_file(file: &str, target_paths: &[String]) -> bool {
     if !matches_target {
         return false;
     }
-    if file.contains("/src/test/") || file.starts_with("docs/") || file.ends_with(".md") {
+    if file.contains("/src/test/")
+        || file.contains("/tests/")
+        || file.contains("/benches/")
+        || file.ends_with("_test.rs")
+        || file.ends_with("_tests.rs")
+        || file.starts_with("docs/")
+        || file.ends_with(".md")
+    {
         return false;
     }
     if file.contains("/src/main/") {
@@ -213,7 +232,43 @@ fn is_prod_main_file(file: &str, target_paths: &[String]) -> bool {
             || file.ends_with(".cpp")
             || file.ends_with(".h");
     }
+    if (file.starts_with("src/") || file.contains("/src/")) && file.ends_with(".rs") {
+        return true;
+    }
     false
+}
+
+fn is_fix_or_bug_candidate(c: &CommitRecord) -> bool {
+    if !c.touches_target_main {
+        return false;
+    }
+    let lower = c.subject.to_ascii_lowercase();
+    if lower.starts_with("fix(")
+        || lower.starts_with("fix:")
+        || lower.starts_with("fix ")
+        || lower.starts_with("revert")
+        || lower.contains("bug")
+        || lower.contains("corrupt")
+        || lower.contains("loss")
+        || lower.contains("wrong")
+        || lower.contains("incorrect")
+        || lower.contains("leak")
+        || lower.contains("race")
+        || lower.contains("stale")
+        || lower.contains("missing")
+        || lower.contains("orphan")
+        || lower.contains("panic")
+        || lower.contains("deadlock")
+        || lower.contains("oom")
+        || lower.contains("crash")
+        || lower.contains("invalid")
+        || lower.contains("truncat")
+        || lower.contains("duplicate")
+        || lower.contains("unrestor")
+    {
+        return true;
+    }
+    c.bucket == Bucket::DataLossCorrectness
 }
 
 fn matches_any(lower: &str, keywords: &[&str]) -> bool {
@@ -590,8 +645,14 @@ pub fn run_harvest(cfg: &HarvestConfig) -> Result<(), String> {
     }
 
     if let Some(mode) = &cfg.export_jsonl {
+        let fix_and_bug: Vec<&CommitRecord> = commits
+            .iter()
+            .filter(|c| is_fix_or_bug_candidate(c))
+            .collect();
         let selected: &[&CommitRecord] = if mode == "unported" {
             &unported
+        } else if mode == "fix-and-bug" {
+            &fix_and_bug
         } else {
             &all_main
         };
