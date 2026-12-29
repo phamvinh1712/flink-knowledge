@@ -9,6 +9,8 @@
 - [StateBackend Interface, Integration & Data-Loss Prevention](topics/statebackend-interface-and-durability.md)
   - [EmbeddedRocksDBStateBackend Internals (Flink 1.20–2.5)](topics/rocksdb-statebackend-internals.md)
   - [Live Docker Benchmark: RocksDB Rescale & Savepoint Disk Sizing (Flink 1.20 & 2.0)](experiments/rocksdb-disk-sizing-bench.md)
+  - [Live Docker Benchmark: RocksDB Disk-Reduction Configs Isolated (Flink 2.0)](experiments/rocksdb-config-bench.md)
+  - [Source Audit: RocksDB, FRocksDB & Flink Disk-Reduction Configs](sources/rocksdb-disk-reduction-config-audit.md)
   - [Source Audit: StateBackend Interface & Durability Protocol](sources/flink-statebackend-interface-audit.md)
   - [Source Audit: RocksDB Historical Data-Loss & Corruption Bugs (2017–2026)](sources/flink-rocksdb-dataloss-history.md)
   - [Source Audit: RocksDB Performance, Memory & Resource Fixes (2017–2026)](sources/flink-rocksdb-perf-history.md)
@@ -52,3 +54,4 @@
 - [2026-12-26: Repository Initialization & ForSt Source Audits](log/2026-12-26.md)
 - [2026-12-27: StateBackend Blueprint, 499-Commit Census & 231-Test Suite](log/2026-12-27.md)
 - [2026-12-28: Live Docker RocksDB Disk Benchmark & Autoscaler Disk-Safety Guide](log/2026-12-28.md)
+- [2026-12-29: RocksDB/FRocksDB Disk-Reduction Config Audit & Isolated Docker Benchmarks](log/2026-12-29.md)

@@ -1,0 +1,39 @@
+services:
+  jobmanager:
+    image: ${FLINK_IMAGE:-flink:2.0-java17}
+    container_name: rocksdb-cfg-jm
+    command: jobmanager
+    ports:
+      - "18082:8081"
+    mem_limit: 896m
+    cpus: 1.0
+    volumes:
+      - ./shared:/shared
+      - ./job:/job
+    environment:
+      - BENCH_BOTTOMMOST_ZSTD=${BENCH_BOTTOMMOST_ZSTD:-false}
+      - BENCH_MAX_COMPACTION_BYTES=${BENCH_MAX_COMPACTION_BYTES:-}
+      - BENCH_OPT_FILTERS_HITS=${BENCH_OPT_FILTERS_HITS:-false}
+      - BENCH_MANIFEST_SMALL=${BENCH_MANIFEST_SMALL:-false}
+      - BENCH_PERIODIC_COMPACT_SEC=${BENCH_PERIODIC_COMPACT_SEC:-}
+      - BENCH_SST_PARTITIONER_PREFIX=${BENCH_SST_PARTITIONER_PREFIX:-}
+      - FLINK_PROPERTIES=${JM_FLINK_PROPERTIES}
+
+  taskmanager:
+    image: ${FLINK_IMAGE:-flink:2.0-java17}
+    command: taskmanager
+    depends_on:
+      - jobmanager
+    mem_limit: 960m
+    cpus: 1.0
+    volumes:
+      - ./shared:/shared
+      - ./job:/job
+    environment:
+      - BENCH_BOTTOMMOST_ZSTD=${BENCH_BOTTOMMOST_ZSTD:-false}
+      - BENCH_MAX_COMPACTION_BYTES=${BENCH_MAX_COMPACTION_BYTES:-}
+      - BENCH_OPT_FILTERS_HITS=${BENCH_OPT_FILTERS_HITS:-false}
+      - BENCH_MANIFEST_SMALL=${BENCH_MANIFEST_SMALL:-false}
+      - BENCH_PERIODIC_COMPACT_SEC=${BENCH_PERIODIC_COMPACT_SEC:-}
+      - BENCH_SST_PARTITIONER_PREFIX=${BENCH_SST_PARTITIONER_PREFIX:-}
+      - FLINK_PROPERTIES=${TM_FLINK_PROPERTIES}

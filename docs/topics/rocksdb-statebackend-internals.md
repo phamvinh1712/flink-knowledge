@@ -213,7 +213,7 @@ The Flink Kubernetes Operator Autoscaler (`job.autoscaler.*`) scales **only on C
 1. **Same-parallelism volume bump via `FlinkDeployment` CR (zero rescale bloat — best when backed by `ephemeral.volumeClaimTemplate` or resizable `emptyDir` quota):** At **`60–65%`** disk used (Prometheus `kubelet_volume_stats_used_bytes` / `container_fs_usage_bytes`), patch `spec.taskManager.podTemplate` to a larger storage request (`×1.5–2`) while keeping parallelism `P` unchanged. Flink restarts TM pods cleanly with larger volumes and restores at **`1.0×` live state** with zero dead-SST rescale bloat.
 2. **Early exact `×2` horizontal scale-up (`P → 2P`, required on fixed-size node NVMe `emptyDir`):** Trigger externally at **`≤ 45%`** disk used (never `70–80%`), strictly double parallelism (`P → 2P`, never non-multiples like `6 → 8`).
    - **On Flink `2.0+`:** Enable `use-delete-files-in-range: true` + `incremental-restore-async-compact-after-rescale: true` so dead SSTs compact away automatically after restore.
-   - **On Flink `1.20` (CRITICAL GOTCHA):** `incremental-restore-async-compact-after-rescale: true` is **hardcoded `false`** (`268a30802ed`) and silently ignored! To immediately halve disk per TM on `1.20`, either rescale via a **Canonical Savepoint** (`formatType: CANONICAL`) or lower `state.backend.rocksdb.compaction.filter.periodic-compaction-time` (e.g., `1h–1d`) so RocksDB compacts cold SSTs on its own.
+   - **On Flink `1.20` (CRITICAL GOTCHA):** `incremental-restore-async-compact-after-rescale: true` is **hardcoded `false`** (`268a30802ed`) and silently ignored, and `state.backend.rocksdb.compaction.filter.periodic-compaction-time` YAML is **also ignored until `Flink 2.1+`** (`FLINK-37668`, `7b5936b515f`)! To reduce disk per TM on `1.20`, use `use-delete-files-in-range: true` + modestly smaller `target-file-size-base` (`16–32 MB`, `-32%` in Docker with zero compaction IOPS), rescale via a **Canonical Savepoint** (`formatType: CANONICAL`), or call `ColumnFamilyOptions.setPeriodicCompactionSeconds()` inside a custom `RocksDBOptionsFactory`.
 3. **Mandatory RocksDB cleanup + `job.autoscaler` guards** (if `job.autoscaler.enabled: true`, it will choose non-multiple steps like `6 → 8`, so size ephemeral volumes for the **Messy Scale-Up** tier [`~4.6×` target live/TM] or exclude state-bound vertices via `job.autoscaler.vertex.exclude.ids`):
    ```yaml
    state.backend.rocksdb.rescaling.use-delete-files-in-range: true
@@ -225,6 +225,21 @@ The Flink Kubernetes Operator Autoscaler (`job.autoscaler.*`) scales **only on C
    job.autoscaler.scale-up.grace-period: 30m
    job.autoscaler.metrics.window: 15m
    ```
+
+#### Disk-Reduction Tuning Matrix (Audited Across Flink / FRocksDB / RocksDB & Docker-Verified)
+
+Full source analysis in [RocksDB Disk-Reduction Config Audit](../sources/rocksdb-disk-reduction-config-audit.md) and isolated 13-run Docker measurements in [RocksDB Disk-Reduction Config Benchmark](../experiments/rocksdb-config-bench.md):
+
+| Config / JNI Knob | Effective Versions | Docker-Measured Impact | Primary Trade-Off / Recommendation |
+|---|---|---|---|
+| **`setBottommostCompressionType(ZSTD)`** *(keep `LZ4` on upper levels)* | `1.20+` (`RocksDBOptionsFactory`) | **`-34%` disk, `-38%` CP, `-18%` peak** (`A2`) | **Recommended default** for JSON/text/protobuf state; minor cold-read CPU (`+12%` miss read), no benefit on random/pre-compressed bytes. |
+| **`maxManifest=1MB`, `manifestPrealloc=64KB`** | `1.20+` (`RocksDBOptionsFactory`) | **`-98.4%` manifest disk** (`8,192 → 128 KB`, `A6`) | **Recommended** whenever TMs host many slots × stateful operators (`4 MB` saved per RocksDB instance). |
+| **`use-delete-files-in-range: true` + `async-compact-after-rescale: true`** | **`2.0+`** (`async-compact` hardcoded `false` in `1.20`) | **`-52%` cluster disk on `6 → 12`** (`B2`) | **Recommended on Flink `2.0+`**; brief post-restore compaction CPU/IOPS spike before halving steady disk. |
+| **`use-ingest-db-restore-mode: true`** | **`2.0+`** (hardcoded `false` in `1.20`) | **`-15%` restore peak/TM on `12 → 6`**, `-33%` SSTs (`B5`) | **Recommended on Flink `2.0+`** for scale-down / multi-handle merges via zero-copy `ingestExternalFile` hardlinks. |
+| **`use-delete-files-in-range: true` + smaller `target-file-size-base`** (`16–32 MB`) | `1.20+` | **`-32%` cluster disk, `-27%` TM peak** (`B3`, `0` compaction IOPS) | **Best Flink `1.20` rescale lever**; beats `SstPartitioner(1B)` (`B4a`, `-30%` at `6.7×` SSTs because L0 flushes bypass `SstPartitioner`). |
+| **`compaction.level.use-dynamic-size: true`** | `1.20+` (overridden `false` at `RocksDBResourceContainer.java:391`) | Steady `~1.11×` cap on large multi-level DBs *(deferred compaction `+15%` on tiny `65 MB` burst in `A1`)* | Enable only on large steady-state DBs (`>> max-size-level-base`). |
+| **`periodic-compaction-time`** (`setPeriodicCompactionSeconds`) | YAML **`2.1+`** (`FLINK-37668`); JNI `1.20+` | `+25%` write latency at aggressive `8s` (`A3`) | Use coarse intervals (`12h–3d`) only when cold TTL tombstones or post-rescale SSTs otherwise stay uncompacted. |
+| **Avoid:** `BlobDB`, `OptimizeFiltersForHits`, tiny `maxCompactionBytes`, `restore-overlap-fraction-threshold: 1.0` | `1.20–2.5` | `+52%` to `+167%` miss-read latency (`A4`/`A5`) | `BlobDB` re-uploads 100% of `.blob` files every incremental checkpoint (`RocksIncrementalSnapshotStrategy.java:421`); `restore-overlap-fraction-threshold: 1.0` still picks handle `0` (`RocksDBIncrementalCheckpointUtils.java:492`). |
 
 ---
 
