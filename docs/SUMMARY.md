@@ -12,6 +12,7 @@
   - [Live Docker Benchmark: RocksDB Rescale & Savepoint Disk Sizing (Flink 1.20 & 2.0)](experiments/rocksdb-disk-sizing-bench.md)
   - [Live Docker Benchmark: RocksDB Disk-Reduction Configs Isolated (Flink 2.0)](experiments/rocksdb-config-bench.md)
   - [Source Audit: RocksDB, FRocksDB & Flink Disk-Reduction Configs](sources/rocksdb-disk-reduction-config-audit.md)
+  - [Industry Comparison: Stream Engines Using RocksDB vs. RisingWave Hummock](sources/stream-engines-rocksdb-vs-hummock.md)
   - [Source Audit: StateBackend Interface & Durability Protocol](sources/flink-statebackend-interface-audit.md)
   - [Source Audit: RocksDB Historical Data-Loss & Corruption Bugs (2017–2026)](sources/flink-rocksdb-dataloss-history.md)
   - [Source Audit: RocksDB Performance, Memory & Resource Fixes (2017–2026)](sources/flink-rocksdb-perf-history.md)

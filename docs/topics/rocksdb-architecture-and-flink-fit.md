@@ -20,6 +20,7 @@ related:
   - statebackend-interface-and-durability.md
   - disaggregated-state-and-forst.md
   - custom-statebackend-design-rfc.md
+  - ../sources/stream-engines-rocksdb-vs-hummock.md
 tags: [rocksdb, architecture, lsm, sst, file-format, block-based-table, flink-integration, trade-offs]
 ---
 
