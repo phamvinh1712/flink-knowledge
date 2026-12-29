@@ -1,9 +1,9 @@
 ---
 title: Open Questions & Hypotheses
 category: tracker
-flink_versions: ["1.20", "2.0", "2.1", "2.2", "2.3", "2.4"]
+flink_versions: ["1.20", "2.0", "2.1", "2.2", "2.3", "2.4", "2.5-SNAPSHOT"]
 status: verified
-last_verified: 2026-12-27
+last_verified: 2026-12-29
 tags: [hypotheses, open-questions, tracker]
 ---
 
@@ -38,3 +38,4 @@ Track unresolved questions, testable hypotheses, and cross-version contradiction
 - [x] **2026-12-27:** Mined and classified `flink-runtime/asyncprocessing` (`112` total / `97` `src/main` commits + `64` `@Test` methods) via `tools/repo-miner`: proved only **`14 / 97` (`14.4%`) real bug density** (zero bugs since Jan 2025, vs. `41.7%` in ForSt — isolating ForSt's POSIX-on-S3 RocksDB fork rather than async execution as the reliability liability), surfaced `FLINK-36823`/`36949`/`36892`, and confirmed `0` `pipeline.object-reuse` tests in AEC (`702` commits + `436` tests / `128` `must_have` indexed in LanceDB) — see [AEC 97-Commit Report](experiments/aec-commits/CLUSTER_REPORT.md) and [AEC Test Blueprint](experiments/aec-tests/TEST_BLUEPRINT.md).
 - [x] **2026-12-27:** Mined and diff+Jira classified all `170 / 170` ForSt commits (`139 / 139` `src/main`, `128/139` Jira-enriched) via `tools/repo-miner`, proving a **`41.7%` bug-fix density (`58/139`)** vs. `30.3%` (`151/499`) in 10-year RocksDB (`2.25×` data-loss rate, `1.70×` crash/recovery rate driven by POSIX-on-S3 shim failures like `FLINK-37437` ×6, `37686`, `38567`, `40931`, `40644`), bringing LanceDB `commits.lance` to **`626` unique commits** — see [ForSt 139-Commit Cluster Report](experiments/forst-commits/CLUSTER_REPORT.md) and [ForStDB Architectural Critique](topics/forstdb-architectural-critique.md).
 - [x] **2026-12-27:** Extracted and classified `372 / 372` Java StateBackend tests (`158` RocksDB + `73` V1 `StateBackendTestBase` + `6` V2 `StateBackendTestV2Base` + `135` ForSt) via `tools/repo-miner`, yielding `99` `must_have` conformance/regression tests indexed in LanceDB (`search_tests`), exposing both a 1-to-1 correlation between missing ForSt test suites and live bugs AND the **6-vs-73** State V2 shared conformance harness gap — see [ForSt vs. RocksDB Bug Gap Audit](sources/forst-vs-rocksdb-bug-gap-audit.md) and [StateBackend Interface & Durability](topics/statebackend-interface-and-durability.md).
+- [x] **2026-12-28:** Validated RocksDB checkpoint-to-disk headroom & universal $(g, q, r, H_{\text{TM,max}}(s))$ rescale sizing formulas live in Docker (`flink:1.20-java17` & `flink:2.0-java17`), proving `incremental-restore-async-compact-after-rescale` and `use-ingest-db-restore-mode` are silently hardcoded `false` (`iconst_0`, commit `268a30802ed`) in Flink `1.19–1.20` and only active in `Flink 2.0+` (`FLINK-35581`, `0cde81ab266`, dropping `6 → 12` disk `112.7 → 42.4 MB`/TM in `2s`) — see [EmbeddedRocksDBStateBackend Internals](topics/rocksdb-statebackend-internals.md) and [Live Docker Benchmark](experiments/rocksdb-disk-sizing-bench.md).

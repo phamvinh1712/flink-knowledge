@@ -3,7 +3,7 @@ title: Knowledge Index
 category: index
 flink_versions: ["1.20", "2.0", "2.1", "2.2", "2.3", "2.4", "2.5-SNAPSHOT"]
 status: verified
-last_verified: 2026-12-27
+last_verified: 2026-12-29
 tags: [index, navigation]
 ---
 
@@ -23,7 +23,7 @@ One-line map of all curated Apache Flink research notes, organized by research p
 - `experiments/rocksdb-full-499/RECEIPT.md` — `[verified]` `[1.2–2.5]` 100%-accounting subtractive git census (`671/671` RocksDB commits) and the 36 post-`2024-04-01` unported RocksDB→ForSt `src/main` commits.
 - `experiments/statebackend-conformance-tests/TEST_BLUEPRINT.md` — `[verified]` `[1.20, 2.0–2.5]` Shared `StateBackendTestBase` conformance blueprint (`73/73` `@Test` methods: `57` `must_have`, `15` `recommended`, `1` `engine_specific`; indexed in LanceDB `search_tests`).
 - `experiments/statebackend-conformance-tests/TEST_RECEIPT.md` — `[verified]` `[1.20, 2.0–2.5]` Pure-Rust extraction receipt for `StateBackendTestBase.java` (`73` tests).
-- `experiments/statebackend-v2-conformance-tests/TEST_BLUEPRINT.md` — `[verified]` `[2.0–2.5]` Shared async `StateBackendTestV2Base` conformance blueprint (**only `6/6` `@TestTemplate` methods**, all `must_have` — exposes massive State V2 harness gap vs. `73` in V1; `372` total tests indexed in LanceDB `search_tests`).
+- `experiments/statebackend-v2-conformance-tests/TEST_BLUEPRINT.md` — `[verified]` `[2.0–2.5]` Shared async `StateBackendTestV2Base` conformance blueprint (**only `6/6` `@TestTemplate` methods**, all `must_have` — exposes massive State V2 harness gap vs. `73` in V1; indexed in LanceDB `search_tests`).
 - `experiments/statebackend-v2-conformance-tests/TEST_RECEIPT.md` — `[verified]` `[2.0–2.5]` Pure-Rust extraction receipt for `StateBackendTestV2Base.java` (`6` tests).
 - `experiments/rocksdb-tests/TEST_BLUEPRINT.md` — `[verified]` `[2.5-SNAPSHOT]` Full `flink-statebackend-rocksdb` regression test blueprint (`158/158` `@Test` methods: `24` `must_have`, `39` `recommended`, `95` `engine_specific`; indexed in LanceDB `search_tests`).
 - `experiments/rocksdb-tests/TEST_RECEIPT.md` — `[verified]` `[2.5-SNAPSHOT]` Pure-Rust extraction receipt for `flink-statebackend-rocksdb/src/test/java` (`158` tests across `33` classes).
@@ -41,9 +41,9 @@ One-line map of all curated Apache Flink research notes, organized by research p
 - `sources/flink-42064-s3-metadata-storm-audit.md` — `[verified]` `[2.3–2.5]` Source audit + live Docker MinIO benchmark of unfixed `FLINK-42064`: proves exact `10N + 1` serial HTTP `HEAD`s + `2N` `GET`s per `DB::Open` (`20.9s` @ `N=100`, `+15 ms` RTT; `1.54M` S3 RPCs at `P=256 × 500`), hidden `open()`/`toStateHandle()` `HEAD`s, and `FLINK-37686` catch-22.
 - `sources/forst-vs-rocksdb-bug-gap-audit.md` — `[verified]` `[2.0–2.5]` Census-backed gap audit proving **5 live unported RocksDB bugs** (`FLINK-38415`, `40584`, `35580`, `39923`, `35556`) in ForStDB `master`, TM↔JM ownership split-brain (`FileMappingManager`), and `FLINK-40297` FLIP-527 parity gap.
 - `experiments/forst-2.4-correctness-repros.md` — `[verified]` `[2.4, 2.5-SNAPSHOT]` Executable Maven/JUnit 5 suite (`6/6` offline in `0.45s` + `1/1` live Docker MinIO benchmark = `7/7` passing) proving ForSt cache corruption, async `object-reuse` data loss, `giveUpOwnership()` split-brain, and `FLINK-42064` `10N + 1` HTTP `HEAD` storms.
-- `experiments/forst-commits/CLUSTER_REPORT.md` — `[verified]` `[2.0–2.5]` Full `flink-statebackend-forst` `src/main` diff+Jira LLM census (`139/139` accounted via `tools/repo-miner/`, `128/139` Jira-enriched, **`58` real bugs = `41.7%` bug density** vs. `30.3%` in 10-year RocksDB, `43` regex disagreements caught; `626` unique commits indexed in LanceDB `search_commits`).
+- `experiments/forst-commits/CLUSTER_REPORT.md` — `[verified]` `[2.0–2.5]` Full `flink-statebackend-forst` `src/main` diff+Jira LLM census (`139/139` accounted via `tools/repo-miner/`, `128/139` Jira-enriched, **`58` real bugs = `41.7%` bug density** vs. `30.3%` in 10-year RocksDB, `43` regex disagreements caught; indexed in LanceDB `search_commits`).
 - `experiments/forst-commits/RECEIPT.md` — `[verified]` `[2.0–2.5]` 100%-accounting subtractive git census (`170/170` ForSt commits; `139` `src/main`).
-- `experiments/forst-tests/TEST_BLUEPRINT.md` — `[verified]` `[2.5-SNAPSHOT]` Full `flink-statebackend-forst` test blueprint (`135/135` `@Test` methods: `12` `must_have`, `33` `recommended`, `90` `engine_specific`; `372` total tests indexed in LanceDB `search_tests`).
+- `experiments/forst-tests/TEST_BLUEPRINT.md` — `[verified]` `[2.5-SNAPSHOT]` Full `flink-statebackend-forst` test blueprint (`135/135` `@Test` methods: `12` `must_have`, `33` `recommended`, `90` `engine_specific`; indexed in LanceDB `search_tests`).
 - `experiments/forst-tests/TEST_RECEIPT.md` — `[verified]` `[2.5-SNAPSHOT]` Pure-Rust extraction receipt for `flink-statebackend-forst/src/test/java` (`135` tests across `31` classes).
 - `experiments/aec-commits/CLUSTER_REPORT.md` — `[verified]` `[2.0–2.5]` Full `flink-runtime/asyncprocessing` `src/main` diff+Jira LLM census (`97/97` accounted, `93/97` Jira-enriched, **`14` real bugs = `14.4%` bug density** vs. `41.7%` in ForSt — zero bugs since Jan 2025; `702` unique commits indexed in LanceDB `search_commits`).
 - `experiments/aec-commits/RECEIPT.md` — `[verified]` `[2.0–2.5]` 100%-accounting subtractive git census (`112/112` AEC commits; `97` `src/main`).
