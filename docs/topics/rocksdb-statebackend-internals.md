@@ -20,6 +20,7 @@ sources:
   - ../sources/flink-rocksdb-dataloss-history.md
   - ../sources/flink-rocksdb-perf-history.md
 related:
+  - rocksdb-architecture-and-flink-fit.md
   - statebackend-interface-and-durability.md
   - checkpointing-and-state-overview.md
   - disaggregated-state-and-forst.md

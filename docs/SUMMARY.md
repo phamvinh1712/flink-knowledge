@@ -7,6 +7,7 @@
 
 - [RFC: Cloud-Native Custom Flink StateBackend Architecture](topics/custom-statebackend-design-rfc.md)
 - [StateBackend Interface, Integration & Data-Loss Prevention](topics/statebackend-interface-and-durability.md)
+  - [RocksDB Architecture, File Format & Flink Integration Trade-Offs](topics/rocksdb-architecture-and-flink-fit.md)
   - [EmbeddedRocksDBStateBackend Internals (Flink 1.20–2.5)](topics/rocksdb-statebackend-internals.md)
   - [Live Docker Benchmark: RocksDB Rescale & Savepoint Disk Sizing (Flink 1.20 & 2.0)](experiments/rocksdb-disk-sizing-bench.md)
   - [Live Docker Benchmark: RocksDB Disk-Reduction Configs Isolated (Flink 2.0)](experiments/rocksdb-config-bench.md)
