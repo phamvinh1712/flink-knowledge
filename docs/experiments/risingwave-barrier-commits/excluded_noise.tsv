@@ -1,0 +1,12 @@
+hash	date	jira	bucket	touches_compare	file_count	subject
+96c5431ed3	2024-11-26	#19537	excluded_noise	false	12	refactor(meta): rename replace_table to replace_stream_job where appropriate (#19537)
+075c90d7e3	2024-11-21	#19509	excluded_noise	false	4	refactor: rename dummy table id to tmp table id (#19509)
+6402328e7f	2024-09-04	#18034	excluded_noise	false	6	refactor: add some comments for source splits  (#18034)
+321610dd9c	2024-08-23	#18110	excluded_noise	false	6	refactor: add some comments for MV progress tracking (#18110)
+d70701a6db	2024-07-31	#17879	excluded_noise	false	4	refactor: add some comments for scaling (#17879)
+9996e758cb	2024-04-27	#16499	excluded_noise	false	9	doc: add comments for source executor's state table (#16499)
+9de63530db	2023-11-29	#13735	excluded_noise	false	1	chore(meta): remove obsolete doc comment for `StreamJob` (#13735)
+285296d803	2023-11-08	#13242	excluded_noise	false	43	refactor: rename "chain" node (#13242)
+ebaa4550e0	2022-11-22	#6515	excluded_noise	false	10	chore: rename sink fragment type to mview (#6515)
+0019e5914b	2022-08-20	#4767	excluded_noise	false	88	chore: fix typos & add typo checker to ci (#4767)
+afae907958	2022-04-02	-	excluded_noise	false	1241	chore: rename rust -> src

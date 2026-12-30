@@ -11,6 +11,7 @@ sources:
   - "../experiments/risingwave-hummock-commits/classified_commits.jsonl"
   - "risingwavelabs/risingwave git history (HEAD 81299456436): src/storage/src/hummock, src/meta/src/hummock, src/object_store"
 related:
+  - risingwave-barrier-dataloss-audit.md
   - stream-engines-rocksdb-vs-hummock.md
   - flink-rocksdb-dataloss-history.md
   - forst-vs-rocksdb-bug-gap-audit.md
