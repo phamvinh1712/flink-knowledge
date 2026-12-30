@@ -14,7 +14,7 @@ fn usage() -> &'static str {
 Usage:
   repo-miner commits --repo <PATH> --paths <P1,P2> --out <DIR>
                      [--compare-path <P>] [--compare-since <YYYY-MM-DD>]
-                     [--export-jsonl <unported|all-main|fix-and-bug>] [--fetch-jira]
+                     [--export-jsonl <unported|all-main|fix-and-bug|non-feature>] [--fetch-jira]
                      [--jira-cache <DIR>] [--split-batches <N>]
                      [--max-diff-bytes <N>] [--max-desc-chars <N>]
 
@@ -80,11 +80,15 @@ fn parse_commits(args: &[String]) -> Result<HarvestConfig, String> {
                 i += 1;
                 let mode = args
                     .get(i)
-                    .ok_or("--export-jsonl requires unported, all-main, or fix-and-bug")?
+                    .ok_or("--export-jsonl requires unported, all-main, fix-and-bug, or non-feature")?
                     .clone();
-                if mode != "unported" && mode != "all-main" && mode != "fix-and-bug" {
+                if mode != "unported"
+                    && mode != "all-main"
+                    && mode != "fix-and-bug"
+                    && mode != "non-feature"
+                {
                     return Err(
-                        "--export-jsonl must be 'unported', 'all-main', or 'fix-and-bug'"
+                        "--export-jsonl must be 'unported', 'all-main', 'fix-and-bug', or 'non-feature'"
                             .to_string(),
                     );
                 }

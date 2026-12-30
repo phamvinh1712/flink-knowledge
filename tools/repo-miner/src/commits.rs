@@ -238,6 +238,59 @@ fn is_prod_main_file(file: &str, target_paths: &[String]) -> bool {
     false
 }
 
+fn is_non_feature_candidate(c: &CommitRecord) -> bool {
+    if !c.touches_target_main {
+        return false;
+    }
+    if is_fix_or_bug_candidate(c) {
+        return true;
+    }
+    let lower = c.subject.to_ascii_lowercase();
+    const OBVIOUS_NON_BUG_PREFIXES: &[&str] = &[
+        "feat(",
+        "feat:",
+        "perf(",
+        "perf:",
+        "chore(",
+        "chore:",
+        "refactor(",
+        "refactor:",
+        "doc(",
+        "docs(",
+        "doc:",
+        "docs:",
+        "test(",
+        "test:",
+        "tests:",
+        "ci(",
+        "ci:",
+        "build(",
+        "build:",
+        "style(",
+        "style:",
+        "rfc",
+        "[rfc",
+        "bump ",
+        "upgrade ",
+        "add ",
+        "implement ",
+        "introduce ",
+        "support ",
+        "enable ",
+        "expose ",
+        "move ",
+        "rename ",
+        "remove unused",
+        "cleanup",
+        "clean up",
+        "format",
+        "clippy",
+    ];
+    !OBVIOUS_NON_BUG_PREFIXES
+        .iter()
+        .any(|p| lower.starts_with(p))
+}
+
 fn is_fix_or_bug_candidate(c: &CommitRecord) -> bool {
     if !c.touches_target_main {
         return false;
@@ -649,10 +702,16 @@ pub fn run_harvest(cfg: &HarvestConfig) -> Result<(), String> {
             .iter()
             .filter(|c| is_fix_or_bug_candidate(c))
             .collect();
+        let non_feature: Vec<&CommitRecord> = commits
+            .iter()
+            .filter(|c| is_non_feature_candidate(c))
+            .collect();
         let selected: &[&CommitRecord] = if mode == "unported" {
             &unported
         } else if mode == "fix-and-bug" {
             &fix_and_bug
+        } else if mode == "non-feature" {
+            &non_feature
         } else {
             &all_main
         };

@@ -1,0 +1,11 @@
+hash	date	jira	bucket	touches_compare	file_count	subject
+4919857e	2026-08-29	#2057	excluded_noise	false	1	docs: fix typo wihtout -> without (#2057)
+615cf37b	2026-04-21	#1572	excluded_noise	false	7	Rename `DbRead` to `DbReadOps` (#1572)
+ca3f628a	2026-04-13	#1541	excluded_noise	false	3	rename manifest_poll -> refresh_manifest [minor] (#1541)
+0915a9c0	2026-01-26	#1224	excluded_noise	false	5	Fix first_key -> first_entry rename (#1224)
+c9251abe	2025-12-30	#1153	excluded_noise	false	4	chore: rename `DBTransaction` to `DbTransaction` (#1153)
+2522d851	2025-11-09	#996	excluded_noise	false	1	Fix typo in ScanOptions documentation (#996)
+93ce6eef	2025-10-21	#949	excluded_noise	false	2	Rename Db::begin_transaction to begin (#949)
+12cb16a1	2025-09-02	#853	excluded_noise	false	13	Check for typos in `rfcs` and `website` (#853)
+1d830379	2025-07-25	#693	excluded_noise	false	4	chore: rename the ReadSnapshot trait to DbStateReader (#693)
+070281f2	2025-07-21	#687	excluded_noise	false	4	Rename create_checkpoint to create_detached_checkpoint and add docs (#687)
