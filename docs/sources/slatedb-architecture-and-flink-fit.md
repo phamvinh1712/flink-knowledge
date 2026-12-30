@@ -11,6 +11,7 @@ sources:
   - ../topics/rocksdb-architecture-and-flink-fit.md
   - ../topics/streaming-state-dataloss-playbook.md
 related:
+  - slatedb-gc-and-compactor-audit.md
   - slatedb-dataloss-audit.md
   - flink-slatedb-poc-audit.md
   - ../topics/rocksdb-architecture-and-flink-fit.md

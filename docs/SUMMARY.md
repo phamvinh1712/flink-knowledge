@@ -15,6 +15,7 @@
   - [Source Audit: RocksDB, FRocksDB & Flink Disk-Reduction Configs](sources/rocksdb-disk-reduction-config-audit.md)
   - [Industry Comparison: Stream Engines Using RocksDB vs. RisingWave Hummock](sources/stream-engines-rocksdb-vs-hummock.md)
   - [Source Audit: SlateDB Internal Architecture vs. RocksDB & Flink Fit](sources/slatedb-architecture-and-flink-fit.md)
+  - [Source Audit: SlateDB Garbage Collector & Compactor Internals vs. RocksDB](sources/slatedb-gc-and-compactor-audit.md)
   - [Source Audit: SlateDB Data-Loss & Correctness Bugs (2025–2026)](sources/slatedb-dataloss-audit.md)
   - [Source Audit: flink-slatedb-poc (Flink 2.3 Async StateBackend on SlateDB)](sources/flink-slatedb-poc-audit.md)
 - [SlateDB Commit Census (519 Commits / 188 Bugs)](experiments/slatedb-commits/CLUSTER_REPORT.md)
