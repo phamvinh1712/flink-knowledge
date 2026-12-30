@@ -6,6 +6,7 @@
 # Part I — Building a Custom StateBackend
 
 - [RFC: Cloud-Native Custom Flink StateBackend Architecture](topics/custom-statebackend-design-rfc.md)
+- [Cross-Engine Playbook: Data-Loss & Silent-Corruption Failure Modes](topics/streaming-state-dataloss-playbook.md)
 - [StateBackend Interface, Integration & Data-Loss Prevention](topics/statebackend-interface-and-durability.md)
   - [RocksDB Architecture, File Format & Flink Integration Trade-Offs](topics/rocksdb-architecture-and-flink-fit.md)
   - [EmbeddedRocksDBStateBackend Internals (Flink 1.20–2.5)](topics/rocksdb-statebackend-internals.md)
