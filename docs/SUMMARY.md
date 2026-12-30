@@ -16,6 +16,7 @@
   - [Industry Comparison: Stream Engines Using RocksDB vs. RisingWave Hummock](sources/stream-engines-rocksdb-vs-hummock.md)
   - [Source Audit: SlateDB Internal Architecture vs. RocksDB & Flink Fit](sources/slatedb-architecture-and-flink-fit.md)
   - [Source Audit: SlateDB Data-Loss & Correctness Bugs (2025–2026)](sources/slatedb-dataloss-audit.md)
+  - [Source Audit: flink-slatedb-poc (Flink 2.3 Async StateBackend on SlateDB)](sources/flink-slatedb-poc-audit.md)
 - [SlateDB Commit Census (519 Commits / 188 Bugs)](experiments/slatedb-commits/CLUSTER_REPORT.md)
   - [SlateDB 100% Subtractive Git Census Receipt (745 Commits)](experiments/slatedb-commits/RECEIPT.md)
   - [Source Audit: RisingWave Hummock Data-Loss & Correctness Bugs (2022–2026)](sources/risingwave-hummock-dataloss-audit.md)
@@ -68,4 +69,4 @@
 - [2026-12-27: StateBackend Blueprint, 499-Commit Census & 231-Test Suite](log/2026-12-27.md)
 - [2026-12-28: Live Docker RocksDB Disk Benchmark & Autoscaler Disk-Safety Guide](log/2026-12-28.md)
 - [2026-12-29: RocksDB/FRocksDB Disk-Reduction Config Audit & Isolated Docker Benchmarks](log/2026-12-29.md)
-- [2026-12-30: RisingWave Meta Barrier Coordinator 178-Commit Census & Knowledge Lint](log/2026-12-30.md)
+- [2026-12-30: RisingWave Barrier, SlateDB Census & flink-slatedb-poc Audit](log/2026-12-30.md)

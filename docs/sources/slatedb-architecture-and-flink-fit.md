@@ -12,6 +12,7 @@ sources:
   - ../topics/streaming-state-dataloss-playbook.md
 related:
   - slatedb-dataloss-audit.md
+  - flink-slatedb-poc-audit.md
   - ../topics/rocksdb-architecture-and-flink-fit.md
   - stream-engines-rocksdb-vs-hummock.md
   - ../topics/forstdb-architectural-critique.md
