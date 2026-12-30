@@ -15,6 +15,7 @@ sources:
   - ../sources/flink-42064-s3-metadata-storm-audit.md
 related:
   - risingwave-hummock-dataloss-audit.md
+  - slatedb-architecture-and-flink-fit.md
   - ../topics/rocksdb-architecture-and-flink-fit.md
   - ../topics/rocksdb-statebackend-internals.md
   - ../topics/forstdb-architectural-critique.md

@@ -21,6 +21,7 @@ related:
   - disaggregated-state-and-forst.md
   - custom-statebackend-design-rfc.md
   - ../sources/stream-engines-rocksdb-vs-hummock.md
+  - ../sources/slatedb-architecture-and-flink-fit.md
 tags: [rocksdb, architecture, lsm, sst, file-format, block-based-table, flink-integration, trade-offs]
 ---
 

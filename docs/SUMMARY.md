@@ -14,6 +14,7 @@
   - [Live Docker Benchmark: RocksDB Disk-Reduction Configs Isolated (Flink 2.0)](experiments/rocksdb-config-bench.md)
   - [Source Audit: RocksDB, FRocksDB & Flink Disk-Reduction Configs](sources/rocksdb-disk-reduction-config-audit.md)
   - [Industry Comparison: Stream Engines Using RocksDB vs. RisingWave Hummock](sources/stream-engines-rocksdb-vs-hummock.md)
+  - [Source Audit: SlateDB Internal Architecture vs. RocksDB & Flink Fit](sources/slatedb-architecture-and-flink-fit.md)
   - [Source Audit: RisingWave Hummock Data-Loss & Correctness Bugs (2022–2026)](sources/risingwave-hummock-dataloss-audit.md)
 - [RisingWave Hummock Commit Census (499 Commits / 380 Bugs)](experiments/risingwave-hummock-commits/CLUSTER_REPORT.md)
   - [RisingWave Hummock 100% Subtractive Git Census Receipt (1,705 Commits)](experiments/risingwave-hummock-commits/RECEIPT.md)
