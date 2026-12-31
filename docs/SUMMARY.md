@@ -7,6 +7,7 @@
 
 - [RFC: Cloud-Native Custom Flink StateBackend Architecture](topics/custom-statebackend-design-rfc.md)
 - [Cross-Engine Playbook: Data-Loss & Silent-Corruption Failure Modes](topics/streaming-state-dataloss-playbook.md)
+- [Flink StateBackend Engine Comparison: RocksDB vs. ForStDB vs. SlateDB vs. Cobble](topics/flink-statebackend-engine-comparison.md)
 - [StateBackend Interface, Integration & Data-Loss Prevention](topics/statebackend-interface-and-durability.md)
   - [RocksDB Architecture, File Format & Flink Integration Trade-Offs](topics/rocksdb-architecture-and-flink-fit.md)
   - [EmbeddedRocksDBStateBackend Internals (Flink 1.20–2.5)](topics/rocksdb-statebackend-internals.md)
