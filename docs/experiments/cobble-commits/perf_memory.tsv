@@ -1,0 +1,171 @@
+hash	date	jira	bucket	touches_compare	file_count	subject
+a6afd5bc	2026-12-30	-	perf_memory	false	3	perf: reduce allocations in write options and column family lookups
+c9689b34	2026-12-30	-	perf_memory	false	8	perf: avoid temporary key allocations in hash, skiplist and vec memtables
+5332e6b6	2026-12-30	-	perf_memory	false	7	feat: support owned Bytes in raw and structured write batches
+45776a45	2026-12-25	-	perf_memory	false	21	feat(core): support runtime block cache and memtable budgets
+8e4c932b	2026-12-19	-	perf_memory	false	35	feat: complete direct buffer batch APIs for raw and structured Java databases
+fda80aac	2026-12-19	-	perf_memory	false	2	fix: release the frozen memtable before retrying oversized batch writes
+032b51cd	2026-12-19	-	perf_memory	false	10	fix: reopen catalog scan splits with table-scoped storage credentials
+44dec307	2026-12-17	-	perf_memory	false	2	fix: count distinct keys in limited memtable scans to preserve tombstones
+e9b4542c	2026-12-17	-	perf_memory	false	9	feat(java): support direct and batched column deletes for raw and structured DBs
+9278769e	2026-11-18	-	perf_memory	false	6	refactor: separate tiering and import transfer logic
+bdd95ffe	2026-10-14	-	perf_memory	false	7	fix: keep temporary metadata outside published filename prefixes
+a7f3a67f	2026-10-14	-	perf_memory	false	2	fix: remove compaction leases before cleaning job directories
+9f2febce	2026-10-11	-	perf_memory	false	4	perf: decode complete memtable puts in one pass
+612e61d8	2026-10-11	-	perf_memory	false	7	perf: stop memtable point reads before advancing history
+7ca015e0	2026-10-10	-	perf_memory	false	5	perf: stabilize adaptive memtable selection at rotation
+6eaa4491	2026-10-09	-	perf_memory	false	3	perf: simplify adaptive memtable selection by access pattern
+b0267351	2026-10-09	-	perf_memory	false	2	perf: skip visibility decoding for unlimited memtable scans
+274799bc	2026-10-09	-	perf_memory	false	3	perf: push scan upper bounds into SST block loading
+d9ecbab6	2026-10-09	-	perf_memory	false	8	perf: enforce scan upper bounds before deduplication
+0e5d5031	2026-10-08	-	perf_memory	false	2	perf: avoid idle lifecycle notifications and prevent lost wakeups
+62a19fe6	2026-10-07	-	perf_memory	false	7	perf: transfer owned columns through structured scans
+8a125c3e	2026-10-06	-	perf_memory	false	27	perf: avoid copying SST values without TTL headers
+3c4f245a	2026-10-06	-	perf_memory	false	8	perf: bypass redundant masking for full-column scans
+e871152c	2026-10-04	-	perf_memory	false	2	fix: include gap files in compaction output selection
+3a3dc0a9	2026-10-03	-	perf_memory	false	4	fix: preserve schema files across snapshot cancellation
+822eb6df	2026-10-03	-	perf_memory	false	3	fix: retain logical files in read-only VLOG handles
+7221488b	2026-09-05	-	perf_memory	false	9	feat: support schema transforms in standalone compactors
+fa4f8d1c	2026-09-05	-	perf_memory	false	23	feat: support schema-aware scans with cached barrier metadata
+a851c2ee	2026-09-03	-	perf_memory	false	18	feat: merge compaction inputs across schema barriers
+3665a264	2026-09-03	-	perf_memory	false	13	feat: close incompatible schema barriers in compaction
+db30a692	2026-08-30	-	perf_memory	false	2	fix: avoid sweeping fresh compaction leases
+fd9a2da0	2026-08-24	-	perf_memory	false	13	feat: materialize catalog schemas into shards
+658d1ff0	2026-08-23	-	perf_memory	false	10	feat: add file-backed table catalog
+c3bf5c89	2026-08-29	-	perf_memory	false	6	feat: support fast copy on Windows
+41d2d0cf	2026-08-29	-	perf_memory	false	11	feat: add fast copy for file transfers
+72992ae2	2026-08-24	-	perf_memory	false	1	perf: resume boundary scans without rebuilding heap
+78123d5a	2026-08-24	-	perf_memory	false	2	fix: preserve scan order across block boundaries
+2e805610	2026-08-14	-	perf_memory	false	16	feat: persist manifest timestamps for dedicated TTL
+1e5ee556	2026-08-14	-	perf_memory	false	14	feat: add schedulable dedicated compaction
+d1d9a3d8	2026-08-09	-	perf_memory	false	3	fix: recover WAL from manifest route
+85fae18a	2026-08-09	-	perf_memory	false	23	feat: add snapshot-aware WAL recovery
+8b14ed17	2026-08-09	-	perf_memory	false	17	feat: add durable write-ahead log publication
+c61c6a9b	2026-08-09	-	perf_memory	false	1	fix: avoid nested runtime in tiering scans
+50bc0d8f	2026-08-09	-	perf_memory	false	10	feat: place value logs on lowest primary tier
+871ed568	2026-08-08	-	perf_memory	false	11	refactor: remove replica catalog persistence
+2cc6e9de	2026-08-08	-	perf_memory	false	9	feat: cache persistent external replicas
+a32f7d4b	2026-08-08	-	perf_memory	false	9	fix: fence external compaction replicas
+ecc7713f	2026-08-08	-	perf_memory	false	5	refactor: commit rescale topology atomically
+ec3b5975	2026-08-08	-	perf_memory	false	18	refactor: fence lsm topology changes
+7545ac24	2026-08-08	-	perf_memory	false	12	refactor: introduce logical file replicas
+f3cfa5fb	2026-08-07	-	perf_memory	false	21	feat: add file-level TTL cleanup
+77c71cdd	2026-08-04	-	perf_memory	false	10	feat: add optimized multi-get support
+9cb5049e	2026-07-29	-	perf_memory	false	5	fix(snapshot): bound transfers and complete failures
+6d5fe926	2026-07-29	-	perf_memory	false	1	fix(storage): timeout stalled remote I/O
+c7d41328	2026-07-28	-	perf_memory	false	13	feat(storage): use big-endian bucket prefixes
+53c7701d	2026-07-28	-	perf_memory	false	7	fix(compaction): make dedicated results rescale-safe
+160d27e6	2026-07-26	-	perf_memory	false	10	feat: persist per-db compaction properties
+a42331f5	2026-07-26	-	perf_memory	false	11	feat: support multi-db dedicated compaction
+f1b69f2b	2026-07-26	-	perf_memory	false	4	perf(write): raise default hard stall limit
+c6e242e6	2026-07-26	-	perf_memory	false	3	perf(sst): reduce block encoding overhead
+4fe03ef3	2026-07-26	-	perf_memory	false	4	perf(merge): preserve encoded values during SST builds
+0062f5ad	2026-07-26	-	perf_memory	false	5	fix(compaction): drain workers before shutdown
+b8272f7b	2026-07-26	-	perf_memory	false	1	perf(merge): batch separated merge chains
+3c66493d	2026-07-25	-	perf_memory	false	11	feat: drive dedicated compaction from runtime manifests
+03d9bc5c	2026-07-25	-	perf_memory	false	1	fix: correct dedicated compaction state machine for manifest durability
+96944290	2026-07-24	-	perf_memory	false	5	fix: address fourth-round review findings for dedicated compaction
+f17d0eec	2026-07-24	-	perf_memory	false	4	fix: address third-round review findings for dedicated compaction
+8d92805b	2026-07-24	-	perf_memory	false	6	fix: address second-round review findings for dedicated compaction
+d3d25094	2026-07-24	-	perf_memory	false	7	fix: address review findings for dedicated compaction
+b1544635	2026-07-24	-	perf_memory	false	14	feat: dedicated compaction mode
+cd5add08	2026-07-22	-	perf_memory	false	9	perf(write): add direct column batch puts
+95ab9343	2026-07-22	-	perf_memory	false	13	perf(sst): make partition metadata pinning optional
+643a22ee	2026-07-22	-	perf_memory	false	17	perf(sst): add shared pinned read metadata
+97a035fb	2026-07-17	-	perf_memory	false	5	perf(scan): apply read ahead only to remote files
+98f418fc	2026-07-17	-	perf_memory	false	3	perf(scan): prune non-intersecting data files
+c44c5432	2026-07-17	-	perf_memory	false	1	fix(snapshot): observe cancellation before finalizing copies
+d2012cb0	2026-07-17	-	perf_memory	false	1	perf(memtable): optimize skiplist prefix comparisons
+6cbad575	2026-07-17	-	perf_memory	false	2	perf(merge): batch merge operand processing
+d0334b4b	2026-07-17	-	perf_memory	false	2	perf(db): optimize point-read version resolution
+e3e22980	2026-07-17	-	perf_memory	false	7	perf(memtable): optimize skiplist access and defaults
+4d487c85	2026-07-17	-	perf_memory	false	26	perf(sst): cache decoded read metadata
+41f99d06	2026-07-16	-	perf_memory	false	2	perf(memtable): adapt hash buckets to entry size
+54ef153d	2026-07-16	-	perf_memory	false	1	perf(memtable): scale hash buckets with capacity
+57469150	2026-07-16	-	perf_memory	false	1	perf(db): skip obsolete lsm point lookups
+3d77d16f	2026-07-16	-	perf_memory	false	7	perf(scan): decouple read ahead from caller runtime
+930ed20b	2026-07-16	-	perf_memory	false	1	perf(cache): bypass async lookup for memory hits
+2587c8ca	2026-06-29	-	perf_memory	false	9	feat(compaction): make remote compaction resilient
+fdcb21d5	2026-06-28	-	perf_memory	false	2	fix(compaction): carry schemas in remote requests
+89f2061b	2026-06-03	-	perf_memory	false	3	feat: expose priority queue cursors
+f22ac360	2026-05-31	-	perf_memory	false	1	fix: order flush completion after immutable cleanup
+45100c64	2026-05-30	-	perf_memory	false	16	refactor: cache module
+e7057b86	2026-05-30	-	perf_memory	false	1	feat: wire remote compaction preloads
+09ac6cec	2026-05-28	-	perf_memory	false	18	feat: add priority queue truncation cursors
+4135dd69	2026-05-26	-	perf_memory	false	5	feat: introduce priority queue abstraction
+7157815d	2026-05-26	-	perf_memory	false	6	feat: support scan with partial bound provided
+3417b79c	2026-05-14	-	perf_memory	false	18	feat: cancel snapshot
+aee54257	2026-05-12	-	perf_memory	false	4	feat: clean up governance assignments on close
+d0577fd5	2026-05-11	-	perf_memory	false	2	perf: implement take_data method for efficient data ownership transfer
+50d03c43	2026-05-11	-	perf_memory	false	2	perf: cache prefix key when scan
+367274f1	2026-05-11	-	perf_memory	false	1	feat: implement find_lower_or_equal_idx for prefix compression support
+ba6e113d	2026-05-09	-	perf_memory	false	7	feat: add score_priority compaction policy
+9d345bcd	2026-05-02	-	perf_memory	false	1	feat: cancel prefetch when drop reader
+1938ae1a	2026-05-02	-	perf_memory	false	22	feat: enforce CF TTL disable semantics
+bdfb0054	2026-05-01	-	perf_memory	false	1	perf: prefix-based binary search for finding equal or greater index
+6a501421	2026-05-01	-	perf_memory	false	11	feat(sst): prefix encoding
+0f627139	2026-04-28	-	perf_memory	false	1	perf: enhance skiplist node structure with key prefix and improve height selection
+23e8ac68	2026-04-26	-	perf_memory	false	3	perf: filter memtable entries out by range
+a19f44e9	2026-04-26	-	perf_memory	false	40	feat: cache options' internal projection
+d132a954	2026-04-26	-	perf_memory	false	17	perf(java): direct buffer parameter for get/put
+b2336997	2026-04-23	-	perf_memory	false	7	feat(logging): add log file size limit and retention policy
+58277fc2	2026-04-15	-	perf_memory	false	5	chore: fix workspace clippy build
+25445a29	2026-04-15	-	perf_memory	false	5	fix: scope compaction widths by column family
+b0256d8f	2026-04-13	-	perf_memory	false	3	feat: implement removal of immutable memtable in flush error paths
+e3535a9b	2026-04-12	-	perf_memory	false	5	feat: fast fail
+5dcb9c19	2026-04-12	-	perf_memory	false	18	chore: fix clippy warnings
+859f78a1	2026-04-06	-	perf_memory	false	1	feat: implement protocol versioning and compatibility validation for remote compaction requests and responses
+87fa21c9	2026-03-31	-	perf_memory	false	1	fix: walk backwards to first entry for memtable iter
+8bf65201	2026-03-30	-	perf_memory	false	5	feat: add remote compaction server with request limiting and structured merge operator support
+311ccf08	2026-03-25	-	perf_memory	false	14	feat(java): add cobble-java module with JNI integration and native library loading
+836c30bc	2026-03-21	-	perf_memory	false	13	feat(parquet): phase 3 - enable cache for parquet reading
+d4b32e3e	2026-03-20	-	perf_memory	false	5	feat(parquet): phase 2 - wire parquet with compact and flush
+eb8c766d	2026-03-19	-	perf_memory	false	19	refactor: AI-assisted code cleanup and optimization
+703f541e	2026-03-13	-	perf_memory	false	6	feat: hybrid block cache
+382a43db	2026-03-12	-	perf_memory	false	2	fix: wait snapshot finish in close for single node db
+2c5612eb	2026-03-06	-	perf_memory	false	1	fix: avoid recursively split the lsm
+c4e140d5	2026-03-04	-	perf_memory	false	4	feat: multi-lsm management - version 3: wire compaction with multi-lsm
+6b9f031b	2026-03-04	-	perf_memory	false	5	feat: multi-lsm management - version 2: flush into multi lsm
+af730b36	2026-03-03	-	perf_memory	false	9	feat(snapshot): active memtable snapshot of vlog section
+7494ed56	2026-02-27	-	perf_memory	false	3	feat: remote compactor support merge operator
+a289e38e	2026-02-26	-	perf_memory	false	15	feat: merge operator definition and local compaction and read path
+d45ccae7	2026-02-21	-	perf_memory	false	5	perf: optimize the separated value flush for vec memtable
+e11f9b72	2026-02-20	-	perf_memory	false	2	fix(vlog): handle memtable full correctly
+54fe53f6	2026-02-20	-	perf_memory	false	13	feat(vlog): maintain valid entries of vlog and delete files
+d44e629d	2026-02-19	-	perf_memory	false	4	feat(vlog): snapshot vlog store
+8954d016	2026-02-19	-	perf_memory	false	3	feat(vlog): resolve separated values in read path
+057d8ba3	2026-02-19	-	perf_memory	false	1	test(vlog): compaction test coverage for separated values
+c96bce7c	2026-02-19	-	perf_memory	false	12	feat(vlog): memtable support separated values
+ed8f17bf	2026-02-18	-	perf_memory	false	3	feat(vlog): types for separated values
+f1a39290	2026-02-18	-	perf_memory	false	1	feat(vlog): version-driven vlog store
+0d5ade1f	2026-02-17	-	perf_memory	false	3	feat(vlog): key-value separation first commit
+d9357f4e	2026-02-17	-	perf_memory	false	2	perf: introduce key and value method in block
+0fcc807e	2026-02-16	-	perf_memory	false	4	perf: keep files open
+0c94321d	2026-02-16	-	perf_memory	false	10	perf: cache footer bytes
+dde2648f	2026-02-14	-	perf_memory	false	1	perf: enhance compaction efficiency by expanding input file selection based on output range
+49405efd	2026-02-13	-	perf_memory	false	8	feat: introduce single kv put and optimize put leveraging zero-copy
+e2000963	2026-02-11	-	perf_memory	false	11	feat: remote compactor
+3e1fb82f	2026-02-10	-	perf_memory	false	7	opt: read-ahead in compaction
+05a850bc	2026-02-09	-	perf_memory	false	8	chore: format code and apply debug log for bench
+05f99649	2026-02-09	-	perf_memory	false	4	perf: avoid bytes copy in compaction
+a67fa5f9	2026-02-09	-	perf_memory	false	2	perf: optimize the file selection for compaction
+50452507	2026-02-04	-	perf_memory	false	12	perf: pin footer bytes in memory
+a9091c83	2026-02-04	-	perf_memory	false	2	perf: use Arc to avoid copy for blocks
+227a5e02	2026-02-04	-	perf_memory	false	12	feat(SST): partitioned index and filter
+dbeee56d	2026-02-03	-	perf_memory	false	3	feat: cache index and filter in block cache
+5340444c	2026-02-03	-	perf_memory	false	16	feat: bloom filter for sst files
+bad0d3c1	2026-01-31	-	perf_memory	false	13	feat(snapshot): take snapshot & materialize it in flush job
+e8979155	2026-01-29	-	perf_memory	false	12	feat(TTL): read/write path respect TTL
+26466718	2026-01-29	-	perf_memory	false	6	feat(TTL): basic time provider, ttl, expired_at definition
+046c50a7	2026-01-28	-	perf_memory	false	5	feat: write stall
+badda901	2026-01-26	-	perf_memory	false	3	fix: pick all L0 files for compaction
+a1ba6b94	2026-01-26	-	perf_memory	false	10	feat: introduce logger
+3346bde6	2026-01-25	-	perf_memory	false	4	fix: shutdown compaction when db close; use spawn blocking for compaction worker
+d1682136	2026-01-25	-	perf_memory	false	16	feat: introduce cache and foyer-based impl
+a2d8936e	2026-01-25	-	perf_memory	false	6	feat: add configurable compaction policies and parameters; trigger compaction after version edit
+4e6ff7c3	2026-01-25	-	perf_memory	false	4	feat: apply version edits after compaction
+ba8ada4a	2026-01-24	-	perf_memory	false	2	feat: Db components init and basic write batch impl
+b6bdf518	2026-01-24	-	perf_memory	false	2	feat: wire memtable flush with LSM tree
+fd6ae407	2026-01-24	-	perf_memory	false	9	feat: memtable manager and flush
+956d271b	2026-01-21	#7	perf_memory	false	9	feat: implement compaction module for merging SortedRuns into SST files (#7)
+af2ac2f2	2026-01-18	-	perf_memory	false	5	feat: core log-structured-tree abstraction

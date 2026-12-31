@@ -1,0 +1,188 @@
+{
+  "items": [
+    {
+      "sha": "938e5cfd",
+      "jira": "",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "memtable",
+        "iterator",
+        "performance"
+      ],
+      "severity": "none",
+      "root_cause": "Pure performance optimization that adds a lifetime parameter to `KvIterator<'a>` so `MemtableKvIterator` collects and sorts borrowed `KVPair<'a>` slices directly instead of allocating `Vec<Vec<u8>>` with quadratic deduplication.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "key_values.push(KVPair { key: &slice[..key_len], value: &slice[key_len..key_len + value_len], offset });",
+      "confidence": "high"
+    },
+    {
+      "sha": "237ec6e0",
+      "jira": "",
+      "is_bug": true,
+      "primary_cluster": "data_loss_or_unrestorable",
+      "labels": [
+        "snapshot",
+        "manifest",
+        "file-manager",
+        "maintainer"
+      ],
+      "severity": "high",
+      "root_cause": "`FileManager` tracked metadata files without a `VolumeState` and `MaintainerNode` wrote relative `bucket_snapshot_manifest_path` paths into global snapshot manifests instead of volume-qualified absolute paths, leaving global snapshots unrestorable across volumes or separate roots.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "pub fn get_metadata_file_full_path(&self, name: &str) -> Option<String> { self.metadata_files.get(name).map(|f| f.absolute_path()) }",
+      "confidence": "medium"
+    },
+    {
+      "sha": "e4419aad",
+      "jira": "",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "key",
+        "codec",
+        "refactor"
+      ],
+      "severity": "none",
+      "root_cause": "Pure naming refactor renaming `Key::group` field and accessor to `Key::bucket` across key types, row codec, and tests with no behavioral change.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "fix: rename group into bucket",
+      "confidence": "high"
+    },
+    {
+      "sha": "5340444c",
+      "jira": "",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "sst",
+        "bloom-filter",
+        "lsm",
+        "compaction"
+      ],
+      "severity": "none",
+      "root_cause": "Pure feature adding configurable SST bloom filters (`sst_bloom_filter_enabled`, `sst_bloom_bits_per_key`) and guarding point-lookup seeks with `iter.may_contain(encoded_key)`.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "if iter.may_contain(encoded_key)? { iter.seek(encoded_key)?; } else { return Ok(true); }",
+      "confidence": "high"
+    },
+    {
+      "sha": "f2535b89",
+      "jira": "",
+      "is_bug": true,
+      "primary_cluster": "memory_leak_or_oom",
+      "labels": [
+        "lsm",
+        "file-manager",
+        "compaction",
+        "opendal",
+        "leak"
+      ],
+      "severity": "high",
+      "root_cause": "Obsolete `DataFile`s dropped by LSM edits/compactions were never wired to remove their entries from `FileManager`, leaking both in-memory tracking entries and underlying storage files indefinitely; fixed by attaching RAII `TrackedFileId` to `DataFile` and deleting asynchronously on drop.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "impl Drop for TrackedFileId { fn drop(&mut self) { if let Some(file_manager) = self.file_manager.upgrade() { let _ = file_manager.remove_data_file(self.file_id); } } }",
+      "confidence": "high"
+    },
+    {
+      "sha": "0c82743a",
+      "jira": "",
+      "is_bug": true,
+      "primary_cluster": "crash_or_recovery_failure",
+      "labels": [
+        "memtable",
+        "memory-budget",
+        "flush",
+        "concurrency"
+      ],
+      "severity": "high",
+      "root_cause": "Buffer reclamation after flush relied on `Arc::try_unwrap(memtable)` and silently discarded the slot on `Err(_)` whenever a concurrent reader still held the memtable (or on flush failure), permanently depleting `free_buffers` and stalling future writes; replaced with `Drop`-based `free_budget` reclamation.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "let buffer = match Arc::try_unwrap(memtable) { Ok(memtable) => memtable.into_buffer(), Err(_) => Vec::new(), };",
+      "confidence": "medium"
+    },
+    {
+      "sha": "badda901",
+      "jira": "",
+      "is_bug": true,
+      "primary_cluster": "perf_or_compaction_or_io",
+      "labels": [
+        "compaction",
+        "lsm",
+        "l0",
+        "policy"
+      ],
+      "severity": "medium",
+      "root_cause": "`build_runs_for_plan` only picked a single file (`min_by_key(file_id)`) even for tiered L0 instead of all L0 files, causing repeated single-file L0-to-L1 compactions and excessive write amplification; updated compaction policy to inspect `Level.ordinal` and `Level.tiered`.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "let input_files = if input_level.tiered { input_level.files.clone() }",
+      "confidence": "high"
+    },
+    {
+      "sha": "3346bde6",
+      "jira": "",
+      "is_bug": true,
+      "primary_cluster": "crash_or_recovery_failure",
+      "labels": [
+        "compaction",
+        "tokio",
+        "shutdown",
+        "lifecycle"
+      ],
+      "severity": "high",
+      "root_cause": "`CompactionExecutor` ran synchronous compaction via `runtime.spawn(async move)` instead of `runtime.spawn_blocking`, risking Tokio worker starvation or nested `block_on` panics, and `Db::close()` failed to shut down the compaction worker runtime.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "fix: shutdown compaction when db close; use spawn blocking for compaction worker",
+      "confidence": "high"
+    },
+    {
+      "sha": "798cc187",
+      "jira": "#6",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "iterator",
+        "merge",
+        "deduplication"
+      ],
+      "severity": "none",
+      "root_cause": "Pure feature introducing `DeduplicatingIterator` to collect duplicate keys from a `MergingIterator` and merge their column values from oldest to newest.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "pub struct DeduplicatingIterator<I: KvIterator>",
+      "confidence": "high"
+    },
+    {
+      "sha": "da311c30",
+      "jira": "#5",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "iterator",
+        "sorted-run",
+        "merging"
+      ],
+      "severity": "none",
+      "root_cause": "Pure feature implementing `SortedRun`, `MergingIterator` with a min-heap, and an iterator factory for data files.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "pub struct MergingIterator<I: KvIterator>",
+      "confidence": "high"
+    },
+    {
+      "sha": "9477eada",
+      "jira": "#3",
+      "is_bug": false,
+      "primary_cluster": "non_bug_feature_or_refactor",
+      "labels": [
+        "sst",
+        "file-io",
+        "buffered-io",
+        "iterator"
+      ],
+      "severity": "none",
+      "root_cause": "Pure feature implementing the initial SSTable file format, writer, iterator, and `BufferedReader`/`BufferedWriter` abstractions.",
+      "compare_status": "not_applicable",
+      "evidence_quote": "pub struct BufferedReader<R: RandomAccessFile>",
+      "confidence": "high"
+    }
+  ]
+}

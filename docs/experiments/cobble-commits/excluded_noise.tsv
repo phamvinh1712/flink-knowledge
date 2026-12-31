@@ -1,0 +1,8 @@
+hash	date	jira	bucket	touches_compare	file_count	subject
+2e73f163	2026-12-15	#15	excluded_noise	false	1	fix(typo): correct skiplist capacity assertion message (#15)
+fa035a03	2026-04-08	-	excluded_noise	false	3	fix: copy when rename not supported; normalize the initialization of s3
+f5856d09	2026-03-24	-	excluded_noise	false	94	refactor: rename common crate to cobble
+9d10a52e	2026-03-23	-	excluded_noise	false	7	refactor: rename reader; add list snapshot methods
+080bff50	2026-03-02	-	excluded_noise	false	8	refactor: rename module and adjust visibility
+e4419aad	2026-02-04	-	excluded_noise	false	3	fix: rename group into bucket
+11fdf0a6	2026-01-22	-	excluded_noise	false	4	chore: rename the project to cobble

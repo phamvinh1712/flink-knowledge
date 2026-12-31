@@ -4,7 +4,7 @@ category: topic
 flink_versions: ["1.20", "2.0", "2.1", "2.2", "2.3", "2.4", "2.5-SNAPSHOT"]
 status: verified
 confidence: high
-last_verified: 2026-12-30
+last_verified: 2026-12-31
 sources:
   - ../sources/flink-rocksdb-dataloss-history.md
   - ../sources/forst-vs-rocksdb-bug-gap-audit.md
@@ -12,23 +12,25 @@ sources:
   - ../sources/risingwave-hummock-dataloss-audit.md
   - ../sources/risingwave-barrier-dataloss-audit.md
   - ../sources/slatedb-dataloss-audit.md
+  - ../sources/cobble-dataloss-audit.md
   - ../experiments/rocksdb-full-499/CLUSTER_REPORT.md
   - ../experiments/forst-commits/CLUSTER_REPORT.md
   - ../experiments/aec-commits/CLUSTER_REPORT.md
   - ../experiments/risingwave-hummock-commits/CLUSTER_REPORT.md
   - ../experiments/risingwave-barrier-commits/CLUSTER_REPORT.md
   - ../experiments/slatedb-commits/CLUSTER_REPORT.md
+  - ../experiments/cobble-commits/CLUSTER_REPORT.md
 related:
   - statebackend-interface-and-durability.md
   - rocksdb-architecture-and-flink-fit.md
   - forstdb-architectural-critique.md
   - custom-statebackend-design-rfc.md
-tags: [playbook, data-loss, silent-corruption, rocksdb, forst, risingwave, hummock, barrier, durability]
+tags: [playbook, data-loss, silent-corruption, rocksdb, forst, risingwave, hummock, barrier, slatedb, cobble, durability]
 ---
 
 # Cross-Engine Playbook: Data-Loss & Silent-Corruption Failure Modes in Stateful Stream Processing
 
-Synthesis of **`1,931` diff-classified commits (`935` real bugs: `75` `data_loss_or_unrestorable` + `154` `silent_corruption_or_wrong_result` + `337` `crash_or_recovery_failure`)** mined via pure-Rust `tools/repo-miner` across Apache Flink (`RocksDB`, `ForStDB`, `AEC`), RisingWave (`Hummock`, `Meta Barrier`), and SlateDB (`slatedb/src`).
+Synthesis of **`2,052` diff-classified commits (`1,020` real bugs: `95` `data_loss_or_unrestorable` + `176` `silent_corruption_or_wrong_result` + `358` `crash_or_recovery_failure`)** mined via pure-Rust `tools/repo-miner` across Apache Flink (`RocksDB`, `ForStDB`, `AEC`), RisingWave (`Hummock`, `Meta Barrier`), SlateDB (`slatedb/src`), and Cobble (`cobble/src`).
 
 **Core Conclusion:** Switching from Java + embedded C++ RocksDB to Rust + S3-native LSM (**Hummock**) did **not** eliminate distributed stateful data-loss classes—it moved where they hit. The same 8 concrete scenarios triggered permanent data loss in both engines.
 
@@ -44,7 +46,8 @@ Synthesis of **`1,931` diff-classified commits (`935` real bugs: `75` `data_loss
 | **RisingWave Hummock** | `fix` + bug-signal (`499` of `1,655` prod / `1,705` total, 4 yr) | `499` | `380` | `34` | `52` | `100` |
 | **RisingWave Meta Barrier** | `fix` + bug-signal (`178` of `648` prod / `651` total, 4 yr) | `178` | `144` | `8` | `22` | `87` |
 | **SlateDB** | Non-feature/bug (`519` of `743` prod / `745` total, 2 yr) | `519` | `188` | `19` | `40` | `58` |
-| **TOTAL** | — | **`1,931`** | **`935`** | **`75`** | **`154`** | **`337`** |
+| **Cobble** | Non-feature/bug (`121` of `450` core engine commits, `v0.6.0`) | `121` | `85` | `20` | `22` | `21` |
+| **TOTAL** | — | **`2,052`** | **`1,020`** | **`95`** | **`176`** | **`358`** |
 
 ---
 
@@ -54,7 +57,7 @@ Synthesis of **`1,931` diff-classified commits (`935` real bugs: `75` `data_loss
 
 1. **Premature Remote GC Deletion (The #1 Failure Class in Both Engines)**
    - **Trigger:** Concurrent checkpoints, subsumption, `CLAIM`/`NO_CLAIM` savepoint restore, trivial-move compaction, time-travel/backup pinning, or delayed commit notifications race with the garbage collector's live-object set.
-   - **Receipts:** Flink `FLINK-38574`, `FLINK-29913`, `FLINK-26985`, `FLINK-25395`, ForSt `giveUpOwnership()` split-brain; RisingWave `#27744`, `#24269`, `#20108`, `#20101`, `#18945`, `#16260`, `#4211`, `#1583`; SlateDB `#1672`, `#1657`, `#1576`, `#1071`, `#1028`, `#984`.
+   - **Receipts:** Flink `FLINK-38574`, `FLINK-29913`, `FLINK-26985`, `FLINK-25395`, ForSt `giveUpOwnership()` split-brain; RisingWave `#27744`, `#24269`, `#20108`, `#20101`, `#18945`, `#16260`, `#4211`, `#1583`; SlateDB `#1672`, `#1657`, `#1576`, `#1071`, `#1028`, `#984`; Cobble `c3ba5931`, `dcfc3c6c`, `3b07d66a`, `5ee705d3`, `840e1c10`, `96944290`, `f17d0eec`, `8d92805b`, `40d6f0cb`.
 2. **Swallowed Async Upload / I/O Errors Committing Missing Files**
    - **Trigger:** A background SST upload, `close()`, or object-listing stream fails, the wrapper drops the inner `Result`/exception and returns `Ok(())` or EOF, and metadata commits pointers to unpersisted files.
    - **Receipts:** RisingWave `#5261`, `#12031`, `#17730` (`3` separate years where `JoinHandle<Result<()>>` / OpenDAL `close()` discarded inner errors), `#27266` (`list()` `.ok()?` turned errors into EOF); Flink `FLINK-9373` (ignoring `RocksIterator.status()` truncated snapshots as EOF), ForSt `CachedDataOutputStream` publish-before-close.
@@ -82,13 +85,13 @@ Synthesis of **`1,931` diff-classified commits (`935` real bugs: `75` `data_loss
 
 ---
 
-## 3. Top 5 Silent-Corruption Patterns (`114` Bugs — Wrong Results Without Crashing)
+## 3. Top 5 Silent-Corruption Patterns (`176` Bugs — Wrong Results Without Crashing)
 
-1. **Tombstone Dropping & Key Resurrection:** Conflating "missing" with "deleted" (`#3405`: `Option<Bytes>`), dropping tombstones on penultimate level `L_{n-1}` (`#14751`), asymmetric delete vs. put watermark bounds (`#15232`), Bloom-filter misses skipping range tombstones (`#7619`/`#8009`), or fast raw-block copies across deleted boundaries (`#14233`).
-2. **Broken LSM / MVCC Ordering & Concurrent Compaction Overlap:** Concurrent compactions writing overlapping SSTs into non-overlapping levels (`#25946`, `#6195`, `#5905`), reversed SST epoch order (`#5065`/`#5169`), spill-offset `0` hiding same-epoch writes (`#14607`), or `>` vs `>= min_epoch` on backward scans (`#28326`).
-3. **Iterator Bounds, Seek & Serializer Traps:** Unbounded prefix scans walking neighbor tombstones/tables (`FLINK-40584`, `17800`; `#17805`, `#24416`), stale key serializer retained after schema evolution (`FLINK-12064`, `11280`), or `debug_assert_eq!` allowing multi-table blocks in release builds (`#18235`).
+1. **Tombstone Dropping & Key Resurrection:** Conflating "missing" with "deleted" (`#3405`: `Option<Bytes>`), dropping tombstones on penultimate level `L_{n-1}` (`#14751`), asymmetric delete vs. put watermark bounds (`#15232`), Bloom-filter misses skipping range tombstones (`#7619`/`#8009`), fast raw-block copies across deleted boundaries (`#14233`), or row-limited memtable scans / empty-base merge shortcuts dropping delete barriers (Cobble `44dec307`, `c4407a0e`).
+2. **Broken LSM / MVCC Ordering & Concurrent Compaction Overlap:** Concurrent compactions writing overlapping SSTs into non-overlapping levels (`#25946`, `#6195`, `#5905`; Cobble `e871152c`, `4ed95e3c`), reversed SST epoch order (`#5065`/`#5169`), spill-offset `0` hiding same-epoch writes (`#14607`), or `>` vs `>= min_epoch` on backward scans (`#28326`).
+3. **Iterator Bounds, Seek & Schema/Column-Family Traps:** Unbounded prefix scans walking neighbor tombstones/tables (`FLINK-40584`, `17800`; `#17805`, `#24416`), stale key serializer retained after schema evolution (`FLINK-12064`, `11280`), `debug_assert_eq!` allowing multi-table blocks in release builds (`#18235`), and non-default CF width/projection bugs or `1u8 << 8` mask wrap-around (Cobble `59698c66`, `08f3e2f1`, `f00ffcf0`, `a859614d`).
 4. **Missing Recovery Incarnation Fencing & Stale Storage Versions:** Recreated/rescaled actors reading stale storage before `wait_epoch_commit` (`#8468`, `#5517`), or zombie exchange RPCs / sink coordinators from a prior recovery term corrupting a recovered database (`#20879`, `#26931`, `#27180`).
-5. **Mutable Object / Shared Cache Concurrency & Key-Collision Races:** Async execution holding reused mutable records (`pipeline.object-reuse` in Flink AEC), shared deserialization buffers (`FLINK-11273`), local disk cache `u32` offset overflows past `4 GiB` / hole-punching races (`#5039`), and **unscoped shared-cache keys leaking blocks across databases** (SlateDB `#1087`, `#1350`, `#1654`).
+5. **Mutable Object / Shared Cache Concurrency & Key-Collision Races:** Async execution holding reused mutable records (`pipeline.object-reuse` in Flink AEC), shared deserialization buffers (`FLINK-11273`), local disk cache `u32` offset overflows past `4 GiB` / hole-punching races (`#5039`), and **unscoped shared-cache keys leaking blocks across databases** (SlateDB `#1087`, `#1350`, `#1654`; Cobble `d9d609c4`).
 
 ---
 

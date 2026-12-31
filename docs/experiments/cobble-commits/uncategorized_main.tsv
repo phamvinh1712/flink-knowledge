@@ -1,0 +1,232 @@
+hash	date	jira	bucket	touches_compare	file_count	subject
+651b6ae3	2026-12-27	-	uncategorized_main	false	9	feat(core): read incremental memtable snapshots in ReadOnlyDb
+21973692	2026-12-19	-	uncategorized_main	false	7	feat: probe published global snapshots without writing to storage
+b9fa5d81	2026-11-18	-	uncategorized_main	false	8	refactor: separate file volume and lifetime management
+7b97c23d	2026-11-17	-	uncategorized_main	false	10	refactor: separate schema, operation options, and memtable scans
+19d87fe4	2026-11-08	-	uncategorized_main	false	12	feat: make rescale snapshots configurable
+25a27ef5	2026-11-06	-	uncategorized_main	false	72	refactor: unify snapshot recovery and import APIs
+c3ba5931	2026-11-03	-	uncategorized_main	false	29	fix: protect offline snapshot cleanup with export leases
+4e1a35bc	2026-10-31	-	uncategorized_main	false	18	fix: drain DB-owned file deletions before storage handoff
+602494c3	2026-10-25	-	uncategorized_main	false	3	feat: open read-only databases directly from snapshot manifests
+09aa78b8	2026-10-24	-	uncategorized_main	false	21	feat(table): add list append operations with shared value encoding
+dd5402e4	2026-10-22	-	uncategorized_main	false	11	feat: add dependency-aware snapshot cleanup tools
+b9a7121e	2026-10-21	-	uncategorized_main	false	20	fix: preserve storage URL options across snapshot paths
+51098541	2026-10-20	-	uncategorized_main	false	7	feat: capture standalone snapshots directly to external storage
+8ddcffe3	2026-10-18	-	uncategorized_main	false	6	feat: publish independent exported global snapshots
+01aad66a	2026-10-17	-	uncategorized_main	false	3	feat: expose snapshot export completion callbacks
+4727ef9c	2026-10-17	-	uncategorized_main	false	13	feat: export standalone snapshots asynchronously
+e5098e3f	2026-10-16	-	uncategorized_main	false	1	fix: enable atomic metadata replacement on Windows local storage
+f2722fde	2026-10-15	-	uncategorized_main	false	6	fix: parse storage URLs using backend-specific options
+f151dca0	2026-10-15	-	uncategorized_main	false	19	refactor: remove unsupported Alluxio storage backend
+9f93d33f	2026-10-14	-	uncategorized_main	false	2	fix: parse HDFS volume URLs for OpenDAL
+15870dae	2026-10-14	-	uncategorized_main	false	31	feat: support atomic metadata replacement without rename
+f26b4231	2026-10-04	-	uncategorized_main	false	2	fix: redact OSS credentials from persisted volume properties
+222cd651	2026-10-04	-	uncategorized_main	false	8	fix: lint
+2d40db90	2026-10-03	-	uncategorized_main	false	9	fix: resolve rescale imports from source snapshot manifests
+c4407a0e	2026-10-01	-	uncategorized_main	false	3	fix: preserve delete barriers when merging empty values
+59698c66	2026-10-01	-	uncategorized_main	false	7	fix: handle full-byte column masks in SST reads
+282e7cd2	2026-09-26	-	uncategorized_main	false	3	fix: read noop schema files from v1
+bfe42bff	2026-09-25	-	uncategorized_main	false	22	feat: support Python pickle and multiprocessing transfers
+34fcaf63	2026-09-23	-	uncategorized_main	false	14	feat: open readers from resolved global snapshots
+d6c63d9f	2026-09-16	-	uncategorized_main	false	15	refactor: require fixed-identity single-bucket table writers
+254ea839	2026-09-16	-	uncategorized_main	false	8	fix: read shard snapshots from their published manifest paths
+1b7c9633	2026-09-13	-	uncategorized_main	false	8	feat: support Java table type widening across recovery
+4adf2cb5	2026-09-13	-	uncategorized_main	false	19	feat: expose Java table snapshot scan plans
+ab550903	2026-09-12	-	uncategorized_main	false	12	feat: follow committed table snapshots on reader access
+41833666	2026-09-12	-	uncategorized_main	false	7	feat: refresh table reader snapshots explicitly
+83e1da73	2026-09-11	-	uncategorized_main	false	10	feat: refresh live table schemas explicitly
+3064fe93	2026-09-11	-	uncategorized_main	false	11	feat: expose schema transform registration interface
+cd8f66cb	2026-09-11	-	uncategorized_main	false	12	feat: integrate table schema transform specifications
+d3fddee4	2026-09-10	-	uncategorized_main	false	34	feat: persist schema transform specifications
+193101d1	2026-09-09	-	uncategorized_main	false	8	refactor: move table consistency checks to snapshot commits
+ace24339	2026-09-09	-	uncategorized_main	false	49	refactor: unify shard snapshot metadata and expose lightweight loading
+b426285b	2026-09-07	-	uncategorized_main	false	9	feat: add serializable table write plans
+93f4d446	2026-09-06	-	uncategorized_main	false	9	feat: add standalone table readers writers and schema builders
+c1754026	2026-09-06	-	uncategorized_main	false	13	feat: support structured column and list element transforms
+008dfb53	2026-09-05	-	uncategorized_main	false	10	feat: support schema transforms in snapshot readers
+b313345c	2026-09-05	-	uncategorized_main	false	8	feat: expose schema transforms with startup registration
+91cbf01a	2026-09-01	-	uncategorized_main	false	10	feat: merge point reads across schema versions
+c5fcb784	2026-08-30	-	uncategorized_main	false	4	feat: compile schema transform projections
+d4454e6a	2026-08-30	-	uncategorized_main	false	4	refactor: model schema evolution per column
+19e24c13	2026-08-30	-	uncategorized_main	false	3	refactor: unify schema evolution as column remaps
+61fadce6	2026-08-27	-	uncategorized_main	false	3	fix(snapshot): capture schema at snapshot start
+5b81f89e	2026-08-23	-	uncategorized_main	false	4	feat: add read-only table snapshots
+f00ffcf0	2026-08-23	-	uncategorized_main	false	7	fix: evolve values within column families
+42e6a2b4	2026-08-23	-	uncategorized_main	false	4	feat: add table deletes and projections
+8fc114f5	2026-08-23	-	uncategorized_main	false	17	feat: add typed table runtime
+8cfec354	2026-08-28	-	uncategorized_main	false	3	fix: handle Windows file URLs in C++ tests
+6634d862	2026-08-25	-	uncategorized_main	false	18	refactor: isolate ffi-only APIs
+543a28aa	2026-08-23	-	uncategorized_main	false	8	refactor: make scan cursors own database access
+72c9a084	2026-08-23	-	uncategorized_main	false	16	feat: support historical snapshot resume and active switch
+0c500106	2026-08-15	#13	uncategorized_main	false	18	feat: add GooseFS volume backend (#13)
+dcfc3c6c	2026-08-09	-	uncategorized_main	false	2	fix: pin incremental snapshot bases before retention
+3b07d66a	2026-08-09	-	uncategorized_main	false	3	fix: retain snapshot source files during restore
+5d1dff15	2026-08-09	-	uncategorized_main	false	157	refactor: separate unit tests from source
+5ee705d3	2026-08-08	-	uncategorized_main	false	2	fix: pin incremental snapshot bases before publish
+368cf8fe	2026-08-08	-	uncategorized_main	false	15	refactor: clarify physical file retention
+b72609e7	2026-08-08	-	uncategorized_main	false	8	feat: adopt expanded files asynchronously
+840e1c10	2026-08-08	-	uncategorized_main	false	1	fix: preserve external expand ownership
+b988de65	2026-08-08	-	uncategorized_main	false	10	refactor: persist file replica origins
+56abf866	2026-08-08	-	uncategorized_main	false	10	feat: persist physical file replica routing
+6065d709	2026-08-08	-	uncategorized_main	false	3	refactor: promote tiered file replicas
+d605e8de	2026-08-08	-	uncategorized_main	false	8	refactor: model snapshot copies as replicas
+9a016c8d	2026-08-08	-	uncategorized_main	false	3	refactor: route data files through replicas
+8b1c7b46	2026-08-06	-	uncategorized_main	false	19	feat: add adaptive memtable selection
+349abd1b	2026-08-05	-	uncategorized_main	false	1	fix: seal active memtable scans before collection
+bf8fa36f	2026-08-04	-	uncategorized_main	false	5	fix: add sealed-tail aware memtable inplace update path
+4d63e946	2026-08-04	-	uncategorized_main	false	6	feat: support runtime memtable type switching
+09687c6f	2026-07-29	-	uncategorized_main	false	13	feat(api): expose readonly file loading
+efbe21e4	2026-07-29	-	uncategorized_main	false	2	feat(storage): load readonly files into primary volumes
+9103c26a	2026-07-28	-	uncategorized_main	false	9	feat(storage): backfill primary volumes
+e007cee6	2026-07-25	-	uncategorized_main	false	9	feat: harden runtime manifest publication
+0a20e2c2	2026-07-25	-	uncategorized_main	false	8	feat: publish runtime manifests from writers
+bb7d34a9	2026-07-25	-	uncategorized_main	false	4	feat: add runtime manifest protocol
+4c5bc5e4	2026-07-25	-	uncategorized_main	false	2	refactor: remove unreachable AlreadyApplied variant and update docs
+5660e6f6	2026-07-13	-	uncategorized_main	false	17	feat(sst): add data block checksums
+3236c613	2026-07-12	-	uncategorized_main	false	8	feat(metrics): expand storage metrics
+837a2ddb	2026-06-01	-	uncategorized_main	false	2	fix: materialize snapshots from retained file references
+f2d6509d	2026-05-31	-	uncategorized_main	false	12	feat: support hot block preload for Parquet files
+bd94980b	2026-05-30	-	uncategorized_main	false	13	feat: preload scan-hot blocks locally
+0145481f	2026-05-25	-	uncategorized_main	false	1	chore: minor fmt
+1d2c539f	2026-05-24	-	uncategorized_main	false	15	feat: introduce customized file system registry
+bfd0a16a	2026-05-24	-	uncategorized_main	false	19	feat: return bucket and support further split by bucket and key in scan
+76607b4d	2026-05-17	-	uncategorized_main	false	16	feat: introduce prune shard snapshot tools
+befb72ea	2026-05-12	-	uncategorized_main	false	9	feat: introduce noop governance
+dbf32f9a	2026-05-12	-	uncategorized_main	false	14	feat: add data size in manifest
+d00991f3	2026-05-11	-	uncategorized_main	false	8	feat(java): use consume_next_row for scan
+f65858f3	2026-05-10	-	uncategorized_main	false	1	feat: ensure cf exists when set options
+69c48fff	2026-05-10	-	uncategorized_main	false	13	refactor: remove separated values in memtable
+3c689733	2026-05-09	-	uncategorized_main	false	2	fix: cargo fmt
+0607c6f2	2026-04-30	-	uncategorized_main	false	2	feat: increase l1_base_bytes to enhance storage capacity
+42f0a5a1	2026-04-30	-	uncategorized_main	false	11	feat: introduce max rows limit in scan options
+d420cb2a	2026-04-23	-	uncategorized_main	false	20	feat: introduce restore with new db id and manifest
+346905af	2026-04-23	-	uncategorized_main	false	3	fix: advance next snapshot id after restore
+e2cf493c	2026-04-23	-	uncategorized_main	false	1	fix: retrieve snapshot datafile from tracked info
+62b82750	2026-04-23	-	uncategorized_main	false	7	feat(db): implement access control with DbAccessGuard for lifecycle management
+7ba89165	2026-04-22	-	uncategorized_main	false	1	fix(db): only initialize bucket-range layout for fresh db
+ae887a90	2026-04-17	-	uncategorized_main	false	2	fix: fmt with rust 1.95.0
+02a251af	2026-04-16	-	uncategorized_main	false	2	test(cf): add tests for snapshot read-only and scan plan with column family
+76f01213	2026-04-16	-	uncategorized_main	false	16	fix: remove static usage of configurable num columns
+86789cf3	2026-04-16	-	uncategorized_main	false	3	chore(minor): fix style
+0642236c	2026-04-16	-	uncategorized_main	false	16	feat(cf): add support for column families in structured db
+a859614d	2026-04-16	-	uncategorized_main	false	6	fix: preserve projected read semantics
+203483e2	2026-04-15	-	uncategorized_main	false	14	feat(cf): add column family support for read, write, and scan operations; including java part
+e27105d8	2026-04-15	-	uncategorized_main	false	6	feat(cf): add raw schema builder family APIs
+728efd73	2026-04-15	-	uncategorized_main	false	17	feat(cf): include column id map in global snapshot
+1f6d8901	2026-04-14	-	uncategorized_main	false	1	feat(cf): remove default column family ID usage in readonly db
+a9dd7828	2026-04-13	-	uncategorized_main	false	8	feat(cf): phase 8 - cf-aware snapshot and restore
+9854ecff	2026-04-13	-	uncategorized_main	false	4	feat(cf): phase 7 - cf-aware scan
+6892f495	2026-04-13	-	uncategorized_main	false	4	feat(cf): phase 6 - cf-aware get
+447a42a5	2026-04-13	-	uncategorized_main	false	3	feat: enhance error handling with conditional variable notifications
+8951b321	2026-04-12	-	uncategorized_main	false	1	fix: retry in opendal fs
+eb85935b	2026-04-12	-	uncategorized_main	false	6	feat(CF): phase 5 - wire CF-aware write merge path
+84690bf0	2026-04-11	-	uncategorized_main	false	6	feat(cf): phase 4 - introduce multi lsm tree with cf
+9fba5003	2026-04-11	-	uncategorized_main	false	5	feat(cf): phase 3 - key codec
+01b5a168	2026-04-11	-	uncategorized_main	false	4	feat(cf): phase 2 - cf in options
+75ea9687	2026-04-11	-	uncategorized_main	false	11	feat(cf): phase 1 - introduce column family in schema
+2ff748cf	2026-04-08	-	uncategorized_main	false	2	fixup! feat: checksum for metadata
+48f74573	2026-04-08	-	uncategorized_main	false	17	feat: checksum for metadata
+4d3e5268	2026-04-08	-	uncategorized_main	false	10	fix(java): new way of parsing config json with default value
+22339f35	2026-04-07	-	uncategorized_main	false	30	refactor: use Size for size representation in config
+fd0a7c8c	2026-04-07	-	uncategorized_main	false	3	feat: add template configuration file
+14c19f33	2026-04-07	-	uncategorized_main	false	16	feat: add support for more storage backends
+5a95db6d	2026-04-07	-	uncategorized_main	false	3	feat: allow use default values for parsed config
+e8378974	2026-04-07	-	uncategorized_main	false	21	refactor: impl Into<String> in APIs
+e9070214	2026-04-06	-	uncategorized_main	false	11	feat: add versioning to manifest and parquet metadata
+93823b0b	2026-04-01	-	uncategorized_main	false	6	docs: getting started
+2aab3420	2026-04-01	-	uncategorized_main	false	5	feat(java): resume for single db
+4c16717c	2026-04-01	-	uncategorized_main	false	3	feat: add distributed scan support with ScanPlan and ScanSplit
+2450d480	2026-03-31	-	uncategorized_main	false	9	feat: add timestamp to snapshots
+6ccd2bd1	2026-03-31	-	uncategorized_main	false	17	refactor: update asyncSnapshot to return manifest instead of id
+61d81fd2	2026-03-31	-	uncategorized_main	false	6	fix: restore pre-dedup column projection with zero-cost projected schema
+7dcb34a6	2026-03-29	-	uncategorized_main	false	7	feat: introduce structured database components and enhance read/write operations
+efc7d993	2026-03-29	-	uncategorized_main	false	11	feat(java): add schema management
+225f36be	2026-03-29	-	uncategorized_main	false	11	feat: snapshot retention in coordinator side; and feat(java) related java binding
+2307516f	2026-03-28	-	uncategorized_main	false	21	refactor: introduce get/scan with options
+70a1fe68	2026-03-28	-	uncategorized_main	false	7	refactor: introduce write options
+1f9b6b20	2026-03-26	-	uncategorized_main	false	16	feat(java): add ReadOnlyDb and DbCoordinator bindings with snapshot management
+073348ee	2026-03-25	-	uncategorized_main	false	11	feat: add git commit message in startup
+9935a993	2026-03-23	-	uncategorized_main	false	5	feat(memtable): introduce skiplist memtable
+db7ed17c	2026-03-23	-	uncategorized_main	false	3	feat(parquet): column selection projection to reader
+79480954	2026-03-22	-	uncategorized_main	false	1	fix: resolve DashMap self-deadlock in snapshot file copy
+7634dceb	2026-03-21	-	uncategorized_main	false	10	feat(parquet): phase 6 - enable multi-column schema in writer
+3f172546	2026-03-21	-	uncategorized_main	false	2	feat(parquet): phase 5 - lookup / scan in parquet
+be40ae67	2026-03-21	-	uncategorized_main	false	12	feat(parquet): phase 4 - parquet config
+3eda9e5a	2026-03-20	-	uncategorized_main	false	12	feat(parquet): phase 1 - parquet iter and writer
+c6ccdb10	2026-03-19	-	uncategorized_main	false	5	feat: restore files respecting the offload priority
+061a8e8d	2026-03-18	-	uncategorized_main	false	8	feat: file offload - phase 6 offload by priority
+17d5f12c	2026-03-18	-	uncategorized_main	false	2	feat: file offload - phase 5 loop based on watermark
+c9cb2991	2026-03-17	-	uncategorized_main	false	2	feat: file offload - phase 4 metrics
+4db8cd96	2026-03-17	-	uncategorized_main	false	4	feat: file offload - phase 3 snapshot replica hint
+0a1da7fb	2026-03-17	-	uncategorized_main	false	8	feat: file offload - phase 2 watermark and trigger
+c61d22ec	2026-03-17	-	uncategorized_main	false	3	feat: file offload - phase 1 framework and traits
+12eeae5e	2026-03-16	-	uncategorized_main	false	1	fix: correct meta volume choice
+63b72ec5	2026-03-16	-	uncategorized_main	false	11	feat: restore with volume definition change
+e11fd807	2026-03-15	-	uncategorized_main	false	2	refactor: flatten DataVolume
+db991ec0	2026-03-15	-	uncategorized_main	false	14	feat: specify volume for snapshot, introduce the files copying procedure
+64c6a0d8	2026-03-11	-	uncategorized_main	false	9	feat: enrich merge operator, support customized ones
+c36b093a	2026-03-09	-	uncategorized_main	false	12	refactor: extract trait for db governance
+f11826c0	2026-03-08	-	uncategorized_main	false	10	feat: db lifecycle
+4e56cb50	2026-03-08	-	uncategorized_main	false	7	fix: normalize volume paths
+61eae02a	2026-03-08	-	uncategorized_main	false	18	refactor: use borrowed str in params
+c4d704e4	2026-03-08	-	uncategorized_main	false	2	feat: shrink bucket
+abf43064	2026-03-08	-	uncategorized_main	false	14	refactor: remove memtable and datafile's seq
+d6136140	2026-03-08	-	uncategorized_main	false	19	feat: expand bucket
+52ab6ac5	2026-03-06	-	uncategorized_main	false	25	feat: auto-split lsm
+b69ed4b7	2026-03-05	-	uncategorized_main	false	9	feat: multi-lsm management - version 4: snapshot and recovery
+1c28de8b	2026-03-04	-	uncategorized_main	false	8	feat: multi-lsm management - version 1
+9a7a727b	2026-03-04	-	uncategorized_main	false	3	feat(snapshot): recovery of memtable data
+4517bcda	2026-03-03	-	uncategorized_main	false	5	refactor(snapshot): split module files
+037d5969	2026-03-03	-	uncategorized_main	false	9	feat(snapshot): active memtable snapshot
+7e9ac973	2026-03-02	-	uncategorized_main	false	3	feat(snapshot): cleanup schema and manifest properly
+8e976298	2026-03-01	-	uncategorized_main	false	10	feat: add bucket in db's interface
+5e9814ff	2026-02-28	-	uncategorized_main	false	5	feat: carry schema in memtable
+fcaea49e	2026-02-28	-	uncategorized_main	false	12	feat: basic schema evolution with add/delete column
+cb30d78d	2026-02-28	-	uncategorized_main	false	4	refactor: use schema everywhere
+e0aef2d3	2026-02-27	-	uncategorized_main	false	16	feat: persistence of schema
+0ba1ca16	2026-02-27	-	uncategorized_main	false	14	feat: introduce schema management
+0e0b0d56	2026-02-26	-	uncategorized_main	false	4	feat: some built-in merge operators and it cases
+4c1fc3fa	2026-02-26	-	uncategorized_main	false	10	refactor: internal payload based on Bytes
+07dec631	2026-02-25	-	uncategorized_main	false	5	feat(snapshot): resume db
+465aa4ad	2026-02-25	-	uncategorized_main	false	3	feat(file): list in file system
+b535d37d	2026-02-24	-	uncategorized_main	false	8	feat(snapshot): incremental manifest
+50063651	2026-02-23	-	uncategorized_main	false	5	feat: scan for read only db and proxy
+dd1a8d4e	2026-02-23	-	uncategorized_main	false	7	feat: db scan interface
+7c8f2dd6	2026-02-22	-	uncategorized_main	false	4	feat: allow oversized key value putting in memtable
+aafecbb8	2026-02-21	-	uncategorized_main	false	10	feat: vec memtable
+8770ed59	2026-02-17	-	uncategorized_main	false	5	feat: posix fs
+74a7a1f7	2026-02-16	-	uncategorized_main	false	18	refactor: extract metrics manager
+82930fba	2026-02-15	-	uncategorized_main	false	8	feat: introduce single node db
+fb21c0b2	2026-02-15	-	uncategorized_main	false	3	feat: add db's put/merge/delete methods
+838b861e	2026-02-15	-	uncategorized_main	false	7	feat: add ReadOptions for column selection in queries
+4b7fb268	2026-02-15	-	uncategorized_main	false	2	fix: binary search index error
+4b0a9f94	2026-02-15	-	uncategorized_main	false	16	feat(SST): block compress with lz4
+274c8e0b	2026-02-08	-	uncategorized_main	false	52	chore: convert to rust workspace
+3dbf4d3d	2026-02-07	-	uncategorized_main	false	7	feat: support config file
+237ec6e0	2026-02-07	-	uncategorized_main	false	4	fix: absolute path in snapshot manifest
+bbdaceca	2026-02-07	-	uncategorized_main	false	8	feat: support multi volume for data
+b15a6bfe	2026-02-07	-	uncategorized_main	false	13	refactor: split volume for meta and data
+bde6115a	2026-02-06	-	uncategorized_main	false	9	refactor: centralized manifest/snapshot paths and unify file manager's path
+2d72c15a	2026-02-06	-	uncategorized_main	false	7	feat: introduce read proxy
+248f0e67	2026-02-05	-	uncategorized_main	false	5	feat: introduce maintainer node
+ba72cd86	2026-02-03	-	uncategorized_main	false	6	feat: distributed governance first version
+4cefb43a	2026-02-01	-	uncategorized_main	false	5	feat: recover writable db from snapshot
+224004f8	2026-02-01	-	uncategorized_main	false	14	feat: init metrics
+179f4b6e	2026-02-01	-	uncategorized_main	false	6	feat: readonly db
+f2535b89	2026-02-01	-	uncategorized_main	false	10	fix: wire LSM and file deletion
+45d8f5b7	2026-02-01	-	uncategorized_main	false	6	feat(snapshot): auto-snapshot and auto-expiration, manual retention
+9da170a7	2026-01-31	-	uncategorized_main	false	4	feat(snapshot): expire snapshot and ref/deref the tracked files
+c0824fc0	2026-01-29	-	uncategorized_main	false	3	refactor: get value from db state snapshot
+995df274	2026-01-28	-	uncategorized_main	false	6	refactor: introduce global db state to carry the memtable and lsm
+c3994010	2026-01-27	-	uncategorized_main	false	6	refactor: make LSMTree lockless for read
+1ad0f768	2026-01-25	-	uncategorized_main	false	5	test: db read write it case
+87e0cecd	2026-01-24	-	uncategorized_main	false	6	feat: maintain immutable memtables; add sequence ID tracking for data files and memtables
+b349f24f	2026-01-24	-	uncategorized_main	false	5	feat: implement key lookup across memtable and LSM levels
+474db987	2026-01-23	-	uncategorized_main	false	4	feat: basic db definition and configuration
+7149affc	2026-01-23	-	uncategorized_main	false	4	feat: add memtable trait and hash-index implementation
+8be30019	2026-01-22	#8	uncategorized_main	false	12	feat: implement FileManager for centralized file lifecycle management (#8)
+615cd77d	2026-01-20	#4	uncategorized_main	false	5	feat: implement row codec for Key and Value types in SST files (#4)
+d488eecb	2026-01-20	-	uncategorized_main	false	2	feat: define key and value with multi columns
+3a2fa1b3	2026-01-19	#1	uncategorized_main	false	8	chore: fmt and github ci (#1)
+5624f607	2026-01-18	-	uncategorized_main	false	11	feat: file interfaces with opendal impl
+2e190caf	2026-01-18	-	uncategorized_main	false	4	chore: init stellakv project
