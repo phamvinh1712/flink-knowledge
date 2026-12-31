@@ -41,9 +41,36 @@ Before rewriting SlateDB's storage architecture (e.g., adding Leveled compaction
    - Add exclusive `cluster_id` / `job_id` prefix fencing (`repro_5a`) and fix empty `.compactions` returning `UNIX_EPOCH` (`repro_5b`).
    - Add bottommost-level ZSTD compression (`-34%` disk / `-38%` checkpoint size proven in `rocksdb-config-bench.md`).
 
-## 2. Unified 20-Bug Priority Catalog (`v0.18.1-SNAPSHOT`)
+## 2. Flink `StateBackend` Fix Priority Order (`Flink #1` → `#20`)
 
-All 20 bugs verified live on `HEAD 5918e6f17bb`, ranked by **(data-loss / correctness impact) × (ease of fix)** (~3 hours total patch time):
+Ranking the 20 bugs specifically for **Apache Flink `StateBackend` production readiness** shifts 6 bugs sharply upward (`repro_2`, `repro_3`, `repro_8`, `repro_1`, `repro_18`, `repro_19`) because Flink shares one TM cache across subtasks, fails over across NTP-skewed pods, rescales via projected clones, and delegates checkpoint ownership to JobManager `SharedStateRegistry` — while `repro_10` drops `#3 → #15` when Flink runs `wal_enabled: false` *(jumps back to **`Flink #1`** if WAL is enabled)*:
+
+| Flink Rank | Gen Rank | Repro | Tier | Fix Effort | Flink-Specific Failure Mode |
+| :---: | :---: | :--- | :---: | :--- | :--- |
+| **1** | #10 | `repro_2` | **Flink P0** | ~8 lines (8 min) | Autonomous GC expires checkpoints behind JM `SharedStateRegistry` (`FLINK-25395` class) → unrestorable job. |
+| **2** | #11 | `repro_3` | **Flink P0** | ~10 lines (10 min) | Shared TM `FoyerCache` duplicate `db_cache_id` (`0`) serves Operator A's state to Operator B. |
+| **3** | #1 | `repro_12` | **Flink P0** | ~6 lines (5 min) | `delete_db(true)` on pre-rescale subtask wipes parent SSTs out from under live rescaled clones (`ObjectNotFound`). |
+| **4** | #4 | `repro_4` | **Flink P0** | ~12 lines (10 min) | `CompactionFilter` TTL cleanup corrupts pinned checkpoint snapshot & resurrects deleted keys from deeper `SR`s. |
+| **5** | #14 | `repro_8` | **Flink P0** | ~10 lines (15 min) | Routine `-5 ms` NTP skew across K8s TMs passes `Db::open()`, then kills `Db` on first `put()` → failover crash-loop. |
+| **6** | #5 | `repro_7` | **Flink P1** | ~3 lines (3 min) | Native SlateDB TTL compaction mutates live pinned checkpoint `DbSnapshot`. |
+| **7** | #6 | `repro_6` | **Flink P1** | ~15 lines (15 min) | Read path returns expired TTL state; `ListState` (`MergeOperator`) resurrects expired elements until compaction mutates list. |
+| **8** | #15 | `repro_1` | **Flink P1** | ~8 lines (10 min) | 20 s NTP lag on remote `CompactionWorker` pods deletes in-flight SST & crashes worker (`v0.18.1`) or corrupts manifest (`v0.14.1`). |
+| **9** | #7 | `repro_13` | **Flink P1** | ~3 lines (5 min) | Default `enable_trivial_move: true` pushes disjoint `KeyGroup` L0 SSTs to `SR 0`, bypassing `CompactionFilter` & TTL purge. |
+| **10** | #16 | `repro_5` | **Flink P1** | ~15 lines (15 min) | Shared S3 prefix lets Job 2 overwrite Job 1 (`FLINK-12296`); idle subtasks with empty `.compactions` disable SST GC forever. |
+| **11** | #2 | `repro_9` | **Flink P2** | ~5 lines (5 min) | Ops auditing S3 bloat with GC `dry_run: true` still deletes checkpoints & advances `/gc/manifest.boundary`. |
+| **12** | #12 | `repro_14` | **Flink P2** | ~5 lines (10 min) | `delete_db(true)` does not fence zombie TMs, which resurrect orphaned SSTs under the deleted prefix. |
+| **13** | #18 | `repro_18` | **Flink P2** | ~10 lines (15 min) | Remote `Admin::run_compactor()` silently strips `[KeyGroup\|Key]` prefix bloom filters needed by `MapState` scans. |
+| **14** | #19 | `repro_19` | **Flink P2** | ~8 lines (10 min) | `warm_sst` warms only 1 view of split SSTs after scale-up→scale-down union, leaving other key-groups cold on S3. |
+| **15** | #3 | `repro_10` | **Flink P2** | ~15 lines (15 min) | Detached checkpoint omits durable WAL writes (**Flink `#1`** if `wal_enabled: true`; inactive when `wal_enabled: false`). |
+| **16** | #13 | `repro_15` | **Flink P3** | ~6 lines (10 min) | Empty/inverted scan range aborts whole TM JVM via Rust panic (guardable in Flink adapter before JNI). |
+| **17** | #8 | `repro_11` | **Flink P3** | ~2 lines (2 min) | `BloomFilterPolicy::new(0)` divides by zero on L0 flush (guardable in Flink config validation). |
+| **18** | #9 | `repro_16` | **Flink P3** | 1 line (1 min) | `Ttl::ExpireAfterMillis(i64::MAX)` panics `writer` (guardable by clamping `Long.MAX_VALUE` → `NoExpiry`). |
+| **19** | #17 | `repro_17` | **Flink P3** | ~6 lines (5 min) | `Admin::list_compactions` crashes on concurrent GC (admin/metrics path only). |
+| **20** | #20 | `repro_20` | **Flink P3** | ~5 lines (10 min) | Union wipes `SequenceTracker` (Flink uses explicit checkpoint IDs); no-op `delete_checkpoint` churns manifests. |
+
+## 3. Detailed 20-Bug Catalog (`v0.18.1-SNAPSHOT`, General Severity × Fix Ease)
+
+All 20 bugs verified live on `HEAD 5918e6f17bb` (~3 hours total patch time):
 
 ### Tier 1 — P0: Critical Data Loss & Snapshot Corruption (~35 min total)
 
@@ -77,7 +104,7 @@ All 20 bugs verified live on `HEAD 5918e6f17bb`, ranked by **(data-loss / correc
 19. **`warm_sst` skips additional views of split SSTs (`repro_19`, `db_cache_manager.rs:19-62`, ~8 lines / 10 min):** `find_sst` uses `.find()`, assuming 1 view per physical SST ID; on Flink scale-up→scale-down union DBs with 2 disjoint views of 1 SST, only 1 view is warmed.
 20. **Union wipes `SequenceTracker` + no-op `Admin::delete_checkpoint` churns manifests (`repro_20`, `manifest/mod.rs:1532-1565`, `admin.rs:607-625`, ~5 lines / 10 min):** `cloned_from_union` starts from empty `ManifestCore::new()` (wiping sequence→timestamp history), and `Admin::delete_checkpoint` unconditionally writes a new manifest version even when the UUID does not exist.
 
-## 3. Verified Non-Bugs (Checked & Cleared During Audit)
+## 4. Verified Non-Bugs (Checked & Cleared During Audit)
 
 To avoid wasted rework in future audits, these candidate areas were directly checked on `HEAD 5918e6f17bb` and confirmed safe:
 - **`SequenceTracker::insert` (`seq_tracker.rs:101`):** Negative `(ts_secs - last_ts) < 60` returns early (no panic on backward clock steps), and `decode_sequence_tracker` properly restores `last_recorded_ts`.
