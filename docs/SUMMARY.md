@@ -14,6 +14,7 @@
   - [Live Docker Benchmark: RocksDB Rescale & Savepoint Disk Sizing (Flink 1.20 & 2.0)](experiments/rocksdb-disk-sizing-bench.md)
   - [Live Docker Benchmark: RocksDB Disk-Reduction Configs Isolated (Flink 2.0)](experiments/rocksdb-config-bench.md)
   - [Source Audit: RocksDB, FRocksDB & Flink Disk-Reduction Configs](sources/rocksdb-disk-reduction-config-audit.md)
+  - [Source Audit: FRocksDB Fork Diff & Rationale (4.11.2 → 8.10.0)](sources/frocksdb-fork-audit.md)
   - [Industry Comparison: Stream Engines Using RocksDB vs. RisingWave Hummock](sources/stream-engines-rocksdb-vs-hummock.md)
   - [Source Audit: SlateDB Internal Architecture vs. RocksDB & Flink Fit](sources/slatedb-architecture-and-flink-fit.md)
   - [Source Audit: SlateDB Garbage Collector & Compactor Internals vs. RocksDB](sources/slatedb-gc-and-compactor-audit.md)
@@ -78,4 +79,4 @@
 - [2026-12-28: Live Docker RocksDB Disk Benchmark & Autoscaler Disk-Safety Guide](log/2026-12-28.md)
 - [2026-12-29: RocksDB/FRocksDB Disk-Reduction Config Audit & Isolated Docker Benchmarks](log/2026-12-29.md)
 - [2026-12-30: RisingWave Barrier, SlateDB Census & flink-slatedb-poc Audit](log/2026-12-30.md)
-- [2026-12-31: Cobble Audit, 4-Engine Comparison & 20 Live SlateDB Bug Reproducers](log/2026-12-31.md)
+- [2026-12-31: Cobble Audit, 20 SlateDB Reproducers & FRocksDB Fork Audit](log/2026-12-31.md)
