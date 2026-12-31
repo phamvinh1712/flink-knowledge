@@ -1,0 +1,17 @@
+[package]
+name = "slatedb-hardening-repros"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+async-trait = "0.1.82"
+bytes = "1.7.1"
+chrono = "0.4.41"
+futures = "0.3.30"
+object_store = "0.14.2"
+slatedb = { path = "/Users/vinhpham/Documents/GitHub/slatedb/slatedb", default-features = false, features = ["foyer", "compaction_filters", "wal_disable", "test-util"] }
+slatedb-common = { path = "/Users/vinhpham/Documents/GitHub/slatedb/slatedb-common", features = ["test-util"] }
+tokio = { version = "1.47.1", features = ["macros", "rt-multi-thread", "sync", "time"] }
+tokio-util = "0.7.16"
+ulid = "1.2.1"
