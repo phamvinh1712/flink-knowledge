@@ -22,9 +22,9 @@ use object_store::{
 use slatedb::admin::AdminBuilder;
 use slatedb::compactor::{CompactionSpec, CompactionStatus, SourceId};
 use slatedb::config::{
-    CheckpointOptions, CompactionWorkerOptions, CompactorOptions, FlushOptions, FlushType,
-    GarbageCollectorDirectoryOptions, GarbageCollectorOptions, MergeOptions,
-    PutOptions as DbPutOptions, Settings, SstBlockSize, Ttl, WriteOptions,
+    CheckpointOptions, CheckpointScope, CloseOptions, CompactionWorkerOptions, CompactorOptions,
+    FlushOptions, FlushType, GarbageCollectorDirectoryOptions, GarbageCollectorOptions,
+    MergeOptions, PutOptions as DbPutOptions, Settings, SstBlockSize, Ttl, WriteOptions,
 };
 use slatedb::db_cache::foyer::FoyerCache;
 use slatedb::db_cache::CacheTarget;
@@ -2769,4 +2769,1169 @@ async fn repro_20_union_wipes_sequence_tracker_and_delete_checkpoint_churns_mani
         manifest_id_before + 3,
         "BUG REPRODUCED (B): delete_checkpoint on nonexistent ID wrote 3 redundant manifests ({manifest_id_before} -> {manifest_id_after})"
     );
+}
+
+// =============================================================================
+// REPROS 21–31: Deep Subsystem Audit — 11 Additional Critical/High Engine Bugs
+// (Strict zero-fake-bug bar: every bug violates SlateDB invariants/contracts)
+// =============================================================================
+
+/// REPRO 21 (`merge_operator.rs:387-390`):
+/// `MergeOperatorIterator::seek()` unconditionally clears `self.buffered_entry = None`
+/// even when the buffered entry's key is `>= next_key` (and `self.delegate` has already
+/// advanced past it!). Calling `iter.seek(b"k2")` right after reading a merge-only key
+/// `k1` silently causes:
+///   (A) Silent key loss: `k2` vanishes completely (`iter.next()` jumps to `k3`!).
+///   (B) Silent ListState value corruption: `k2`'s newest merge operand (`"delta"`) is
+///       dropped from `buffered_entry`, returning stale `"base"` instead of `"base+delta"`!
+#[tokio::test]
+async fn repro_21_merge_operator_seek_drops_buffered_key_and_corrupts_value() {
+    let store: Arc<dyn ObjectStore> = Arc::new(InMemory::new());
+    let settings = Settings {
+        flush_interval: None,
+        compactor_options: None,
+        garbage_collector_options: None,
+        ..Default::default()
+    };
+
+    // Case A: Silent key loss (`k2` vanishes completely on `seek(b"k2")`).
+    {
+        let db = Db::builder("/repro-merge-seek-loss", store.clone())
+            .with_settings(settings.clone())
+            .with_merge_operator(Arc::new(ConcatMergeOperator))
+            .with_db_cache_disabled()
+            .build()
+            .await
+            .unwrap();
+        db.merge(b"k1", b"m1").await.unwrap();
+        db.put(b"k2", b"v2").await.unwrap();
+        db.put(b"k3", b"v3").await.unwrap();
+
+        let mut iter = db.scan(..).await.unwrap();
+        let first = iter.next().await.unwrap().unwrap();
+        assert_eq!(first.key.as_ref(), b"k1");
+        assert_eq!(first.value.as_ref(), b"m1");
+
+        // Seeking to `k2` drops `buffered_entry` (which held `k2`); delegate is already at `k3`!
+        iter.seek(b"k2").await.unwrap();
+        let second = iter.next().await.unwrap().unwrap();
+        assert_eq!(
+            second.key.as_ref(),
+            b"k3",
+            "BUG REPRODUCED (A): MergeOperatorIterator::seek(b\"k2\") silently dropped key `k2`!"
+        );
+        db.close().await.unwrap();
+    }
+
+    // Case B: Silent ListState value corruption (newest merge operand dropped!).
+    {
+        let db = Db::builder("/repro-merge-seek-corrupt", store.clone())
+            .with_settings(settings)
+            .with_merge_operator(Arc::new(ConcatMergeOperator))
+            .with_db_cache_disabled()
+            .build()
+            .await
+            .unwrap();
+        db.merge(b"k1", b"m1").await.unwrap();
+        db.put(b"k2", b"base").await.unwrap();
+        db.merge(b"k2", b"delta").await.unwrap();
+
+        // Sanity check: direct get returns full merged value `"basedelta"`.
+        assert_eq!(
+            db.get(b"k2").await.unwrap(),
+            Some(Bytes::from_static(b"basedelta"))
+        );
+
+        let mut iter = db.scan(..).await.unwrap();
+        let first = iter.next().await.unwrap().unwrap();
+        assert_eq!(first.key.as_ref(), b"k1");
+
+        // `seek(b"k2")` drops `("k2", Merge("delta"))` from `buffered_entry`, leaving only `("k2", Value("base"))`!
+        iter.seek(b"k2").await.unwrap();
+        let second = iter.next().await.unwrap().unwrap();
+        assert_eq!(second.key.as_ref(), b"k2");
+        assert_eq!(
+            second.value.as_ref(),
+            b"base",
+            "BUG REPRODUCED (B): MergeOperatorIterator::seek(b\"k2\") silently dropped merge operand `delta`!"
+        );
+        db.close().await.unwrap();
+    }
+}
+
+/// REPRO 22 (`clone.rs:319-335` & `manifest/mod.rs:163-167`):
+/// When both `CloneSourceSpec::with_projection_range` and `CloneBuilder::with_projection_range`
+/// are specified and their intersection is empty, `BytesRange::intersect` returns `None`,
+/// which `build_source` passes as `ProjectionConfig { global_range: None }`. `is_noop()` then
+/// returns `true` and skips projection entirely — silently cloning 100% of the source DB
+/// (including keys outside BOTH ranges)!
+#[tokio::test]
+async fn repro_22_disjoint_projection_range_silently_clones_entire_source_db() {
+    let store: Arc<dyn ObjectStore> = Arc::new(InMemory::new());
+    let parent_path = "/repro-disjoint-proj-parent";
+    let clone_path = "/repro-disjoint-proj-clone";
+
+    let settings = Settings {
+        flush_interval: None,
+        wal_enabled: false,
+        compactor_options: None,
+        garbage_collector_options: None,
+        ..Default::default()
+    };
+
+    let parent = Db::builder(parent_path, store.clone())
+        .with_settings(settings.clone())
+        .with_db_cache_disabled()
+        .build()
+        .await
+        .unwrap();
+    parent.put(b"a1", b"in_source_range_only").await.unwrap();
+    parent.put(b"p1", b"in_global_range_only").await.unwrap();
+    parent.put(b"z9", b"outside_BOTH_ranges").await.unwrap();
+    parent
+        .flush_with_options(FlushOptions {
+            flush_type: FlushType::MemTable,
+        })
+        .await
+        .unwrap();
+    parent.close().await.unwrap();
+
+    // Source range `[a..m)` intersected with global range `[n..z)` is EMPTY!
+    AdminBuilder::new(clone_path, store.clone())
+        .build()
+        .create_clone_builder_from_source(
+            CloneSourceSpec::new(parent_path).with_projection_range((
+                Bound::Included(Bytes::from_static(b"a")),
+                Bound::Excluded(Bytes::from_static(b"m")),
+            )),
+        )
+        .with_projection_range(Some((
+            Bound::Included(Bytes::from_static(b"n")),
+            Bound::Excluded(Bytes::from_static(b"z")),
+        )))
+        .build()
+        .await
+        .unwrap();
+
+    let clone = Db::builder(clone_path, store.clone())
+        .with_settings(settings)
+        .with_db_cache_disabled()
+        .build()
+        .await
+        .unwrap();
+
+    // BUG: Every single key — including `z9` which is outside BOTH `[a..m)` and `[n..z)` — leaked into the clone!
+    assert_eq!(
+        clone.get(b"a1").await.unwrap(),
+        Some(Bytes::from_static(b"in_source_range_only")),
+        "BUG REPRODUCED: disjoint projection silently cloned unprojected key `a1`"
+    );
+    assert_eq!(
+        clone.get(b"z9").await.unwrap(),
+        Some(Bytes::from_static(b"outside_BOTH_ranges")),
+        "BUG REPRODUCED: disjoint projection silently leaked key `z9` outside BOTH ranges!"
+    );
+
+    clone.close().await.unwrap();
+}
+
+/// REPRO 23 (`compactor.rs:1326-1340` & `size_tiered_compaction.rs:274-328`):
+/// `validate_compaction` checks only destination claims (`has_destination_claim`), never
+/// source overlap across in-flight compactions. Two concurrent jobs:
+///   - `J1`: `[SR(3), SR(2)] -> SR(2)`
+///   - `J2`: `[SR(2), SR(1)] -> SR(1)`
+/// both pass validation because destinations `2 != 1`. When `J1` commits first (reusing
+/// ID `2` for `SR(2)_new`), `J2` STILL passes final validation against `[SR(2)_new, SR(1)]`
+/// and replaces both with `SR(1)_new` — silently ERASING all of `SR(3)`'s keys and rolling
+/// back `k` from `"v3"` to `"v2"`!
+#[tokio::test]
+async fn repro_23_concurrent_overlapping_compactions_erase_sr_and_rollback_state() {
+    let raw_store: Arc<dyn ObjectStore> = Arc::new(InMemory::new());
+    let db_path = "/repro-concurrent-sr-overlap-loss";
+    let base_ms: i64 = 1_000_000 * 1_000;
+    let clock = Arc::new(MockSystemClock::with_time(base_ms));
+
+    let settings = Settings {
+        flush_interval: None,
+        wal_enabled: false,
+        compactor_options: None,
+        garbage_collector_options: None,
+        ..Default::default()
+    };
+
+    let db = Db::builder(db_path, raw_store.clone())
+        .with_settings(settings)
+        .with_system_clock(clock.clone())
+        .with_db_cache_disabled()
+        .build()
+        .await
+        .unwrap();
+    let admin = AdminBuilder::new(db_path, raw_store.clone())
+        .with_system_clock(clock.clone())
+        .build();
+
+    // Start a coordinator with an embedded worker just to seed SR(1), SR(2), SR(3) cleanly.
+    let setup_compactor = CompactorBuilder::new(db_path, raw_store.clone())
+        .with_options(CompactorOptions {
+            poll_interval: Duration::from_millis(20),
+            commit_compacted_interval: Duration::from_millis(20),
+            worker: Some(CompactionWorkerOptions {
+                compactions_poll_interval: Duration::from_millis(20),
+                heartbeat_interval: Duration::from_millis(50),
+                ..Default::default()
+            }),
+            scheduler_options: HashMap::from([(
+                "min_compaction_sources".to_string(),
+                "99".to_string(),
+            )]),
+            ..Default::default()
+        })
+        .with_system_clock(clock.clone())
+        .build();
+    let setup_task = {
+        let c = setup_compactor.clone();
+        tokio::spawn(async move {
+            let _ = c.run().await;
+        })
+    };
+    tokio::time::sleep(Duration::from_millis(30)).await;
+
+    // Seed SR(1) = {k: "v1"}, SR(2) = {k: "v2"}, SR(3) = {k: "v3", only_in_sr3: "alive"}.
+    for (dst, entries) in [
+        (1u32, vec![(b"k".as_slice(), b"v1".as_slice())]),
+        (2u32, vec![(b"k".as_slice(), b"v2".as_slice())]),
+        (
+            3u32,
+            vec![
+                (b"k".as_slice(), b"v3".as_slice()),
+                (b"only_in_sr3".as_slice(), b"alive".as_slice()),
+            ],
+        ),
+    ] {
+        for (k, v) in entries {
+            db.put(k, v).await.unwrap();
+        }
+        db.flush_with_options(FlushOptions {
+            flush_type: FlushType::MemTable,
+        })
+        .await
+        .unwrap();
+        let m = admin.read_manifest(None).await.unwrap().unwrap();
+        let l0_id = m.l0()[0].id;
+        admin
+            .submit_compaction(CompactionSpec::new(vec![SourceId::SstView(l0_id)], dst))
+            .await
+            .unwrap();
+        let mut done = false;
+        for _ in 0..100 {
+            clock.advance(Duration::from_millis(50)).await;
+            tokio::time::sleep(Duration::from_millis(10)).await;
+            let cur = admin.read_manifest(None).await.unwrap().unwrap();
+            if cur.l0().is_empty() && cur.compacted().iter().any(|sr| sr.id == dst) {
+                done = true;
+                break;
+            }
+        }
+        assert!(done, "failed to seed SR({dst})");
+    }
+    let _ = setup_compactor.stop().await;
+    let _ = setup_task.await;
+    db.close().await.unwrap();
+
+    // Confirm initial manifest has [SR(3), SR(2), SR(1)] and both keys are latest.
+    let m_init = admin.read_manifest(None).await.unwrap().unwrap();
+    let sr_ids: Vec<u32> = m_init.compacted().iter().map(|sr| sr.id).collect();
+    assert_eq!(sr_ids, vec![3, 2, 1]);
+
+    // Start coordinator (worker: None, max_concurrent_compactions: 4).
+    let coord = CompactorBuilder::new(db_path, raw_store.clone())
+        .with_options(CompactorOptions {
+            poll_interval: Duration::from_millis(20),
+            commit_compacted_interval: Duration::from_millis(20),
+            max_concurrent_compactions: 4,
+            worker: None,
+            scheduler_options: HashMap::from([(
+                "min_compaction_sources".to_string(),
+                "99".to_string(),
+            )]),
+            ..Default::default()
+        })
+        .with_system_clock(clock.clone())
+        .build();
+    let coord_task = {
+        let c = coord.clone();
+        tokio::spawn(async move {
+            let _ = c.run().await;
+        })
+    };
+    tokio::time::sleep(Duration::from_millis(30)).await;
+
+    // Submit J2 = [SR(2), SR(1)] -> SR(1) FIRST and let hooked W2 claim & upload SR(1)_new,
+    // pausing right before W2 commits Compacted!
+    let hooked_store = Arc::new(HookOnCompactedWriteStore::new(raw_store.clone()));
+    hooked_store.arm();
+    let w2 = Arc::new(
+        CompactionWorkerBuilder::new(db_path, hooked_store.clone() as Arc<dyn ObjectStore>)
+            .with_options(CompactionWorkerOptions {
+                compactions_poll_interval: Duration::from_millis(20),
+                heartbeat_interval: Duration::from_millis(50),
+                ..Default::default()
+            })
+            .with_system_clock(clock.clone())
+            .build()
+            .await
+            .unwrap(),
+    );
+    let w2_task = {
+        let w = w2.clone();
+        tokio::spawn(async move {
+            let _ = w.run().await;
+        })
+    };
+
+    admin
+        .submit_compaction(CompactionSpec::new(
+            vec![SourceId::SortedRun(2), SourceId::SortedRun(1)],
+            1,
+        ))
+        .await
+        .unwrap();
+
+    // Advance clock until W2 has read initial [SR(3), SR(2), SR(1)] and uploaded SR(1)_new (paused!).
+    let w2_wait = hooked_store.wait_for_sst_write();
+    tokio::pin!(w2_wait);
+    let mut w2_paused = false;
+    for _ in 0..100 {
+        clock.advance(Duration::from_millis(50)).await;
+        tokio::select! {
+            _ = &mut w2_wait => {
+                w2_paused = true;
+                break;
+            }
+            _ = tokio::time::sleep(Duration::from_millis(10)) => {}
+        }
+    }
+    assert!(w2_paused, "W2 should pause right after writing SR(1)_new");
+
+    // Now submit OVERLAPPING J1 = [SR(3), SR(2)] -> SR(2) while J2 is still Running!
+    // BUG: Coordinator validates and promotes J1 despite overlapping source SR(2)!
+    admin
+        .submit_compaction(CompactionSpec::new(
+            vec![SourceId::SortedRun(3), SourceId::SortedRun(2)],
+            2,
+        ))
+        .await
+        .unwrap();
+
+    let w1 = Arc::new(
+        CompactionWorkerBuilder::new(db_path, raw_store.clone())
+            .with_options(CompactionWorkerOptions {
+                compactions_poll_interval: Duration::from_millis(20),
+                heartbeat_interval: Duration::from_millis(50),
+                ..Default::default()
+            })
+            .with_system_clock(clock.clone())
+            .build()
+            .await
+            .unwrap(),
+    );
+    let w1_task = {
+        let w = w1.clone();
+        tokio::spawn(async move {
+            let _ = w.run().await;
+        })
+    };
+
+    // Wait for W1 + coordinator to commit J1 -> manifest is now [SR(2)_new, SR(1)].
+    let mut j1_committed = false;
+    for _ in 0..100 {
+        clock.advance(Duration::from_millis(50)).await;
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        let cur = admin.read_manifest(None).await.unwrap().unwrap();
+        let ids: Vec<u32> = cur.compacted().iter().map(|sr| sr.id).collect();
+        if ids == vec![2, 1] {
+            j1_committed = true;
+            break;
+        }
+    }
+    assert!(
+        j1_committed,
+        "J1 should commit [SR(2)_new, SR(1)] while J2 is paused"
+    );
+
+    // Release W2 -> J2 commits [SR(1)_new] because destination ID `2` was reused, bypassing validation!
+    hooked_store.release();
+    let mut j2_committed = false;
+    for _ in 0..100 {
+        clock.advance(Duration::from_millis(50)).await;
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        let cur = admin.read_manifest(None).await.unwrap().unwrap();
+        let ids: Vec<u32> = cur.compacted().iter().map(|sr| sr.id).collect();
+        if ids == vec![1] {
+            j2_committed = true;
+            break;
+        }
+    }
+    let _ = w1.stop().await;
+    let _ = w2.stop().await;
+    let _ = coord.stop().await;
+    let _ = w1_task.await;
+    let _ = w2_task.await;
+    let _ = coord_task.await;
+    assert!(j2_committed, "J2 erroneously committed over J1's SR(2)_new");
+
+    // Verify catastrophic silent data loss & state rollback!
+    let reader = DbReader::builder(db_path, raw_store.clone())
+        .with_system_clock(clock)
+        .with_db_cache_disabled()
+        .build()
+        .await
+        .unwrap();
+    assert_eq!(
+        reader.get(b"only_in_sr3").await.unwrap(),
+        None,
+        "BUG REPRODUCED: concurrent overlapping compaction silently ERASED `only_in_sr3`!"
+    );
+    assert_eq!(
+        reader.get(b"k").await.unwrap(),
+        Some(Bytes::from_static(b"v2")),
+        "BUG REPRODUCED: concurrent overlapping compaction silently ROLLED BACK `k` from `v3` to `v2`!"
+    );
+    reader.close().await.unwrap();
+}
+
+/// ObjectStore wrapper that fails PUTs matching a path substring while armed.
+#[derive(Debug)]
+struct FailPutOnSubstringStore {
+    inner: Arc<dyn ObjectStore>,
+    fail_substring: String,
+    armed: Arc<AtomicBool>,
+    non_retryable: bool,
+    attempts: Arc<AtomicUsize>,
+}
+
+impl std::fmt::Display for FailPutOnSubstringStore {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "FailPutOnSubstringStore({})", self.inner)
+    }
+}
+
+#[async_trait]
+impl ObjectStore for FailPutOnSubstringStore {
+    async fn put_opts(
+        &self,
+        location: &Path,
+        payload: PutPayload,
+        opts: PutOptions,
+    ) -> object_store::Result<PutResult> {
+        if self.armed.load(Ordering::SeqCst) && location.as_ref().contains(&self.fail_substring) {
+            self.attempts.fetch_add(1, Ordering::SeqCst);
+            if self.non_retryable {
+                return Err(object_store::Error::NotSupported {
+                    source: Box::new(std::io::Error::new(
+                        std::io::ErrorKind::Unsupported,
+                        "injected non-retryable S3 error",
+                    )),
+                });
+            }
+            return Err(object_store::Error::Generic {
+                store: "FailPutOnSubstringStore",
+                source: Box::new(std::io::Error::new(
+                    std::io::ErrorKind::ConnectionReset,
+                    "injected transient S3 error",
+                )),
+            });
+        }
+        self.inner.put_opts(location, payload, opts).await
+    }
+
+    async fn put_multipart_opts(
+        &self,
+        location: &Path,
+        opts: PutMultipartOptions,
+    ) -> object_store::Result<Box<dyn MultipartUpload>> {
+        if self.armed.load(Ordering::SeqCst) && location.as_ref().contains(&self.fail_substring) {
+            self.attempts.fetch_add(1, Ordering::SeqCst);
+            if self.non_retryable {
+                return Err(object_store::Error::NotSupported {
+                    source: Box::new(std::io::Error::new(
+                        std::io::ErrorKind::Unsupported,
+                        "injected non-retryable S3 multipart error",
+                    )),
+                });
+            }
+            return Err(object_store::Error::Generic {
+                store: "FailPutOnSubstringStore",
+                source: Box::new(std::io::Error::new(
+                    std::io::ErrorKind::ConnectionReset,
+                    "injected transient S3 multipart error",
+                )),
+            });
+        }
+        self.inner.put_multipart_opts(location, opts).await
+    }
+
+    async fn get_opts(
+        &self,
+        location: &Path,
+        options: GetOptions,
+    ) -> object_store::Result<GetResult> {
+        self.inner.get_opts(location, options).await
+    }
+
+    fn delete_stream(
+        &self,
+        locations: BoxStream<'static, object_store::Result<Path>>,
+    ) -> BoxStream<'static, object_store::Result<Path>> {
+        self.inner.delete_stream(locations)
+    }
+
+    fn list(&self, prefix: Option<&Path>) -> BoxStream<'static, object_store::Result<ObjectMeta>> {
+        self.inner.list(prefix)
+    }
+
+    async fn list_with_delimiter(&self, prefix: Option<&Path>) -> object_store::Result<ListResult> {
+        self.inner.list_with_delimiter(prefix).await
+    }
+
+    async fn copy_opts(
+        &self,
+        from: &Path,
+        to: &Path,
+        options: CopyOptions,
+    ) -> object_store::Result<()> {
+        self.inner.copy_opts(from, to, options).await
+    }
+
+    async fn rename_opts(
+        &self,
+        from: &Path,
+        to: &Path,
+        options: RenameOptions,
+    ) -> object_store::Result<()> {
+        self.inner.rename_opts(from, to, options).await
+    }
+}
+
+/// REPRO 25 (`db/builder.rs:585-675`):
+/// `DbBuilder::build` (`Db::open`) never checks `manifest.core.initialized` (unlike
+/// `DbReader::open_internal` and `make_new_checkpoint`). When a `create_clone` crashes
+/// after writing uninitialized manifest #1 (before pinning parent's final checkpoint or
+/// copying WAL), `Db::open` silently opens the half-initialized clone, omits parent WAL
+/// writes, leaves parent SSTs unpinned, and permanently breaks `db.create_checkpoint()`!
+#[tokio::test]
+async fn repro_25_db_open_silently_opens_uninitialized_clone_and_breaks_checkpoints() {
+    let inner: Arc<dyn ObjectStore> = Arc::new(InMemory::new());
+    let parent_path = "/repro-uninit-parent";
+    let clone_path = "/repro-uninit-clone";
+
+    let settings = Settings {
+        flush_interval: None,
+        wal_enabled: true,
+        compactor_options: None,
+        garbage_collector_options: None,
+        ..Default::default()
+    };
+
+    // Parent has a durable WAL write (`k_wal`) not yet flushed to L0.
+    let parent = Db::builder(parent_path, inner.clone())
+        .with_settings(settings.clone())
+        .with_db_cache_disabled()
+        .build()
+        .await
+        .unwrap();
+    parent.put(b"k_wal", b"must_survive_clone").await.unwrap();
+    parent
+        .flush_with_options(FlushOptions {
+            flush_type: FlushType::Wal,
+        })
+        .await
+        .unwrap();
+
+    // Create an explicit checkpoint on parent so `create_clone` skips writing the source checkpoint
+    // and instead fails when trying to write `final_checkpoint_id` back to parent AFTER writing
+    // `clone/manifest/00000000000000000001.manifest` with `initialized = false`!
+    let parent_cp = parent
+        .create_checkpoint(CheckpointScope::Durable, &CheckpointOptions::default())
+        .await
+        .unwrap();
+
+    let armed = Arc::new(AtomicBool::new(true));
+    let attempts = Arc::new(AtomicUsize::new(0));
+    let failing_store: Arc<dyn ObjectStore> = Arc::new(FailPutOnSubstringStore {
+        inner: inner.clone(),
+        fail_substring: "repro-uninit-parent/manifest".to_string(),
+        armed: armed.clone(),
+        non_retryable: true,
+        attempts: attempts.clone(),
+    });
+
+    // `create_clone` writes clone manifest #1 (`initialized = false`), then fails pinning parent!
+    let clone_err = tokio::time::timeout(
+        Duration::from_secs(3),
+        AdminBuilder::new(clone_path, failing_store)
+            .build()
+            .create_clone_builder_from_source(CloneSourceSpec::with_checkpoint(
+                parent_path,
+                parent_cp.id,
+            ))
+            .build(),
+    )
+    .await
+    .expect("create_clone timed out instead of failing fast!");
+    assert!(
+        clone_err.is_err(),
+        "clone should fail while pinning parent final_checkpoint_id"
+    );
+    armed.store(false, Ordering::SeqCst);
+
+    // Sanity check: DbReader properly REJECTS opening the uninitialized clone!
+    let reader_err = DbReader::builder(clone_path, inner.clone())
+        .with_db_cache_disabled()
+        .build()
+        .await;
+    assert!(
+        reader_err.is_err(),
+        "DbReader correctly rejects uninitialized clone with InvalidDBState"
+    );
+
+    // BUG: `Db::builder().build()` SILENTLY OPENS the uninitialized clone!
+    let broken_clone = Db::builder(clone_path, inner.clone())
+        .with_settings(settings)
+        .with_db_cache_disabled()
+        .build()
+        .await
+        .expect("BUG REPRODUCED: Db::open silently opened half-initialized clone!");
+
+    // Silent data loss: parent WAL was never copied!
+    assert_eq!(
+        broken_clone.get(b"k_wal").await.unwrap(),
+        None,
+        "BUG REPRODUCED: half-initialized clone silently lost parent WAL write `k_wal`"
+    );
+
+    // Permanent checkpoint failure: `initialized` stays `false` forever!
+    let cp_err = broken_clone
+        .create_checkpoint(CheckpointScope::All, &CheckpointOptions::default())
+        .await
+        .expect_err("BUG REPRODUCED: every create_checkpoint permanently fails on half-initialized clone");
+    assert!(
+        format!("{cp_err:?}").contains("invalid DB state")
+            || format!("{cp_err:?}").contains("InvalidDBState")
+            || format!("{cp_err:?}").contains("Data"),
+        "expected InvalidDBState on create_checkpoint, got: {cp_err:?}"
+    );
+
+    let _ = broken_clone.close().await;
+    parent.close().await.unwrap();
+}
+
+/// REPRO 26 (`memtable_flusher/uploader.rs:212-235` & `config.rs:861-868`):
+/// When `wal_enabled: false` (Flink's mode), `UploadHandler::upload_with_retry` skips
+/// `check_closed()` behind `if self.db.wal_enabled` AND ignores `object_store_max_retries`.
+/// If an L0 upload hits a transient S3 error and the DB is fenced by failover (or closed
+/// with `CloseOptions { flush_type: None }`), `Db::close()` deadlocks FOREVER!
+#[tokio::test]
+async fn repro_26_wal_disabled_upload_retry_deadlocks_close_after_fencing_and_ignores_max_retries() {
+    let inner: Arc<dyn ObjectStore> = Arc::new(InMemory::new());
+    let db_path = "/repro-uploader-close-deadlock";
+    let armed = Arc::new(AtomicBool::new(true));
+    let attempts = Arc::new(AtomicUsize::new(0));
+    let clock = Arc::new(MockSystemClock::with_time(1_000_000 * 1_000));
+    let failing_store: Arc<dyn ObjectStore> = Arc::new(FailPutOnSubstringStore {
+        inner: inner.clone(),
+        fail_substring: "/compacted/".to_string(),
+        armed: armed.clone(),
+        non_retryable: false,
+        attempts: attempts.clone(),
+    });
+
+    let settings = Settings {
+        flush_interval: None,
+        wal_enabled: false,
+        l0_sst_size_bytes: 1024,
+        max_unflushed_bytes: 8192,
+        object_store_max_retries: Some(1),
+        compactor_options: None,
+        garbage_collector_options: None,
+        ..Default::default()
+    };
+
+    let db1 = Db::builder(db_path, failing_store)
+        .with_settings(settings.clone())
+        .with_system_clock(clock.clone())
+        .with_db_cache_disabled()
+        .build()
+        .await
+        .unwrap();
+
+    // Exceed `l0_sst_size_bytes` (1 KiB) so memtable freezes and UploadHandler enters upload_with_retry.
+    db1.put(b"big_key", &vec![b'A'; 1500]).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(50)).await;
+
+    // Failover: db2 opens the same path and fences db1!
+    let db2 = Db::builder(db_path, inner.clone())
+        .with_settings(settings)
+        .with_system_clock(clock.clone())
+        .with_db_cache_disabled()
+        .build()
+        .await
+        .unwrap();
+    db2.put(b"k2", b"v2").await.unwrap();
+    db2.flush_with_options(FlushOptions {
+        flush_type: FlushType::MemTable,
+    })
+    .await
+    .unwrap();
+
+    // Advance mock clock while attempting to close db1 so upload_with_retry loops repeatedly.
+    let stop_advancing = Arc::new(AtomicBool::new(false));
+    let stop_flag = stop_advancing.clone();
+    let clock_bg = clock.clone();
+    let ticker = tokio::spawn(async move {
+        while !stop_flag.load(Ordering::SeqCst) {
+            clock_bg.advance(Duration::from_secs(2)).await;
+            tokio::time::sleep(Duration::from_millis(15)).await;
+        }
+    });
+
+    // BUG: Closing db1 (even with `flush_type: None`!) DEADLOCKS inside UploadHandler::upload_with_retry!
+    let close_res = tokio::time::timeout(
+        Duration::from_millis(300),
+        db1.close_with_options(CloseOptions { flush_type: None }),
+    )
+    .await;
+    let total_attempts = attempts.load(Ordering::SeqCst);
+
+    // Unblock background uploader before asserting so test runtime exits cleanly.
+    armed.store(false, Ordering::SeqCst);
+    stop_advancing.store(true, Ordering::SeqCst);
+    let _ = ticker.await;
+    db2.close().await.unwrap();
+
+    assert!(
+        close_res.is_err(),
+        "BUG REPRODUCED: db1.close_with_options(flush_type: None) deadlocked despite fencing & object_store_max_retries=Some(1)!"
+    );
+    assert!(
+        total_attempts > 2,
+        "BUG REPRODUCED: upload_with_retry bypassed object_store_max_retries=Some(1) ({total_attempts} PUT attempts)"
+    );
+}
+
+/// REPRO 27 (`db.rs:288-395` & `config.rs:943-949`):
+/// `Settings::validate()` allows `l0_sst_size_bytes < max_unflushed_bytes <= 2 * l0_sst_size_bytes`
+/// with `flush_interval: None`. Because `maybe_apply_backpressure()` sums memtable + WAL bytes
+/// (double-counting every write), normal writes hit `max_unflushed_bytes` before either memtable
+/// or WAL reaches `l0_sst_size_bytes`, causing a permanent `db.put()` deadlock!
+#[tokio::test]
+async fn repro_27_valid_settings_with_manual_flush_deadlocks_put_on_backpressure() {
+    let store: Arc<dyn ObjectStore> = Arc::new(InMemory::new());
+    let db_path = "/repro-backpressure-deadlock";
+
+    let settings = Settings {
+        flush_interval: None,
+        wal_enabled: true,
+        l0_sst_size_bytes: 64 * 1024,   // 64 KiB
+        max_unflushed_bytes: 96 * 1024, // 96 KiB = 1.5x l0_sst_size_bytes (passes Settings::validate()!)
+        compactor_options: None,
+        garbage_collector_options: None,
+        ..Default::default()
+    };
+
+    let db = Db::builder(db_path, store)
+        .with_settings(settings)
+        .with_db_cache_disabled()
+        .build()
+        .await
+        .unwrap();
+
+    let val = vec![b'V'; 4 * 1024]; // 4 KiB per put
+    let mut deadlocked_at = None;
+    for i in 0..32u32 {
+        let key = format!("k_{i:04}");
+        let res = tokio::time::timeout(
+            Duration::from_millis(300),
+            db.put(key.as_bytes(), &val),
+        )
+        .await;
+        if res.is_err() {
+            deadlocked_at = Some(i);
+            break;
+        }
+        res.unwrap().unwrap();
+    }
+
+    assert!(
+        deadlocked_at.is_some(),
+        "BUG REPRODUCED: valid Settings with flush_interval=None deadlocked db.put() permanently!"
+    );
+}
+
+/// REPRO 28 (`manifest/invariants.rs:58-87`, `memtable_flusher/tracker.rs:429`, `db/builder.rs`):
+/// Real-clock L0 flush crash under mild 2 s NTP skew — even when `clock_b >= last_l0_clock_tick`
+/// (so `MonotonicClock` does NOT sleep at all!). Node A writes at `t=100s` and flushes L0 at
+/// `t=105s` (`L0 ULID ts = 105s`). Node B opens at `t=103s` (only 2 s behind Node A, well within
+/// `MonotonicClock`'s 10 s tolerance!): `Db::open()` succeeds, `db.put()` succeeds, then
+/// `flush(MemTable)` mints a raw `system_clock` ULID `< 105s` and fatally kills `Db`!
+#[tokio::test]
+async fn repro_28_l0_ulid_cutoff_fatally_kills_db_on_mild_2s_ntp_skew() {
+    let store: Arc<dyn ObjectStore> = Arc::new(InMemory::new());
+    let db_path = "/repro-l0-ulid-cutoff-2s-skew";
+
+    let settings = Settings {
+        flush_interval: None,
+        wal_enabled: false,
+        compactor_options: None,
+        garbage_collector_options: None,
+        ..Default::default()
+    };
+
+    // Node A writes at t=100s (`last_l0_clock_tick = 100s`), flushes L0 at t=105s (`L0 ULID = 105s`).
+    let clock_a = Arc::new(MockSystemClock::with_time(100_000));
+    let db_a = Db::builder(db_path, store.clone())
+        .with_settings(settings.clone())
+        .with_system_clock(clock_a.clone())
+        .with_db_cache_disabled()
+        .build()
+        .await
+        .unwrap();
+    db_a.put(b"k1", b"v1").await.unwrap();
+    clock_a.set(105_000);
+    db_a.flush_with_options(FlushOptions {
+        flush_type: FlushType::MemTable,
+    })
+    .await
+    .unwrap();
+    db_a.close().await.unwrap();
+
+    // Node B opens at t=103s: strictly AHEAD of `last_l0_clock_tick` (100s) and only 2s behind Node A!
+    let clock_b = Arc::new(MockSystemClock::with_time(103_000));
+    let db_b = Db::builder(db_path, store)
+        .with_settings(settings)
+        .with_system_clock(clock_b)
+        .with_db_cache_disabled()
+        .build()
+        .await
+        .unwrap();
+
+    // `db.put()` succeeds immediately without hitting MonotonicClock skew (`103_000 >= 100_000`).
+    db_b.put(b"k2", b"v2").await.unwrap();
+
+    // BUG: First L0 flush hits `l0_ulid_cutoff` (`InvalidClockTick`) and fatally kills `db_b`!
+    let flush_err = db_b
+        .flush_with_options(FlushOptions {
+            flush_type: FlushType::MemTable,
+        })
+        .await
+        .expect_err("BUG REPRODUCED: 2s NTP skew killed Db on first L0 flush via l0_ulid_cutoff");
+    let msg = format!("{flush_err:?}");
+    assert!(
+        msg.contains("clock") || msg.contains("Clock") || msg.contains("Closed"),
+        "expected InvalidClockTick on L0 flush, got: {msg}"
+    );
+    assert!(
+        db_b.get(b"k1").await.is_err(),
+        "Db is permanently closed after l0_ulid_cutoff failure"
+    );
+}
+
+/// REPRO 29 (`manifest/mod.rs:1419-1429`, `clone.rs:117-143`, `db_state.rs:124-127`):
+/// Two critical rescale/clone bugs:
+/// (A) Multi-hop union `parent -> (child-0, child-1) -> union`: because `child-0`/`child-1` have
+///     no locally-owned SSTs, `build_external_dbs` omits them from `external_dbs`. Any retry or
+///     idempotent second `create_clone` call permanently fails with `CloneExternalDbMissing`!
+/// (B) Passing a valid open-start projection range `(Bound::Excluded(b"b"), Bound::Excluded(b"z"))`
+///     to `CloneBuilder::with_projection_range` hard-panics inside `SsTableView::new_projected`!
+#[tokio::test]
+async fn repro_29_union_clone_retry_bricks_and_excluded_start_bound_panics() {
+    let store: Arc<dyn ObjectStore> = Arc::new(InMemory::new());
+    let parent_path = "/repro-union-brick-parent";
+    let child_0 = "/repro-union-brick-c0";
+    let child_1 = "/repro-union-brick-c1";
+    let union_path = "/repro-union-brick-u";
+
+    let settings = Settings {
+        flush_interval: None,
+        wal_enabled: false,
+        compactor_options: None,
+        garbage_collector_options: None,
+        ..Default::default()
+    };
+
+    let parent = Db::builder(parent_path, store.clone())
+        .with_settings(settings)
+        .with_db_cache_disabled()
+        .build()
+        .await
+        .unwrap();
+    parent.put(b"a1", b"v1").await.unwrap();
+    parent.put(b"n1", b"v2").await.unwrap();
+    parent
+        .flush_with_options(FlushOptions {
+            flush_type: FlushType::MemTable,
+        })
+        .await
+        .unwrap();
+    parent.close().await.unwrap();
+
+    // Scale-up: parent -> (child_0 [a..m), child_1 [m..z)). Neither child owns local SSTs.
+    AdminBuilder::new(child_0, store.clone())
+        .build()
+        .create_clone_builder_from_source(CloneSourceSpec::new(parent_path).with_projection_range(
+            (
+                Bound::Included(Bytes::from_static(b"a")),
+                Bound::Excluded(Bytes::from_static(b"m")),
+            ),
+        ))
+        .build()
+        .await
+        .unwrap();
+    AdminBuilder::new(child_1, store.clone())
+        .build()
+        .create_clone_builder_from_source(CloneSourceSpec::new(parent_path).with_projection_range(
+            (
+                Bound::Included(Bytes::from_static(b"m")),
+                Bound::Excluded(Bytes::from_static(b"z")),
+            ),
+        ))
+        .build()
+        .await
+        .unwrap();
+
+    // Part A: First union call succeeds; second idempotent/retry call PERMANENTLY FAILS!
+    let run_union = || {
+        AdminBuilder::new(union_path, store.clone())
+            .build()
+            .create_clone_builder_from_source(CloneSourceSpec::new(child_0).with_projection_range(
+                (
+                    Bound::Included(Bytes::from_static(b"a")),
+                    Bound::Excluded(Bytes::from_static(b"m")),
+                ),
+            ))
+            .with_source(CloneSourceSpec::new(child_1).with_projection_range((
+                Bound::Included(Bytes::from_static(b"m")),
+                Bound::Excluded(Bytes::from_static(b"z")),
+            )))
+            .build()
+    };
+    run_union().await.unwrap();
+    let retry_err = run_union()
+        .await
+        .expect_err("BUG REPRODUCED (A): union clone retry/idempotency permanently fails!");
+    let retry_msg = format!("{retry_err:?}");
+    assert!(
+        retry_msg.contains("external db")
+            || retry_msg.contains("ExternalDb")
+            || retry_msg.contains("checkpoint")
+            || retry_msg.contains("Invalid"),
+        "expected CloneExternalDbMissing / CloneIncorrectExternalDbCheckpoint, got: {retry_msg}"
+    );
+
+    // Part B: Valid `Bound::Excluded` start bound hard-panics inside `SsTableView::new_projected`!
+    let store_b = store.clone();
+    let panic_err = tokio::spawn(async move {
+        let _ = AdminBuilder::new("/repro-excluded-start-panic", store_b)
+            .build()
+            .create_clone_builder_from_source(CloneSourceSpec::new(parent_path))
+            .with_projection_range(Some((
+                Bound::Excluded(Bytes::from_static(b"b")),
+                Bound::Excluded(Bytes::from_static(b"z")),
+            )))
+            .build()
+            .await;
+    })
+    .await
+    .expect_err("BUG REPRODUCED (B): Bound::Excluded start bound panicked SsTableView::new_projected!");
+    assert!(panic_err.is_panic(), "expected hard panic on Bound::Excluded start bound");
+}
+
+/// REPRO 30 (`memtable_flusher/manifest_writer.rs:769-828` & `db_iter.rs:407-436`):
+/// Two high-impact read/checkpoint bugs:
+/// (A) Immediately after `db.create_checkpoint(CheckpointScope::All, ...)` returns `Ok(cp)`,
+///     `db.manifest()` is still stale (`id == cp.manifest_id - 1` and `checkpoints` is missing `cp.id`).
+/// (B) `DbIterator::seek(b"d")` followed by backward `iter.seek(b"b")` returns `Ok(())` (violating
+///     `db_iter.rs:405`) and silently skips `"b"` and `"c"`.
+#[tokio::test]
+async fn repro_30_stale_manifest_after_checkpoint_and_backward_seek_skips_keys() {
+    let store: Arc<dyn ObjectStore> = Arc::new(InMemory::new());
+    let db_path = "/repro-stale-manifest-and-seek";
+
+    let settings = Settings {
+        flush_interval: None,
+        wal_enabled: false,
+        manifest_poll_interval: Duration::from_secs(3600),
+        compactor_options: None,
+        garbage_collector_options: None,
+        ..Default::default()
+    };
+
+    let db = Db::builder(db_path, store)
+        .with_settings(settings)
+        .with_db_cache_disabled()
+        .build()
+        .await
+        .unwrap();
+
+    db.put(b"a", b"1").await.unwrap();
+    db.put(b"b", b"2").await.unwrap();
+    db.put(b"c", b"3").await.unwrap();
+    db.put(b"d", b"4").await.unwrap();
+
+    // Part A: `db.manifest()` is stale right after `create_checkpoint` returns Ok!
+    let cp = db
+        .create_checkpoint(CheckpointScope::All, &CheckpointOptions::default())
+        .await
+        .unwrap();
+    let local_manifest = db.manifest();
+    assert!(
+        local_manifest.id() < cp.manifest_id,
+        "BUG REPRODUCED (A): db.manifest().id() ({}) lags cp.manifest_id ({})",
+        local_manifest.id(),
+        cp.manifest_id
+    );
+    assert!(
+        !local_manifest.checkpoints().iter().any(|c| c.id == cp.id),
+        "BUG REPRODUCED (A): db.manifest().checkpoints() is missing just-created checkpoint {}",
+        cp.id
+    );
+
+    // Part B: Backward re-seek returns Ok(()) and silently skips keys `b` and `c`!
+    let mut iter = db.scan(..).await.unwrap();
+    iter.seek(b"d").await.unwrap();
+    iter.seek(b"b")
+        .await
+        .expect("BUG REPRODUCED (B): backward seek(b\"b\") after seek(b\"d\") returned Ok(())!");
+    let kv = iter.next().await.unwrap().unwrap();
+    assert_eq!(
+        kv.key.as_ref(),
+        b"d",
+        "BUG REPRODUCED (B): backward seek silently skipped `b` and `c`, returning `d`"
+    );
+
+    db.close().await.unwrap();
+}
+
+/// REPRO 24 (`sorted_run_iterator.rs:382-399`):
+/// `SortedRunIterator::seek()` calls `advance_table()` -> `iter.init()` inside its skip loop,
+/// eagerly reading the index & block 0 of EVERY skipped SST from object storage instead of
+/// skipping them via in-memory `SsTableView` metadata.
+#[tokio::test]
+async fn repro_24_sorted_run_seek_reads_every_skipped_sst_from_object_store() {
+    let inner: Arc<dyn ObjectStore> = Arc::new(InMemory::new());
+    let db_path = "/repro-sr-seek-io-storm";
+    let base_ms: i64 = 1_000_000 * 1_000;
+    let clock = Arc::new(MockSystemClock::with_time(base_ms));
+
+    let settings = Settings {
+        flush_interval: None,
+        wal_enabled: false,
+        compactor_options: None,
+        garbage_collector_options: None,
+        ..Default::default()
+    };
+
+    let db = Db::builder(db_path, inner.clone())
+        .with_settings(settings)
+        .with_system_clock(clock.clone())
+        .with_db_cache_disabled()
+        .build()
+        .await
+        .unwrap();
+
+    // Write 160 keys (~64 KiB total) and compact into SR(0) with small `max_sst_size = 4 KiB`
+    // so SR(0) contains >= 8 separate SSTs.
+    let val = vec![b'P'; 400];
+    for i in 0..160u32 {
+        db.put(format!("k_{i:04}").as_bytes(), &val).await.unwrap();
+    }
+    db.flush_with_options(FlushOptions {
+        flush_type: FlushType::MemTable,
+    })
+    .await
+    .unwrap();
+    db.close().await.unwrap();
+
+    let compactor = CompactorBuilder::new(db_path, inner.clone())
+        .with_options(CompactorOptions {
+            poll_interval: Duration::from_millis(20),
+            commit_compacted_interval: Duration::from_millis(20),
+            worker: Some(CompactionWorkerOptions {
+                compactions_poll_interval: Duration::from_millis(20),
+                heartbeat_interval: Duration::from_millis(50),
+                max_sst_size: 4 * 1024,
+                max_subcompactions: 1,
+                ..Default::default()
+            }),
+            scheduler_options: HashMap::from([(
+                "min_compaction_sources".to_string(),
+                "99".to_string(),
+            )]),
+            ..Default::default()
+        })
+        .with_system_clock(clock.clone())
+        .build();
+    let compactor_task = {
+        let c = compactor.clone();
+        tokio::spawn(async move {
+            let _ = c.run().await;
+        })
+    };
+    tokio::time::sleep(Duration::from_millis(30)).await;
+
+    let admin = AdminBuilder::new(db_path, inner.clone())
+        .with_system_clock(clock.clone())
+        .build();
+    let m0 = admin.read_manifest(None).await.unwrap().unwrap();
+    let l0_id = m0.l0()[0].id;
+    admin
+        .submit_compaction(CompactionSpec::new(vec![SourceId::SstView(l0_id)], 0))
+        .await
+        .unwrap();
+
+    let mut num_ssts = 0usize;
+    for _ in 0..100 {
+        clock.advance(Duration::from_millis(50)).await;
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        let m = admin.read_manifest(None).await.unwrap().unwrap();
+        if m.l0().is_empty() && m.compacted().len() == 1 {
+            num_ssts = m.compacted()[0].sst_views().len();
+            break;
+        }
+    }
+    let _ = compactor.stop().await;
+    let _ = compactor_task.await;
+    assert!(
+        num_ssts >= 8,
+        "expected SR(0) to have >= 8 SSTs, got {num_ssts}"
+    );
+
+    // Open reader over CountingReadStore with cache disabled, scan from start (SST 0), then seek to the last key!
+    let sst_reads = Arc::new(AtomicUsize::new(0));
+    let counting_store: Arc<dyn ObjectStore> = Arc::new(CountingReadStore {
+        inner,
+        sst_reads: sst_reads.clone(),
+    });
+    let reader = DbReader::builder(db_path, counting_store)
+        .with_system_clock(clock)
+        .with_db_cache_disabled()
+        .build()
+        .await
+        .unwrap();
+
+    let mut iter = reader.scan(..).await.unwrap();
+    sst_reads.store(0, Ordering::SeqCst);
+
+    // Seek all the way to the very last SST (`k_0159`).
+    iter.seek(b"k_0159").await.unwrap();
+    let reads_during_seek = sst_reads.load(Ordering::SeqCst);
+
+    // BUG: An O(1) seek should read only the target SST (~2 GETs: index + target block),
+    // yet SortedRunIterator::seek eagerly read index + block 0 of EVERY skipped intermediate SST!
+    assert!(
+        reads_during_seek >= num_ssts,
+        "BUG REPRODUCED: SortedRunIterator::seek across {num_ssts} SSTs issued {reads_during_seek} S3 GETs instead of O(1)!"
+    );
+
+    reader.close().await.unwrap();
 }
